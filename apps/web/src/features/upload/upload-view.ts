@@ -1,0 +1,62 @@
+import type { UploadResultDto } from '@localdrop/contract';
+
+import type { UploadProgress } from '../../api/http-client';
+import { el, section } from '../../lib/dom';
+import { errorMessage } from '../../lib/errors';
+import { SpeedMeter } from '../../lib/speed-meter';
+import {
+  createUploadProgress,
+  type UploadProgressView,
+} from './upload-progress';
+
+export interface UploadDeps {
+  readonly upload: (
+    files: readonly File[],
+    onProgress: (progress: UploadProgress) => void,
+  ) => Promise<UploadResultDto>;
+  readonly now: () => number;
+}
+
+const runUpload = async (
+  files: readonly File[],
+  deps: UploadDeps,
+  view: UploadProgressView,
+): Promise<void> => {
+  const meter = new SpeedMeter();
+  const startedAt = deps.now();
+  view.start(files.reduce((sum, file) => sum + file.size, 0));
+  try {
+    const result = await deps.upload(files, ({ loaded, total }) => {
+      meter.record(deps.now(), loaded);
+      view.update(loaded, total, meter.bytesPerSecond());
+    });
+    view.finish(result.saved, deps.now() - startedAt);
+  } catch (error) {
+    view.fail(errorMessage(error));
+  }
+};
+
+export const mountUpload = (deps: UploadDeps): HTMLElement => {
+  const input = el('input', {
+    type: 'file',
+    multiple: true,
+    id: 'upload-input',
+    className: 'visually-hidden',
+  });
+  const picker = el('label', { className: 'picker', htmlFor: 'upload-input' }, [
+    el('strong', { textContent: 'Choose files' }),
+    el('span', {
+      textContent:
+        'Saved to Downloads on your Mac. Pick from Files to send originals.',
+    }),
+  ]);
+  const progress = createUploadProgress();
+  input.addEventListener('change', () => {
+    const files = [...(input.files ?? [])];
+    input.value = '';
+    if (files.length > 0) {
+      void runUpload(files, deps, progress);
+    }
+  });
+  return section('Send to Mac', [input, picker, progress.element]);
+};

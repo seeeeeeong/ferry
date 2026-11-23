@@ -1,3 +1,29 @@
 # localdrop
 
-Send files and text between your laptop and your phone on the same Wi-Fi or hotspot. The phone needs only a browser: scan the QR code the laptop shows and the page opens.
+Send files and text between your laptop and your phone on the same Wi-Fi or hotspot. The phone needs only a browser: scan the QR code the laptop shows and the page opens. Nothing goes over the internet.
+
+## Use
+
+```bash
+pnpm install
+pnpm build
+pnpm start                      # show the QR code
+pnpm start -- ~/Movies/a.mov    # also offer a file to the phone
+```
+
+- Phone to laptop: tap **Choose files**. Files land in `~/Downloads` (change with `--dir`). The page shows progress, live speed and time left.
+- Laptop to phone: pass files on the command line, or drag them into the terminal and press Enter. They appear on the phone instantly.
+- Text: **Send to Mac** puts text on the Mac clipboard, **Copy from Mac** brings the Mac clipboard to the phone.
+- The terminal logs the size and speed of every transfer, so you can compare it with AirDrop.
+
+Options: `--port`, `--dir`, `--ttl` (minutes an invite link stays valid). Run `pnpm start -- --help` for details.
+
+## Speed tips
+
+- On an iPhone hotspot, turn off **Maximize Compatibility** so it runs on 5 GHz.
+- A USB cable hotspot skips Wi-Fi entirely; localdrop works over it unchanged.
+- Pick videos from the Files app to send originals; the Photos picker may convert them first.
+
+## Security
+
+The invite link carries a random token that expires after `--ttl` minutes and is exchanged for an HttpOnly cookie. Every page and API request needs that cookie. Anyone on the same network who has not scanned the current QR code gets `401`.
