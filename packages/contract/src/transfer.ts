@@ -1,0 +1,26 @@
+import { z } from 'zod';
+
+export const outboxItemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  size: z.number().int().nonnegative(),
+  offeredAt: z.iso.datetime(),
+});
+
+export const outboxSchema = z.object({
+  items: z.array(outboxItemSchema),
+});
+
+export const receivedFileSchema = z.object({
+  name: z.string(),
+  size: z.number().int().nonnegative(),
+});
+
+export const uploadResultSchema = z.object({
+  saved: z.array(receivedFileSchema),
+});
+
+export type OutboxItemDto = z.infer<typeof outboxItemSchema>;
+export type OutboxDto = z.infer<typeof outboxSchema>;
+export type ReceivedFileDto = z.infer<typeof receivedFileSchema>;
+export type UploadResultDto = z.infer<typeof uploadResultSchema>;
