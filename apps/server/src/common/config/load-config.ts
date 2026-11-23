@@ -29,7 +29,7 @@ export const loadConfig = (
   receiveDirectory: args.directory ?? join(defaults.homeDirectory, 'Downloads'),
   inviteTtlMs:
     (args.inviteTtlMinutes ?? DEFAULT_INVITE_TTL_MINUTES) * MINUTE_MS,
-  webRoot: defaults.webRoot,
+  webRoot: args.webRoot ?? defaults.webRoot,
   trustLoopback: true,
   files: args.files,
 });

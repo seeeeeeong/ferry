@@ -2,14 +2,23 @@
 import { existsSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createInterface } from 'node:readline';
+import { createInterface, type Interface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
-import { joinPath, ROUTES, type ServerEvent } from '@localdrop/contract';
+import {
+  joinPath,
+  ROUTES,
+  type HostCommand,
+  type HostEvent,
+  type ServerEvent,
+} from '@localdrop/contract';
 import type { FastifyInstance } from 'fastify';
 
 import { parseDroppedPaths } from './common/cli/dropped-paths.js';
+import { parseHostCommand } from './common/cli/host-commands.js';
+import { createJsonLineReporter } from './common/cli/json-line-reporter.js';
 import { CliArgsError, parseArgs } from './common/cli/parse-args.js';
+import { createTerminalReporter } from './common/cli/terminal-reporter.js';
 import { USAGE } from './common/cli/usage.js';
 import { loadConfig, type Config } from './common/config/load-config.js';
 import { EventStream } from './common/events/event-stream.js';
@@ -23,8 +32,7 @@ import { MacClipboard } from './domain/clipboard/adapter/mac-clipboard.js';
 import type { Clipboard } from './domain/clipboard/port/clipboard.js';
 import { ReceiveText } from './domain/clipboard/usecase/receive-text.js';
 import { ShareText } from './domain/clipboard/usecase/share-text.js';
-import { TerminalInvitePresenter } from './domain/invite/adapter/terminal-invite-presenter.js';
-import type { InvitePresenter } from './domain/invite/port/invite-presenter.js';
+import { HostEventInvitePresenter } from './domain/invite/adapter/host-event-invite-presenter.js';
 import { PresentInvite } from './domain/invite/usecase/present-invite.js';
 import { OsInterfaceSource } from './domain/network/adapter/os-interface-source.js';
 import type { InterfaceSource } from './domain/network/port/interface-source.js';
@@ -40,26 +48,41 @@ import { FsFileInspector } from './domain/transfer/adapter/fs-file-inspector.js'
 import { FsFileStorage } from './domain/transfer/adapter/fs-file-storage.js';
 import { MemoryOutbox } from './domain/transfer/adapter/memory-outbox.js';
 import { registerTransferRoutes } from './domain/transfer/adapter/transfer-routes.js';
+import { FinishDownload } from './domain/transfer/usecase/finish-download.js';
 import { ListOutbox } from './domain/transfer/usecase/list-outbox.js';
 import { OfferFile } from './domain/transfer/usecase/offer-file.js';
 import { OpenDownload } from './domain/transfer/usecase/open-download.js';
 import { ReceiveFiles } from './domain/transfer/usecase/receive-files.js';
+import { WithdrawOffer } from './domain/transfer/usecase/withdraw-offer.js';
 
 const INVITE_REFRESH_MS = 3_000;
 
 export interface LocaldropOverrides {
   readonly clipboard?: Clipboard;
-  readonly presenter?: InvitePresenter;
   readonly interfaces?: InterfaceSource;
-  readonly log?: (line: string) => void;
+  readonly host?: EventStream<HostEvent>;
 }
 
 export interface Localdrop {
   readonly app: FastifyInstance;
   readonly port: number;
+  readonly host: EventStream<HostEvent>;
   readonly presentInvite: PresentInvite;
   readonly offerFile: OfferFile;
+  readonly withdrawOffer: WithdrawOffer;
   close(): Promise<void>;
+}
+
+interface Core {
+  readonly config: Config;
+  readonly clock: SystemClock;
+  readonly secrets: CryptoSecrets;
+  readonly sessions: MemorySessionStore;
+  readonly outbox: MemoryOutbox;
+  readonly phone: EventStream<ServerEvent>;
+  readonly host: EventStream<HostEvent>;
+  readonly transferEvents: BroadcastTransferEvents;
+  readonly clipboard: Clipboard;
 }
 
 const listeningPort = (app: FastifyInstance): number => {
@@ -70,34 +93,18 @@ const listeningPort = (app: FastifyInstance): number => {
   return address.port;
 };
 
-interface Core {
-  readonly config: Config;
-  readonly log: (line: string) => void;
-  readonly clock: SystemClock;
-  readonly secrets: CryptoSecrets;
-  readonly sessions: MemorySessionStore;
-  readonly outbox: MemoryOutbox;
-  readonly events: EventStream<ServerEvent>;
-  readonly transferEvents: BroadcastTransferEvents;
-  readonly clipboard: Clipboard;
-}
-
-const printLine = (line: string): void => {
-  console.log(line);
-};
-
 const createCore = (config: Config, overrides: LocaldropOverrides): Core => {
-  const log = overrides.log ?? printLine;
-  const events = new EventStream<ServerEvent>();
+  const phone = new EventStream<ServerEvent>();
+  const host = overrides.host ?? new EventStream<HostEvent>();
   return {
     config,
-    log,
     clock: new SystemClock(),
     secrets: new CryptoSecrets(),
     sessions: new MemorySessionStore(),
     outbox: new MemoryOutbox(),
-    events,
-    transferEvents: new BroadcastTransferEvents(events, log),
+    phone,
+    host,
+    transferEvents: new BroadcastTransferEvents({ phone, host }),
     clipboard: overrides.clipboard ?? new MacClipboard(),
   };
 };
@@ -126,7 +133,7 @@ const registerTransfer = async (
     }),
     listOutbox: new ListOutbox(core.outbox),
     openDownload: new OpenDownload(core.outbox),
-    log: core.log,
+    finishDownload: new FinishDownload(core.transferEvents),
   });
 };
 
@@ -134,7 +141,10 @@ const registerClipboard = (app: FastifyInstance, core: Core): void => {
   registerClipboardRoutes(app, {
     receiveText: new ReceiveText({
       clipboard: core.clipboard,
-      events: new BroadcastClipboardEvents(core.events, core.log),
+      events: new BroadcastClipboardEvents({
+        phone: core.phone,
+        host: core.host,
+      }),
     }),
     shareText: new ShareText(core.clipboard),
   });
@@ -152,7 +162,7 @@ const createOfferFile = (core: Core): OfferFile =>
 const createPresentInvite = (
   core: Core,
   port: number,
-  overrides: LocaldropOverrides,
+  interfaces: InterfaceSource,
 ): PresentInvite =>
   new PresentInvite({
     openSession: new OpenSession({
@@ -161,10 +171,8 @@ const createPresentInvite = (
       clock: core.clock,
       inviteTtlMs: core.config.inviteTtlMs,
     }),
-    resolveShareAddress: new ResolveShareAddress(
-      overrides.interfaces ?? new OsInterfaceSource(),
-    ),
-    presenter: overrides.presenter ?? new TerminalInvitePresenter(),
+    resolveShareAddress: new ResolveShareAddress(interfaces),
+    presenter: new HostEventInvitePresenter(core.host),
     port,
     joinPath,
   });
@@ -181,15 +189,29 @@ export const startLocaldrop = async (
   registerSession(app, core);
   await registerTransfer(app, core);
   registerClipboard(app, core);
-  registerEventRoute(app, ROUTES.events, core.events);
+  registerEventRoute(app, ROUTES.events, core.phone);
 
   await app.listen({ host: config.host, port: config.port });
   const port = listeningPort(app);
+  core.host.publish({
+    type: 'ready',
+    port,
+    receiveDirectory: config.receiveDirectory,
+  });
   return {
     app,
     port,
-    presentInvite: createPresentInvite(core, port, overrides),
+    host: core.host,
+    presentInvite: createPresentInvite(
+      core,
+      port,
+      overrides.interfaces ?? new OsInterfaceSource(),
+    ),
     offerFile: createOfferFile(core),
+    withdrawOffer: new WithdrawOffer({
+      outbox: core.outbox,
+      events: core.transferEvents,
+    }),
     close: () => app.close(),
   };
 };
@@ -199,15 +221,79 @@ const defaultWebRoot = (): string | undefined => {
   return existsSync(join(root, 'index.html')) ? root : undefined;
 };
 
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+const reportFailure = (host: EventStream<HostEvent>, error: unknown): void => {
+  host.publish({ type: 'error', message: messageOf(error) });
+};
+
 const offerAll = async (
-  offerFile: OfferFile,
+  localdrop: Localdrop,
   paths: readonly string[],
 ): Promise<void> => {
   for (const path of paths) {
-    await offerFile.execute(path).catch((error: unknown) => {
-      console.error(error instanceof Error ? error.message : String(error));
+    await localdrop.offerFile.execute(path).catch((error: unknown) => {
+      reportFailure(localdrop.host, error);
     });
   }
+};
+
+const runCommand = async (
+  localdrop: Localdrop,
+  command: HostCommand,
+): Promise<void> => {
+  if (command.command === 'offer') {
+    await offerAll(localdrop, [command.path]);
+    return;
+  }
+  localdrop.withdrawOffer.execute(command.id);
+};
+
+const handleControlLine = (localdrop: Localdrop, line: string): void => {
+  const command = parseHostCommand(line);
+  if (!command) {
+    reportFailure(localdrop.host, new Error(`Unknown command: ${line}`));
+    return;
+  }
+  runCommand(localdrop, command).catch((error: unknown) => {
+    reportFailure(localdrop.host, error);
+  });
+};
+
+const listenToStdin = (localdrop: Localdrop, control: boolean): Interface => {
+  const lines = createInterface({ input: process.stdin });
+  lines.on('line', (line) => {
+    if (control) {
+      handleControlLine(localdrop, line);
+      return;
+    }
+    void offerAll(localdrop, parseDroppedPaths(line));
+  });
+  return lines;
+};
+
+const keepRunning = (localdrop: Localdrop, control: boolean): void => {
+  const refresh = setInterval(() => {
+    localdrop.presentInvite.execute().catch((error: unknown) => {
+      reportFailure(localdrop.host, error);
+    });
+  }, INVITE_REFRESH_MS);
+  const lines = listenToStdin(localdrop, control);
+  const shutdown = (): void => {
+    clearInterval(refresh);
+    lines.close();
+    void localdrop.close().then(() => process.exit(0));
+  };
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
+  if (control) {
+    lines.once('close', shutdown);
+  }
+};
+
+const writeStdout = (text: string): void => {
+  process.stdout.write(text);
 };
 
 const runCli = async (): Promise<void> => {
@@ -218,33 +304,21 @@ const runCli = async (): Promise<void> => {
   }
   const config = loadConfig(args, {
     homeDirectory: homedir(),
-    webRoot: defaultWebRoot(),
+    webRoot: args.webRoot === undefined ? defaultWebRoot() : undefined,
   });
+  const host = new EventStream<HostEvent>();
+  host.subscribe(
+    args.control
+      ? createJsonLineReporter(writeStdout)
+      : createTerminalReporter(writeStdout),
+  );
   if (!config.webRoot) {
-    console.warn('The phone page is not built yet. Run `pnpm build` first.');
+    reportFailure(host, new Error('The phone page is not built yet.'));
   }
-  const localdrop = await startLocaldrop(config);
+  const localdrop = await startLocaldrop(config, { host });
   await localdrop.presentInvite.execute();
-  console.log(`Saving files from the phone to ${config.receiveDirectory}`);
-  console.log('Drag files here and press Enter to send them to the phone.');
-  await offerAll(localdrop.offerFile, config.files);
-
-  const refresh = setInterval(() => {
-    localdrop.presentInvite.execute().catch((error: unknown) => {
-      console.error(error);
-    });
-  }, INVITE_REFRESH_MS);
-
-  const lines = createInterface({ input: process.stdin });
-  lines.on('line', (line) => {
-    void offerAll(localdrop.offerFile, parseDroppedPaths(line));
-  });
-
-  process.once('SIGINT', () => {
-    clearInterval(refresh);
-    lines.close();
-    void localdrop.close().then(() => process.exit(0));
-  });
+  await offerAll(localdrop, config.files);
+  keepRunning(localdrop, args.control);
 };
 
 if (import.meta.main) {

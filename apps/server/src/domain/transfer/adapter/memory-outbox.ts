@@ -15,4 +15,8 @@ export class MemoryOutbox implements Outbox {
   find(id: string): OutboxItem | undefined {
     return this.items.get(id);
   }
+
+  remove(id: string): boolean {
+    return this.items.delete(id);
+  }
 }

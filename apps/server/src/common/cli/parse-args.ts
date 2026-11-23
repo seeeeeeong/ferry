@@ -2,6 +2,8 @@ import { parseArgs as parseNodeArgs } from 'node:util';
 
 export interface CliArgs {
   readonly help: boolean;
+  readonly control: boolean;
+  readonly webRoot: string | undefined;
   readonly port: number | undefined;
   readonly directory: string | undefined;
   readonly inviteTtlMinutes: number | undefined;
@@ -38,6 +40,8 @@ export const parseArgs = (argv: readonly string[]): CliArgs => {
       allowPositionals: true,
       options: {
         help: { type: 'boolean', short: 'h', default: false },
+        control: { type: 'boolean', default: false },
+        'web-root': { type: 'string' },
         port: { type: 'string', short: 'p' },
         dir: { type: 'string', short: 'd' },
         ttl: { type: 'string', short: 't' },
@@ -45,6 +49,8 @@ export const parseArgs = (argv: readonly string[]): CliArgs => {
     });
     return {
       help: values.help,
+      control: values.control,
+      webRoot: values['web-root'],
       port: positiveInteger('port', values.port, { allowZero: true }),
       directory: values.dir,
       inviteTtlMinutes: positiveInteger('ttl', values.ttl, {
