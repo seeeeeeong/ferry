@@ -154,7 +154,12 @@ const PACKAGE_TO_APP = {
 };
 
 export default defineConfig([
-  globalIgnores(['**/dist/**', '**/node_modules/**', '**/.turbo/**']),
+  globalIgnores([
+    '**/dist/**',
+    '**/bundle/**',
+    '**/node_modules/**',
+    '**/.turbo/**',
+  ]),
   {
     files: ['**/*.{js,mjs,ts}'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
