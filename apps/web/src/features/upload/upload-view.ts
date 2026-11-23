@@ -17,6 +17,9 @@ export interface UploadDeps {
   readonly now: () => number;
 }
 
+const uploadLabel = (files: readonly File[]): string =>
+  files.length === 1 ? (files[0]?.name ?? '1 file') : `${files.length} files`;
+
 const runUpload = async (
   files: readonly File[],
   deps: UploadDeps,
@@ -24,7 +27,10 @@ const runUpload = async (
 ): Promise<void> => {
   const meter = new SpeedMeter();
   const startedAt = deps.now();
-  view.start(files.reduce((sum, file) => sum + file.size, 0));
+  view.start(
+    uploadLabel(files),
+    files.reduce((sum, file) => sum + file.size, 0),
+  );
   try {
     const result = await deps.upload(files, ({ loaded, total }) => {
       meter.record(deps.now(), loaded);
@@ -45,10 +51,7 @@ export const mountUpload = (deps: UploadDeps): HTMLElement => {
   });
   const picker = el('label', { className: 'picker', htmlFor: 'upload-input' }, [
     el('strong', { textContent: 'Choose files' }),
-    el('span', {
-      textContent:
-        'Saved to Downloads on your Mac. Pick from Files to send originals.',
-    }),
+    el('span', { textContent: 'Saved to Downloads on your Mac' }),
   ]);
   const progress = createUploadProgress();
   input.addEventListener('change', () => {

@@ -13,6 +13,9 @@ import { mountUpload } from './features/upload/upload-view';
 import { createConnectionBadge } from './lib/connection-badge';
 import { el } from './lib/dom';
 
+const LOGO_SVG =
+  '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8m-4-3 4 4 4-4M3 14h10"/></svg>';
+
 const refreshInbox = async (inbox: InboxView): Promise<void> => {
   const outbox = await fetchOutbox().catch(() => undefined);
   if (outbox) {
@@ -25,7 +28,10 @@ const start = (root: HTMLElement): void => {
   const inbox = mountInbox();
   root.append(
     el('header', { className: 'top' }, [
-      el('h1', { className: 'brand', textContent: 'localdrop' }),
+      el('h1', { className: 'brand' }, [
+        el('span', { className: 'logo', innerHTML: LOGO_SVG }),
+        'localdrop',
+      ]),
       badge.element,
     ]),
     mountUpload({ upload: uploadFiles, now: () => performance.now() }),

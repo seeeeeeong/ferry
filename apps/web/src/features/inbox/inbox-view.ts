@@ -1,10 +1,7 @@
-import {
-  downloadPath,
-  formatBytes,
-  type OutboxItemDto,
-} from '@localdrop/contract';
+import { downloadPath, type OutboxItemDto } from '@localdrop/contract';
 
 import { el, section } from '../../lib/dom';
+import { fileRow } from '../../lib/file-row';
 
 export interface InboxView {
   readonly element: HTMLElement;
@@ -12,15 +9,16 @@ export interface InboxView {
 }
 
 const itemRow = (item: OutboxItemDto): HTMLLIElement =>
-  el('li', { className: 'file-row' }, [
+  fileRow(
+    item.name,
+    item.size,
     el('a', {
       className: 'file-name file-link',
       href: downloadPath(item.id),
       download: item.name,
       textContent: item.name,
     }),
-    el('span', { className: 'file-meta', textContent: formatBytes(item.size) }),
-  ]);
+  );
 
 export const mountInbox = (): InboxView => {
   const empty = el('p', {
