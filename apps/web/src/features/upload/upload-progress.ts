@@ -6,63 +6,86 @@ import {
 
 import { el } from '../../lib/dom';
 import { formatDuration, remainingTime } from '../../lib/duration';
+import { fileRow } from '../../lib/file-row';
 
 export interface UploadProgressView {
   readonly element: HTMLElement;
-  start(totalBytes: number): void;
+  start(label: string, totalBytes: number): void;
   update(loaded: number, total: number, bytesPerSecond: number): void;
   finish(saved: readonly ReceivedFileDto[], elapsedMs: number): void;
   fail(message: string): void;
 }
 
+const totalSize = (files: readonly ReceivedFileDto[]): number =>
+  files.reduce((sum, file) => sum + file.size, 0);
+
 const savedRow = (file: ReceivedFileDto): HTMLLIElement =>
-  el('li', { className: 'file-row' }, [
+  fileRow(
+    file.name,
+    file.size,
     el('span', { className: 'file-name', textContent: file.name }),
-    el('span', { className: 'file-meta', textContent: formatBytes(file.size) }),
-  ]);
+  );
 
 const summary = (
   saved: readonly ReceivedFileDto[],
   elapsedMs: number,
 ): string => {
-  const bytes = saved.reduce((sum, file) => sum + file.size, 0);
   const files = saved.length === 1 ? '1 file' : `${saved.length} files`;
-  return `Sent ${files}, ${formatBytes(bytes)} in ${formatDuration(elapsedMs)} (${formatRate(bytes, elapsedMs)})`;
+  return `Sent ${files}, ${formatBytes(totalSize(saved))} in ${formatDuration(elapsedMs)}`;
 };
 
-export const createUploadProgress = (): UploadProgressView => {
-  const fill = el('div', { className: 'progress-fill' });
-  const status = el('p', { className: 'progress-status' });
-  const saved = el('ul', { className: 'file-list' });
-  const track = el('div', { className: 'progress-track', hidden: true }, [
-    fill,
+class UploadProgress implements UploadProgressView {
+  private readonly label = el('span', { className: 'progress-label' });
+  private readonly speed = el('span', { className: 'progress-speed' });
+  private readonly head = el('div', { className: 'progress-head' });
+  private readonly fill = el('div', { className: 'progress-fill' });
+  private readonly track = el(
+    'div',
+    { className: 'progress-track', hidden: true },
+    [this.fill],
+  );
+  private readonly status = el('p', { className: 'progress-status' });
+  private readonly saved = el('ul', { className: 'file-list' });
+  readonly element = el('div', { className: 'progress' }, [
+    this.head,
+    this.track,
+    this.status,
+    this.saved,
   ]);
-  const element = el('div', { className: 'progress' }, [track, status, saved]);
-  const setRatio = (ratio: number): void => {
-    fill.style.transform = `scaleX(${Math.min(1, ratio)})`;
-  };
 
-  return {
-    element,
-    start(totalBytes) {
-      track.hidden = false;
-      element.dataset.state = 'running';
-      setRatio(0);
-      status.textContent = `Preparing ${formatBytes(totalBytes)}...`;
-    },
-    update(loaded, total, bytesPerSecond) {
-      setRatio(total > 0 ? loaded / total : 0);
-      status.textContent = `${formatBytes(loaded)} of ${formatBytes(total)} · ${formatBytes(bytesPerSecond)}/s · ${remainingTime(total - loaded, bytesPerSecond)} left`;
-    },
-    finish(files, elapsedMs) {
-      element.dataset.state = 'done';
-      setRatio(1);
-      status.textContent = summary(files, elapsedMs);
-      saved.prepend(...files.map(savedRow));
-    },
-    fail(message) {
-      element.dataset.state = 'failed';
-      status.textContent = message;
-    },
-  };
-};
+  start(label: string, totalBytes: number): void {
+    this.head.replaceChildren(this.label, this.speed);
+    this.label.textContent = label;
+    this.speed.textContent = '';
+    this.track.hidden = false;
+    this.element.dataset.state = 'running';
+    this.setRatio(0);
+    this.status.textContent = `Preparing ${formatBytes(totalBytes)}...`;
+  }
+
+  update(loaded: number, total: number, bytesPerSecond: number): void {
+    this.setRatio(total > 0 ? loaded / total : 0);
+    this.speed.textContent = `${formatBytes(bytesPerSecond)}/s`;
+    this.status.textContent = `${formatBytes(loaded)} of ${formatBytes(total)} · ${remainingTime(total - loaded, bytesPerSecond)} left`;
+  }
+
+  finish(files: readonly ReceivedFileDto[], elapsedMs: number): void {
+    this.element.dataset.state = 'done';
+    this.setRatio(1);
+    this.speed.textContent = formatRate(totalSize(files), elapsedMs);
+    this.status.textContent = summary(files, elapsedMs);
+    this.saved.prepend(...files.map(savedRow));
+  }
+
+  fail(message: string): void {
+    this.element.dataset.state = 'failed';
+    this.status.textContent = message;
+  }
+
+  private setRatio(ratio: number): void {
+    this.fill.style.transform = `scaleX(${Math.min(1, ratio)})`;
+  }
+}
+
+export const createUploadProgress = (): UploadProgressView =>
+  new UploadProgress();
