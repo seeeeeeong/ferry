@@ -1,36 +1,49 @@
-import { formatBytes, formatRate, type ServerEvent } from '@localdrop/contract';
+import type { HostEvent, ServerEvent } from '@localdrop/contract';
 
 import type { EventStream } from '../../../common/events/event-stream.js';
 import type { OutboxItem, ReceivedFile } from '../model/transfer-file.js';
 import type { TransferEvents } from '../port/transfer-events.js';
 import { toOutboxItemDto, toReceivedFileDto } from './transfer-dto.js';
 
+export interface TransferEventStreams {
+  readonly phone: EventStream<ServerEvent>;
+  readonly host: EventStream<HostEvent>;
+}
+
 export class BroadcastTransferEvents implements TransferEvents {
-  constructor(
-    private readonly stream: EventStream<ServerEvent>,
-    private readonly log: (line: string) => void,
-  ) {}
+  constructor(private readonly streams: TransferEventStreams) {}
 
   filesReceived(files: readonly ReceivedFile[]): void {
-    for (const file of files) {
-      this.log(
-        `Received ${file.name} (${formatBytes(file.size)}, ${formatRate(file.size, file.elapsedMs)})`,
-      );
-    }
-    this.stream.publish({
+    this.streams.phone.publish({
       type: 'files-received',
       files: files.map(toReceivedFileDto),
+    });
+    this.streams.host.publish({
+      type: 'files-received',
+      files: files.map(({ name, size, elapsedMs }) => ({
+        name,
+        size,
+        elapsedMs,
+      })),
     });
   }
 
   outboxChanged(items: readonly OutboxItem[]): void {
-    const latest = items.at(-1);
-    if (latest) {
-      this.log(`Offered ${latest.name} (${formatBytes(latest.size)})`);
-    }
-    this.stream.publish({
+    const event = {
       type: 'outbox-changed',
       items: items.map(toOutboxItemDto),
+    } as const;
+    this.streams.phone.publish(event);
+    this.streams.host.publish(event);
+  }
+
+  downloadFinished(item: OutboxItem, elapsedMs: number): void {
+    this.streams.host.publish({
+      type: 'download-finished',
+      id: item.id,
+      name: item.name,
+      size: item.size,
+      elapsedMs,
     });
   }
 }

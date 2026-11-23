@@ -1,18 +1,19 @@
-import type { ServerEvent } from '@localdrop/contract';
+import type { HostEvent, ServerEvent } from '@localdrop/contract';
 
 import type { EventStream } from '../../../common/events/event-stream.js';
 import type { ClipboardEvents } from '../port/clipboard-events.js';
 
+export interface ClipboardEventStreams {
+  readonly phone: EventStream<ServerEvent>;
+  readonly host: EventStream<HostEvent>;
+}
+
 export class BroadcastClipboardEvents implements ClipboardEvents {
-  constructor(
-    private readonly stream: EventStream<ServerEvent>,
-    private readonly log: (line: string) => void,
-  ) {}
+  constructor(private readonly streams: ClipboardEventStreams) {}
 
   textReceived(text: string): void {
-    this.log(
-      `Copied text from the phone to the clipboard (${text.length} characters)`,
-    );
-    this.stream.publish({ type: 'text-received', length: text.length });
+    const event = { type: 'text-received', length: text.length } as const;
+    this.streams.phone.publish(event);
+    this.streams.host.publish(event);
   }
 }

@@ -4,4 +4,5 @@ export interface Outbox {
   add(item: OutboxItem): void;
   list(): readonly OutboxItem[];
   find(id: string): OutboxItem | undefined;
+  remove(id: string): boolean;
 }

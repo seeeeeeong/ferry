@@ -16,6 +16,7 @@ The root of `apps/server/src` holds only the composition root `main.ts`, `common
 
 - `common/`: shared code that knows nothing about the domain (CLI arguments, config, HTTP server, event stream).
 - `domain/<feature>/`: `model/` (pure types and policies), `port/` (interfaces), `usecase/`, `adapter/` (Fastify routes, files, OS, external commands).
+- Events for the Mac side (`ready`, `invite`, transfers, errors) go through one `HostEvent` stream (`packages/contract/src/host.ts`). The terminal reporter prints them with a QR code; `--control` writes them as JSON lines for the menu bar app, which sends `HostCommand` lines (`offer`, `withdraw`) on stdin. In control mode the server exits when stdin closes, so it never outlives the app.
 - Dependencies point inward. A model knows only models of its feature, a port knows only models, a use case knows models, ports and other features' use cases. An adapter never imports another feature's adapter. `main.ts` is the only place that picks implementations.
 
 ## Commands
