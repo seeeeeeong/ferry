@@ -11,6 +11,8 @@ describe('parseArgs', () => {
       parseArgs(['-p', '5300', '--dir', '/tmp/in', '-t', '5', 'a.mov']),
     ).toEqual({
       help: false,
+      control: false,
+      webRoot: undefined,
       port: 5300,
       directory: '/tmp/in',
       inviteTtlMinutes: 5,

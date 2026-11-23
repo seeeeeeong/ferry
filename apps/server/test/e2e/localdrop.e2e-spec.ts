@@ -6,17 +6,14 @@ import {
   downloadPath,
   outboxSchema,
   ROUTES,
+  type HostEvent,
   type ServerEvent,
 } from '@localdrop/contract';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { EventStream } from '../../src/common/events/event-stream.js';
 import { startLocaldrop, type Localdrop } from '../../src/main.js';
-import {
-  lan,
-  MemoryClipboard,
-  RecordingPresenter,
-  StaticInterfaces,
-} from '../support/fakes.js';
+import { lan, MemoryClipboard, StaticInterfaces } from '../support/fakes.js';
 
 interface Harness {
   readonly localdrop: Localdrop;
@@ -24,7 +21,7 @@ interface Harness {
   readonly inbox: string;
   readonly scratch: string;
   readonly clipboard: MemoryClipboard;
-  readonly presenter: RecordingPresenter;
+  readonly hostEvents: HostEvent[];
 }
 
 let harness: Harness;
@@ -36,7 +33,9 @@ beforeEach(async () => {
   await mkdir(webRoot);
   await writeFile(join(webRoot, 'index.html'), '<h1>localdrop</h1>');
   const clipboard = new MemoryClipboard('from the mac');
-  const presenter = new RecordingPresenter();
+  const host = new EventStream<HostEvent>();
+  const hostEvents: HostEvent[] = [];
+  host.subscribe((event) => hostEvents.push(event));
   const localdrop = await startLocaldrop(
     {
       host: '127.0.0.1',
@@ -49,9 +48,8 @@ beforeEach(async () => {
     },
     {
       clipboard,
-      presenter,
+      host,
       interfaces: new StaticInterfaces([lan('en0', '127.0.0.1')]),
-      log: () => undefined,
     },
   );
   harness = {
@@ -60,7 +58,7 @@ beforeEach(async () => {
     inbox,
     scratch,
     clipboard,
-    presenter,
+    hostEvents,
   };
 });
 
@@ -96,7 +94,10 @@ describe('localdrop over HTTP', () => {
 
     expect(page.status).toBe(200);
     expect(await page.text()).toContain('localdrop');
-    expect(harness.presenter.shown).toHaveLength(1);
+    expect(harness.hostEvents.map((event) => event.type)).toEqual([
+      'ready',
+      'invite',
+    ]);
   });
 
   it('saves uploads under free names, Korean names included', async () => {
@@ -191,5 +192,35 @@ describe('localdrop over HTTP', () => {
       .trim();
     const event = JSON.parse(data) as ServerEvent;
     expect(event.type).toBe('outbox-changed');
+  });
+
+  it('tells the host when a download finishes and when an offer is withdrawn', async () => {
+    const cookie = await joinWithInvite();
+    const source = join(harness.scratch, 'notes.txt');
+    await writeFile(source, 'notes');
+    const item = await harness.localdrop.offerFile.execute(source);
+
+    await (
+      await fetch(`${harness.base}${downloadPath(item.id)}`, {
+        headers: { cookie },
+      })
+    ).text();
+    harness.localdrop.withdrawOffer.execute(item.id);
+    const list = await fetch(`${harness.base}${ROUTES.outbox}`, {
+      headers: { cookie },
+    });
+
+    expect(harness.hostEvents).toContainEqual(
+      expect.objectContaining({
+        type: 'download-finished',
+        name: 'notes.txt',
+        size: 5,
+      }),
+    );
+    expect(harness.hostEvents.at(-1)).toEqual({
+      type: 'outbox-changed',
+      items: [],
+    });
+    expect(outboxSchema.parse(await list.json()).items).toEqual([]);
   });
 });

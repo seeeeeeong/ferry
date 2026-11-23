@@ -4,3 +4,4 @@ export * from './events.js';
 export * from './routes.js';
 export * from './transfer.js';
 export * from './format.js';
+export * from './host.js';

@@ -2,8 +2,6 @@ import { dirname, basename } from 'node:path';
 
 import type { MultipartFile } from '@fastify/multipart';
 import {
-  formatBytes,
-  formatRate,
   ROUTES,
   type OutboxDto,
   type UploadResultDto,
@@ -13,6 +11,7 @@ import type { FastifyInstance } from 'fastify';
 import { attachmentDisposition } from '../../../common/http/content-disposition.js';
 import { OutboxItemNotFoundError } from '../model/transfer-errors.js';
 import type { IncomingFile } from '../model/transfer-file.js';
+import type { FinishDownload } from '../usecase/finish-download.js';
 import type { ListOutbox } from '../usecase/list-outbox.js';
 import type { OpenDownload } from '../usecase/open-download.js';
 import type { ReceiveFiles } from '../usecase/receive-files.js';
@@ -22,7 +21,7 @@ export interface TransferRoutesDeps {
   readonly receiveFiles: ReceiveFiles;
   readonly listOutbox: ListOutbox;
   readonly openDownload: OpenDownload;
-  readonly log: (line: string) => void;
+  readonly finishDownload: FinishDownload;
 }
 
 async function* incomingFiles(
@@ -57,9 +56,7 @@ export const registerTransferRoutes = (
         const item = deps.openDownload.execute(request.params.id);
         const startedAt = Date.now();
         reply.raw.once('finish', () => {
-          deps.log(
-            `Sent ${item.name} (${formatBytes(item.size)}, ${formatRate(item.size, Date.now() - startedAt)})`,
-          );
+          deps.finishDownload.execute(item, Date.now() - startedAt);
         });
         return await reply
           .header('content-disposition', attachmentDisposition(item.name))
