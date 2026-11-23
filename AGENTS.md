@@ -30,6 +30,8 @@ pnpm build && pnpm start -- ~/Movies/a.mov   # start and offer the given files t
 
 - No comments in code. Let names and structure carry the intent; put explanations in this file or the PR.
 - `eslint.config.mjs` enforces the boundaries. Breaking the dependency direction above fails lint.
+- `eslint.config.mjs` also enforces clean code on `apps/**` and `packages/**`: typescript-eslint `strictTypeChecked` and `stylisticTypeChecked`, sonarjs `recommended` with cognitive complexity 10, cyclomatic complexity 8, functions up to 40 lines, at most 3 parameters (pass an object instead), nesting depth 3, no nested ternaries, no parameter reassignment, `import-x/no-cycle`, a fixed import order, selected unicorn rules, and `local/no-comments`. Tests relax only length, parameter and nesting limits.
+- Three sonarjs security-hotspot rules are off on purpose: `no-hardcoded-ip` (private IP ranges are the domain of `network`), `no-clear-text-protocols` (the phone talks plain HTTP on the local network by design) and `publicly-writable-directories` (tests use `/tmp` paths as data). Do not disable other rules; change the code instead.
 - File names are kebab-case, and files stay under 500 lines (tests excluded).
 - ESM. Relative imports in the server and packages end with `.js`. The web app omits extensions because Vite resolves them.
 - Tests live in each package's `test/` and mirror the source path: `apps/server/src/<path>` goes to `apps/server/test/unit/<path>`. Tests over real HTTP are `apps/server/test/e2e/*.e2e-spec.ts`.

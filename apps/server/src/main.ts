@@ -70,66 +70,97 @@ const listeningPort = (app: FastifyInstance): number => {
   return address.port;
 };
 
-export const startLocaldrop = async (
-  config: Config,
-  overrides: LocaldropOverrides = {},
-): Promise<Localdrop> => {
-  const log = overrides.log ?? ((line: string) => console.log(line));
-  const clock = new SystemClock();
-  const secrets = new CryptoSecrets();
-  const sessions = new MemorySessionStore();
-  const outbox = new MemoryOutbox();
+interface Core {
+  readonly config: Config;
+  readonly log: (line: string) => void;
+  readonly clock: SystemClock;
+  readonly secrets: CryptoSecrets;
+  readonly sessions: MemorySessionStore;
+  readonly outbox: MemoryOutbox;
+  readonly events: EventStream<ServerEvent>;
+  readonly transferEvents: BroadcastTransferEvents;
+  readonly clipboard: Clipboard;
+}
+
+const printLine = (line: string): void => {
+  console.log(line);
+};
+
+const createCore = (config: Config, overrides: LocaldropOverrides): Core => {
+  const log = overrides.log ?? printLine;
   const events = new EventStream<ServerEvent>();
-  const transferEvents = new BroadcastTransferEvents(events, log);
-  const clipboard = overrides.clipboard ?? new MacClipboard();
+  return {
+    config,
+    log,
+    clock: new SystemClock(),
+    secrets: new CryptoSecrets(),
+    sessions: new MemorySessionStore(),
+    outbox: new MemoryOutbox(),
+    events,
+    transferEvents: new BroadcastTransferEvents(events, log),
+    clipboard: overrides.clipboard ?? new MacClipboard(),
+  };
+};
 
-  const openSession = new OpenSession({
-    store: sessions,
-    secrets,
-    clock,
-    inviteTtlMs: config.inviteTtlMs,
-  });
-  const offerFile = new OfferFile({
-    outbox,
-    inspector: new FsFileInspector(),
-    ids: new RandomIds(),
-    events: transferEvents,
-    clock,
-  });
-
-  const app = createHttpServer({
-    webRoot: config.webRoot,
-    fallbackRoot: tmpdir(),
-  });
+const registerSession = (app: FastifyInstance, core: Core): void => {
   registerSessionRoutes(app, {
-    redeemInvite: new RedeemInvite({ store: sessions, secrets, clock }),
-    authorizeRequest: new AuthorizeRequest(sessions),
-    trustLoopback: config.trustLoopback,
+    redeemInvite: new RedeemInvite({
+      store: core.sessions,
+      secrets: core.secrets,
+      clock: core.clock,
+    }),
+    authorizeRequest: new AuthorizeRequest(core.sessions),
+    trustLoopback: core.config.trustLoopback,
   });
+};
+
+const registerTransfer = async (
+  app: FastifyInstance,
+  core: Core,
+): Promise<void> => {
   registerTransferRoutes(app, {
     receiveFiles: new ReceiveFiles({
-      storage: await FsFileStorage.at(config.receiveDirectory),
-      events: transferEvents,
-      clock,
+      storage: await FsFileStorage.at(core.config.receiveDirectory),
+      events: core.transferEvents,
+      clock: core.clock,
     }),
-    listOutbox: new ListOutbox(outbox),
-    openDownload: new OpenDownload(outbox),
-    log,
+    listOutbox: new ListOutbox(core.outbox),
+    openDownload: new OpenDownload(core.outbox),
+    log: core.log,
   });
+};
+
+const registerClipboard = (app: FastifyInstance, core: Core): void => {
   registerClipboardRoutes(app, {
     receiveText: new ReceiveText({
-      clipboard,
-      events: new BroadcastClipboardEvents(events, log),
+      clipboard: core.clipboard,
+      events: new BroadcastClipboardEvents(core.events, core.log),
     }),
-    shareText: new ShareText(clipboard),
+    shareText: new ShareText(core.clipboard),
   });
-  registerEventRoute(app, ROUTES.events, events);
+};
 
-  await app.listen({ host: config.host, port: config.port });
-  const port = listeningPort(app);
+const createOfferFile = (core: Core): OfferFile =>
+  new OfferFile({
+    outbox: core.outbox,
+    inspector: new FsFileInspector(),
+    ids: new RandomIds(),
+    events: core.transferEvents,
+    clock: core.clock,
+  });
 
-  const presentInvite = new PresentInvite({
-    openSession,
+const createPresentInvite = (
+  core: Core,
+  port: number,
+  overrides: LocaldropOverrides,
+): PresentInvite =>
+  new PresentInvite({
+    openSession: new OpenSession({
+      store: core.sessions,
+      secrets: core.secrets,
+      clock: core.clock,
+      inviteTtlMs: core.config.inviteTtlMs,
+    }),
     resolveShareAddress: new ResolveShareAddress(
       overrides.interfaces ?? new OsInterfaceSource(),
     ),
@@ -138,7 +169,29 @@ export const startLocaldrop = async (
     joinPath,
   });
 
-  return { app, port, presentInvite, offerFile, close: () => app.close() };
+export const startLocaldrop = async (
+  config: Config,
+  overrides: LocaldropOverrides = {},
+): Promise<Localdrop> => {
+  const core = createCore(config, overrides);
+  const app = createHttpServer({
+    webRoot: config.webRoot,
+    fallbackRoot: tmpdir(),
+  });
+  registerSession(app, core);
+  await registerTransfer(app, core);
+  registerClipboard(app, core);
+  registerEventRoute(app, ROUTES.events, core.events);
+
+  await app.listen({ host: config.host, port: config.port });
+  const port = listeningPort(app);
+  return {
+    app,
+    port,
+    presentInvite: createPresentInvite(core, port, overrides),
+    offerFile: createOfferFile(core),
+    close: () => app.close(),
+  };
 };
 
 const defaultWebRoot = (): string | undefined => {
@@ -196,11 +249,9 @@ const runCli = async (): Promise<void> => {
 
 if (import.meta.main) {
   runCli().catch((error: unknown) => {
-    if (error instanceof CliArgsError) {
-      console.error(`${error.message}\n\n${USAGE}`);
-    } else {
-      console.error(error);
-    }
+    console.error(
+      error instanceof CliArgsError ? `${error.message}\n\n${USAGE}` : error,
+    );
     process.exitCode = 1;
   });
 }
