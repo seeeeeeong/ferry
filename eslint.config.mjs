@@ -19,7 +19,7 @@ const local = {
               Program(node) {
                 context.report({
                   node,
-                  message: `파일 이름 "${path.basename(context.filename)}" 은 kebab-case 로 쓴다.`,
+                  message: `File name "${path.basename(context.filename)}" must be kebab-case.`,
                 });
               },
             };
@@ -35,40 +35,41 @@ const restrict = (...patterns) => ({
 const SERVER = 'apps/server/src';
 const MODEL = {
   regex: '^(?!\\./)',
-  message: '모델은 같은 기능의 모델만 안다. 프레임워크와 node 모듈을 모른다.',
+  message:
+    'A model imports only models of its own feature, never frameworks or node modules.',
 };
 const PORT = {
   regex: '^(?!\\./|\\.\\./model/)',
-  message: '포트는 같은 기능의 모델만 안다.',
+  message: 'A port imports only models of its own feature.',
 };
 const USECASE = {
   regex:
     '^(?!\\./|\\.\\./(model|port)/|\\.\\./\\.\\./[a-z-]+/(model|port|usecase)/)',
   message:
-    '유스케이스는 모델, 포트, 다른 기능의 유스케이스만 안다. 구현은 포트로 받는다.',
+    "A use case imports only models, ports and other features' use cases. Implementations come in through ports.",
 };
 const OTHER_ADAPTER = {
   regex: '^\\.\\./\\.\\./[a-z-]+/adapter/',
-  message: '다른 기능의 어댑터는 쓰지 않는다. 조립은 main.ts 에서 한다.',
+  message: "Do not import another feature's adapter. Wire them in main.ts.",
 };
 const COMMON = {
   regex: '(^|/)domain/',
-  message: 'common 은 도메인을 모른다.',
+  message: 'common knows nothing about the domain.',
 };
 
 const WEB_FEATURES = ['upload', 'inbox', 'text'];
 const otherWebFeatures = (name) => ({
   regex: `^\\.\\./(${WEB_FEATURES.filter((f) => f !== name).join('|')})/`,
   message:
-    '기능끼리는 import 하지 않는다. 같이 쓰는 것은 api/ 나 lib/ 에 둔다.',
+    'Features do not import each other. Put shared code in api/ or lib/.',
 });
 const WEB_SHARED = {
   regex: '(^|/)features/',
-  message: '공용 코드는 기능을 모른다.',
+  message: 'Shared code knows nothing about features.',
 };
 const PACKAGE_TO_APP = {
   regex: '(^|/)apps/|^@localdrop/(server|web)',
-  message: '패키지는 앱을 모른다.',
+  message: 'Packages know nothing about the apps.',
 };
 
 export default defineConfig([
