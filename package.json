@@ -1,0 +1,43 @@
+{
+  "name": "localdrop",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.22.0",
+  "scripts": {
+    "build": "turbo build",
+    "typecheck": "turbo typecheck",
+    "lint": "turbo lint && eslint *.mjs",
+    "test": "turbo test",
+    "format": "prettier --write .",
+    "verify": "prettier --check . && turbo run lint typecheck test build && eslint *.mjs",
+    "start": "node apps/server/dist/main.js",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{js,ts,mjs}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,yml,yaml,css,html,md}": [
+      "prettier --write"
+    ]
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.2.4",
+    "@commitlint/config-conventional": "^21.2.4",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "catalog:",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.14.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.2",
+    "prettier": "^3.10.1",
+    "turbo": "^2.11.13",
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.73.0"
+  }
+}
