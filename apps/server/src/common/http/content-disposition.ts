@@ -1,0 +1,10 @@
+const UNSAFE_ASCII = /[^\x20-\x7e]|["\\%]/g;
+
+const encodeRfc5987 = (value: string): string =>
+  encodeURIComponent(value).replace(
+    /['()*]/g,
+    (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+
+export const attachmentDisposition = (fileName: string): string =>
+  `attachment; filename="${fileName.replace(UNSAFE_ASCII, '_')}"; filename*=UTF-8''${encodeRfc5987(fileName)}`;

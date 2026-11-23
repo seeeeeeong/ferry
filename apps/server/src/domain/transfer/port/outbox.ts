@@ -1,0 +1,7 @@
+import type { OutboxItem } from '../model/transfer-file.js';
+
+export interface Outbox {
+  add(item: OutboxItem): void;
+  list(): readonly OutboxItem[];
+  find(id: string): OutboxItem | undefined;
+}

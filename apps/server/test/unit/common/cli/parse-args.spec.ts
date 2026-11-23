@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  CliArgsError,
+  parseArgs,
+} from '../../../../src/common/cli/parse-args.js';
+
+describe('parseArgs', () => {
+  it('reads options and files', () => {
+    expect(
+      parseArgs(['-p', '5300', '--dir', '/tmp/in', '-t', '5', 'a.mov']),
+    ).toEqual({
+      help: false,
+      port: 5300,
+      directory: '/tmp/in',
+      inviteTtlMinutes: 5,
+      files: ['a.mov'],
+    });
+  });
+
+  it.each([[['--port', 'abc']], [['--ttl', '0']], [['--unknown']]])(
+    'rejects %j',
+    (argv) => {
+      expect(() => parseArgs(argv)).toThrow(CliArgsError);
+    },
+  );
+});

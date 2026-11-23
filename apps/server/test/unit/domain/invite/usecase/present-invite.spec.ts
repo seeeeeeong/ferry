@@ -1,0 +1,68 @@
+import { joinPath } from '@localdrop/contract';
+import { describe, expect, it } from 'vitest';
+
+import { PresentInvite } from '../../../../../src/domain/invite/usecase/present-invite.js';
+import { ResolveShareAddress } from '../../../../../src/domain/network/usecase/resolve-share-address.js';
+import { MemorySessionStore } from '../../../../../src/domain/session/adapter/memory-session-store.js';
+import { OpenSession } from '../../../../../src/domain/session/usecase/open-session.js';
+import {
+  lan,
+  ManualClock,
+  RecordingPresenter,
+  SequenceSecrets,
+  StaticInterfaces,
+} from '../../../../support/fakes.js';
+
+const setup = () => {
+  const interfaces = new StaticInterfaces([lan('en0', '172.20.10.3')]);
+  const presenter = new RecordingPresenter();
+  const presentInvite = new PresentInvite({
+    openSession: new OpenSession({
+      store: new MemorySessionStore(),
+      secrets: new SequenceSecrets(),
+      clock: new ManualClock(),
+      inviteTtlMs: 60_000,
+    }),
+    resolveShareAddress: new ResolveShareAddress(interfaces),
+    presenter,
+    port: 5300,
+    joinPath,
+  });
+  return { interfaces, presenter, presentInvite };
+};
+
+describe('PresentInvite', () => {
+  it('shows the invite link once while nothing changes', async () => {
+    const { presenter, presentInvite } = setup();
+
+    await presentInvite.execute();
+    await presentInvite.execute();
+
+    expect(presenter.shown.map((view) => view.url)).toEqual([
+      'http://172.20.10.3:5300/join?t=secret-1',
+    ]);
+  });
+
+  it('shows a new link when the network changes', async () => {
+    const { interfaces, presenter, presentInvite } = setup();
+    await presentInvite.execute();
+
+    interfaces.interfaces = [lan('en0', '192.168.0.7')];
+    await presentInvite.execute();
+
+    expect(presenter.shown.at(-1)?.address).toBe('192.168.0.7');
+  });
+
+  it('reports a missing network once and recovers', async () => {
+    const { interfaces, presenter, presentInvite } = setup();
+    interfaces.interfaces = [];
+
+    await presentInvite.execute();
+    await presentInvite.execute();
+    expect(presenter.unavailable).toHaveLength(1);
+
+    interfaces.interfaces = [lan('en0', '10.0.0.4')];
+    await presentInvite.execute();
+    expect(presenter.shown).toHaveLength(1);
+  });
+});
