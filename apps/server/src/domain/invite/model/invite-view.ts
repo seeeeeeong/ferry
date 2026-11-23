@@ -1,0 +1,7 @@
+export interface InviteView {
+  readonly url: string;
+  readonly address: string;
+  readonly interfaceName: string;
+  readonly alternatives: readonly string[];
+  readonly expiresAt: Date;
+}
