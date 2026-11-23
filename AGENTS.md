@@ -9,6 +9,7 @@ A tool for sending files and text between a laptop and a phone on the same Wi-Fi
 | `apps/server`       | Node CLI and HTTP server (Fastify) running on the Mac: sessions, share address, invite QR, transfer, clipboard |
 | `apps/web`          | The phone's browser page. Built by Vite into static files that the server serves                               |
 | `packages/contract` | Routes, zod schemas and types shared by server and web. Knows nothing about the apps                           |
+| `apps/mac`          | Swift menu bar app. Runs the bundled server in `--control` mode; see `apps/mac/README.md`                      |
 
 ## Server layout
 
@@ -38,4 +39,5 @@ pnpm build && pnpm start -- ~/Movies/a.mov   # start and offer the given files t
 - Tests live in each package's `test/` and mirror the source path: `apps/server/src/<path>` goes to `apps/server/test/unit/<path>`. Tests over real HTTP are `apps/server/test/e2e/*.e2e-spec.ts`.
 - Dependency versions shared by several packages go in the `catalog:` of `pnpm-workspace.yaml`.
 - Never commit to `main` directly (pre-commit hook). Work on a branch and open a PR. Commit messages follow Conventional Commits (commit-msg hook).
+- Swift code in `apps/mac` follows the same rules: no comments (`scripts/check-no-comments.sh`), `swift format lint --strict`, pure logic in `LocaldropCore` with XCTest, AppKit only in the `Localdrop` target. Design tokens in `Presentation/Tokens.swift` mirror `apps/web/src/styles.css` by name.
 - Uploads stream straight to disk, never into memory. Every `/api` route goes through the session check, except requests from the Mac itself (loopback).
