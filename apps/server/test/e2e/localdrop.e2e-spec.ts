@@ -2,7 +2,12 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { downloadPath, ROUTES, type ServerEvent } from '@localdrop/contract';
+import {
+  downloadPath,
+  outboxSchema,
+  ROUTES,
+  type ServerEvent,
+} from '@localdrop/contract';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { startLocaldrop, type Localdrop } from '../../src/main.js';
@@ -133,7 +138,7 @@ describe('localdrop over HTTP', () => {
       headers: { cookie },
     });
 
-    expect((await list.json()).items).toHaveLength(1);
+    expect(outboxSchema.parse(await list.json()).items).toHaveLength(1);
     expect(download.headers.get('content-disposition')).toContain(
       "filename*=UTF-8''%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf",
     );

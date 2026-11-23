@@ -9,7 +9,7 @@ export const formatBytes = (bytes: number): string => {
     unit++;
   }
   const digits = unit === 0 || value >= 100 ? 0 : 1;
-  return `${value.toFixed(digits)} ${UNITS[unit]}`;
+  return `${value.toFixed(digits)} ${UNITS[unit] ?? UNITS[0]}`;
 };
 
 export const formatRate = (bytes: number, elapsedMs: number): string =>

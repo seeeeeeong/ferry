@@ -5,8 +5,8 @@ export const FALLBACK_FILE_NAME = 'untitled';
 export const MAX_NAME_ATTEMPTS = 1000;
 
 export const sanitizeFileName = (raw: string): string | undefined => {
-  const lastSegment = raw.replace(/\\/g, '/').split('/').pop() ?? '';
-  const clean = lastSegment.replace(CONTROL_CHARACTERS, '').trim();
+  const lastSegment = raw.replaceAll('\\', '/').split('/').pop() ?? '';
+  const clean = lastSegment.replaceAll(CONTROL_CHARACTERS, '').trim();
   return RESERVED_NAMES.has(clean) ? undefined : clean;
 };
 

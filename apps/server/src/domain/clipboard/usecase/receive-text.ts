@@ -1,5 +1,5 @@
-import type { Clipboard } from '../port/clipboard.js';
 import type { ClipboardEvents } from '../port/clipboard-events.js';
+import type { Clipboard } from '../port/clipboard.js';
 
 export interface ReceiveTextDeps {
   readonly clipboard: Clipboard;

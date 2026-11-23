@@ -1,5 +1,5 @@
-import type { DeviceGrant } from '../model/session.js';
 import { isInviteExpired } from '../model/session-policy.js';
+import type { DeviceGrant } from '../model/session.js';
 import type { Clock } from '../port/clock.js';
 import type { Secrets } from '../port/secrets.js';
 import type { SessionStore } from '../port/session-store.js';

@@ -31,7 +31,8 @@ export class TerminalInvitePresenter implements InvitePresenter {
     this.write(lines.join('\n'));
   }
 
-  async showUnavailable(reason: string): Promise<void> {
+  showUnavailable(reason: string): Promise<void> {
     this.write(`\n${reason} Waiting for one...\n`);
+    return Promise.resolve();
   }
 }

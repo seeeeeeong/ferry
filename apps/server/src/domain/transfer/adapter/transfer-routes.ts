@@ -44,9 +44,11 @@ export const registerTransferRoutes = (
     return { saved: received.map(toReceivedFileDto) };
   });
 
-  app.get(ROUTES.outbox, async (): Promise<OutboxDto> => ({
-    items: deps.listOutbox.execute().map(toOutboxItemDto),
-  }));
+  app.get(ROUTES.outbox, (): Promise<OutboxDto> =>
+    Promise.resolve({
+      items: deps.listOutbox.execute().map(toOutboxItemDto),
+    }),
+  );
 
   app.get<{ Params: { id: string } }>(
     ROUTES.download,
@@ -59,7 +61,7 @@ export const registerTransferRoutes = (
             `Sent ${item.name} (${formatBytes(item.size)}, ${formatRate(item.size, Date.now() - startedAt)})`,
           );
         });
-        return reply
+        return await reply
           .header('content-disposition', attachmentDisposition(item.name))
           .sendFile(basename(item.source), dirname(item.source), {
             dotfiles: 'allow',
