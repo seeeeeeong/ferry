@@ -1,5 +1,5 @@
-import type { AccessRequest } from '../model/session.js';
 import { isAccessAllowed } from '../model/session-policy.js';
+import type { AccessRequest } from '../model/session.js';
 import type { SessionStore } from '../port/session-store.js';
 
 export class AuthorizeRequest {
