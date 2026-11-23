@@ -8,7 +8,18 @@ import { fileURLToPath } from 'node:url';
 import { hostEventSchema, type HostEvent } from '@localdrop/contract';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-const CLI = fileURLToPath(new URL('../../dist/main.js', import.meta.url));
+const ENTRIES = [
+  [
+    'compiled CLI',
+    fileURLToPath(new URL('../../dist/main.js', import.meta.url)),
+  ],
+  [
+    'bundled server',
+    fileURLToPath(
+      new URL('../../bundle/localdrop-server.mjs', import.meta.url),
+    ),
+  ],
+] as const;
 
 let scratch: string;
 
@@ -20,10 +31,17 @@ afterEach(async () => {
   await rm(scratch, { recursive: true, force: true });
 });
 
-const startControlMode = () => {
+const startControlMode = (entry: string) => {
   const child = spawn(
     process.execPath,
-    [CLI, '--control', '--dir', join(scratch, 'inbox'), '--web-root', scratch],
+    [
+      entry,
+      '--control',
+      '--dir',
+      join(scratch, 'inbox'),
+      '--web-root',
+      scratch,
+    ],
     { stdio: ['pipe', 'pipe', 'inherit'] },
   );
   const events: HostEvent[] = [];
@@ -45,11 +63,11 @@ const startControlMode = () => {
   return { child, waitFor, exited };
 };
 
-describe('localdrop --control', () => {
+describe.each(ENTRIES)('localdrop --control (%s)', (_label, entry) => {
   it('speaks JSON lines and exits when the app closes stdin', async () => {
     const source = join(scratch, 'clip.mov');
     await writeFile(source, 'movie');
-    const { child, waitFor, exited } = startControlMode();
+    const { child, waitFor, exited } = startControlMode(entry);
 
     expect(await waitFor('ready')).toMatchObject({ type: 'ready' });
     child.stdin.write(
