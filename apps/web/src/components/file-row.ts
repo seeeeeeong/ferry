@@ -1,7 +1,7 @@
 import { formatBytes } from '@ferry/contract';
 
-import { el } from './dom';
-import { fileBadge } from './file-badge';
+import { el } from '../lib/dom';
+import { fileBadge } from '../lib/file-badge';
 
 export const fileRow = (
   name: string,

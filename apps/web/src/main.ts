@@ -8,10 +8,10 @@ import {
 } from './api/http-client';
 import { subscribeServerEvents } from './api/server-events';
 import { uploadFiles, uploadFile } from './api/upload-client';
+import { createConnectionBadge } from './components/connection-badge';
 import { mountInbox, type InboxView } from './features/inbox/inbox-view';
 import { mountText } from './features/text/text-view';
 import { mountUpload } from './features/upload/upload-view';
-import { createConnectionBadge } from './lib/connection-badge';
 import { el } from './lib/dom';
 
 const LOGO_SVG =

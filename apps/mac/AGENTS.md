@@ -1,4 +1,4 @@
-# ferry for Mac
+# apps/mac
 
 A menu bar app around the ferry server. Click the icon for the QR code, drop files on the icon or the popover to offer them to the phone, and get a notification when the phone sends something.
 
@@ -17,13 +17,20 @@ Use cases talk to the outside only through ports. `SuperviseServer` owns the ser
 
 The app starts `ferry-server --control` from its `Resources/server` folder and talks to it in JSON lines (see `packages/contract/src/host.ts`). Closing stdin stops the server, so it never outlives the app, even after a crash.
 
+## Rules
+
+- `AppComposition` in the `Ferry` target is the only place that picks adapters. A new port goes in `FerryCore`, its implementation in `FerryAdapter`.
+- `swift format lint --strict` checks formatting and `swiftlint lint --strict` (`.swiftlint.yml`) checks the same limits as TypeScript: functions up to 40 lines, cyclomatic complexity 8 (enum switches excluded), at most 4 parameters (group the rest in a struct), no force unwrapping, no comments, and the import rules between targets.
+- Design tokens in `FerryUI/Common/Tokens.swift` mirror `apps/web/src/styles.css` by name.
+- `Tests/FerryAdapterTests/HostProtocolFixtureTests.swift` decodes every line of `packages/contract/fixtures/host-events.jsonl` and encodes every command to the lines of `host-commands.jsonl`, so a protocol change updates the fixtures, the TypeScript contract and the DTOs here together.
+
 ## Commands
 
 Lint needs SwiftLint (`brew install swiftlint`).
 
 ```bash
 pnpm --filter @ferry/mac test   # Core use case tests with fakes, adapter tests
-pnpm --filter @ferry/mac app    # build/ferry.app (server bundle, Node, phone page inside)
+pnpm --filter @ferry/mac app    # build/ferry.app (Bun server executable and phone page inside)
 pnpm --filter @ferry/mac dmg    # build/ferry-<version>.dmg, ad-hoc signed
 ./scripts/make-icon.sh              # redraw Resources/AppIcon.icns
 ```
@@ -32,9 +39,9 @@ To run the debug build without bundling, point it at a server binary and the pho
 
 ## Distribution
 
-The dmg is ad-hoc signed, so the first launch needs right-click, Open. `notarize.sh` signs the server binary with the hardened runtime and `Server.entitlements` (JIT and executable memory, which Bun's JavaScript engine needs) before signing the app. Apple Silicon only, because the server binary is built for arm64. Building the app needs Bun (`.bun-version`).
+`make-dmg.sh` alone builds an ad-hoc signed dmg, whose first launch needs right-click, Open. `notarize.sh` builds a notarized one: it signs the server binary with the hardened runtime and `Server.entitlements` (JIT and executable memory, which Bun's JavaScript engine needs under the hardened runtime that notarization requires) before signing the app. Apple Silicon only, because the server binary is built for arm64. Building the app needs Bun (`.bun-version`).
 
-To remove the Gatekeeper warning, create a **Developer ID Application** certificate (Xcode, Settings, Accounts), save notary credentials with `xcrun notarytool store-credentials`, then run:
+Signing needs a **Developer ID Application** certificate and its private key in the keychain (the maintainer's Mac has one; on another Mac import its `.p12` backup) and notary credentials saved with `xcrun notarytool store-credentials`. Then this builds, signs, notarizes and staples `build/ferry-<version>.dmg`:
 
 ```bash
 DEVELOPER_ID="Developer ID Application: Name (TEAMID)" NOTARY_PROFILE=ferry ./scripts/notarize.sh
