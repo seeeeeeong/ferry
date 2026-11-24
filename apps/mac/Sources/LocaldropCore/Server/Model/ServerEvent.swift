@@ -1,0 +1,12 @@
+import Foundation
+
+public enum ServerEvent: Equatable {
+  case ready(port: Int, receiveDirectory: URL)
+  case invite(Invite)
+  case inviteUnavailable(reason: String)
+  case outboxChanged([OutboxItem])
+  case filesReceived([TimedFile])
+  case downloadFinished(FinishedDownload)
+  case textReceived(length: Int)
+  case error(message: String)
+}

@@ -3,8 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "build": "swift build",
-    "lint": "swift format lint --strict --recursive Sources Tests Package.swift scripts/render-icon.swift && ./scripts/check-no-comments.sh",
+    "build": "swift build --explicit-target-dependency-import-check error",
+    "lint": "swift format lint --strict --recursive Sources Tests Package.swift scripts/render-icon.swift && swiftlint lint --strict --quiet",
     "format": "swift format --in-place --recursive Sources Tests Package.swift scripts/render-icon.swift",
     "test": "swift test",
     "app": "./scripts/make-app.sh",
