@@ -1,0 +1,56 @@
+import {
+  FALLBACK_FILE_NAME,
+  sanitizeFileName,
+} from '../model/file-name-policy.js';
+import {
+  fingerprintOf,
+  isAbandoned,
+  type UploadRequest,
+  type UploadSession,
+} from '../model/upload-session.js';
+import type { Clock } from '../port/clock.js';
+import type { IdGenerator } from '../port/id-generator.js';
+import type { PartStorage } from '../port/part-storage.js';
+import type { UploadStore } from '../port/upload-store.js';
+
+export interface StartUploadDeps {
+  readonly store: UploadStore;
+  readonly parts: PartStorage;
+  readonly ids: IdGenerator;
+  readonly clock: Clock;
+}
+
+export class StartUpload {
+  constructor(private readonly deps: StartUploadDeps) {}
+
+  async execute(request: UploadRequest): Promise<UploadSession> {
+    const now = this.deps.clock.now();
+    await this.dropAbandoned(now);
+    const fingerprint = fingerprintOf(request);
+    const existing = this.deps.store.findByFingerprint(fingerprint);
+    if (existing) {
+      return existing;
+    }
+    const session: UploadSession = {
+      id: this.deps.ids.next(),
+      fingerprint,
+      name: sanitizeFileName(request.name) ?? FALLBACK_FILE_NAME,
+      size: request.size,
+      offset: 0,
+      startedAt: now,
+      touchedAt: now,
+    };
+    await this.deps.parts.create(session.id);
+    this.deps.store.save(session);
+    return session;
+  }
+
+  private async dropAbandoned(now: Date): Promise<void> {
+    for (const session of this.deps.store.list()) {
+      if (isAbandoned(session, now)) {
+        this.deps.store.remove(session.id);
+        await this.deps.parts.remove(session.id);
+      }
+    }
+  }
+}

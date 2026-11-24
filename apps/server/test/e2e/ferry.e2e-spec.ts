@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { EventStream } from '../../src/common/events/event-stream.js';
 import { startFerry, type Ferry } from '../../src/main.js';
 import { lan, MemoryClipboard, StaticInterfaces } from '../support/fakes.js';
+import { startUpload, uploadWhole } from '../support/upload-client.js';
 
 interface Harness {
   readonly ferry: Ferry;
@@ -91,18 +92,11 @@ const statusWithHost = (path: string, host: string): Promise<number> =>
     outgoing.end();
   });
 
-const uploadFrom = async (
-  origin: string,
-  cookie: string,
-): Promise<Response> => {
-  const form = new FormData();
-  form.append('file', new Blob(['payload']), 'note.txt');
-  return fetch(`${harness.base}${ROUTES.files}`, {
-    method: 'POST',
-    headers: { cookie, origin },
-    body: form,
-  });
-};
+const uploadFrom = (origin: string, cookie: string): Promise<Response> =>
+  startUpload(
+    { base: harness.base, cookie, origin },
+    { name: 'note.txt', size: 7 },
+  );
 
 describe('ferry over HTTP', () => {
   it('turns away a phone that has not scanned the invite', async () => {
@@ -139,23 +133,13 @@ describe('ferry over HTTP', () => {
   });
 
   it('saves uploads under free names, Korean names included', async () => {
-    const cookie = await joinWithInvite();
-    const form = new FormData();
-    form.append('file', new Blob(['first']), '여행 사진.jpg');
-    form.append('file', new Blob(['second']), '여행 사진.jpg');
+    const target = { base: harness.base, cookie: await joinWithInvite() };
 
-    const response = await fetch(`${harness.base}${ROUTES.files}`, {
-      method: 'POST',
-      headers: { cookie },
-      body: form,
-    });
+    const first = await uploadWhole(target, '여행 사진.jpg', 'first');
+    const second = await uploadWhole(target, '여행 사진.jpg', 'second');
 
-    expect(await response.json()).toEqual({
-      saved: [
-        { name: '여행 사진.jpg', size: 5 },
-        { name: '여행 사진 (1).jpg', size: 6 },
-      ],
-    });
+    expect(first.saved).toEqual({ name: '여행 사진.jpg', size: 5 });
+    expect(second.saved).toEqual({ name: '여행 사진 (1).jpg', size: 6 });
     expect(
       await readFile(join(harness.inbox, '여행 사진 (1).jpg'), 'utf8'),
     ).toBe('second');

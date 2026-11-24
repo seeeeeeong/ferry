@@ -1,8 +1,3 @@
-export interface IncomingFile {
-  readonly fileName: string;
-  readonly content: AsyncIterable<Uint8Array>;
-}
-
 export interface ReceivedFile {
   readonly name: string;
   readonly size: number;
