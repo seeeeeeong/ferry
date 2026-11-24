@@ -30,6 +30,7 @@ struct SettingsPage: View {
       Toggle("Open at login", isOn: launchAtLogin)
         .toggleStyle(.switch)
         .font(.system(size: 13))
+      MeasurementsToggle(isOn: recordsMeasurements)
     }
     .onAppear(perform: model.refresh)
   }
@@ -38,8 +39,29 @@ struct SettingsPage: View {
     Binding(get: { model.overview.settings.inviteTtl }, set: model.changeInviteTtl)
   }
 
+  private var recordsMeasurements: Binding<Bool> {
+    Binding(
+      get: { model.overview.settings.recordsMeasurements }, set: model.setRecordsMeasurements)
+  }
+
   private var launchAtLogin: Binding<Bool> {
     Binding(get: { model.overview.launchAtLogin }, set: model.setLaunchAtLogin)
+  }
+}
+
+private struct MeasurementsToggle: View {
+  let isOn: Binding<Bool>
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Toggle("Record speed measurements", isOn: isOn)
+        .toggleStyle(.switch)
+        .font(.system(size: 13))
+      Text("Open /bench.html on the phone. Results go to Application Support/ferry/bench.")
+        .font(.system(size: 11))
+        .foregroundStyle(Tokens.muted)
+        .fixedSize(horizontal: false, vertical: true)
+    }
   }
 }
 

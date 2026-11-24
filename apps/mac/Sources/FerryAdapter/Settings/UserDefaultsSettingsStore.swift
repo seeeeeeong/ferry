@@ -5,6 +5,7 @@ public struct UserDefaultsSettingsStore: SettingsStore {
   private enum Key {
     static let receiveDirectory = "receiveDirectory"
     static let inviteTtlMinutes = "inviteTtlMinutes"
+    static let recordsMeasurements = "recordsMeasurements"
   }
 
   private let defaults: UserDefaults
@@ -24,11 +25,13 @@ public struct UserDefaultsSettingsStore: SettingsStore {
     let minutes = defaults.integer(forKey: Key.inviteTtlMinutes)
     return Settings(
       receiveDirectory: defaults.url(forKey: Key.receiveDirectory) ?? fallbackDirectory,
-      inviteTtl: minutes > 0 ? InviteTtl(minutes: minutes) : .standard)
+      inviteTtl: minutes > 0 ? InviteTtl(minutes: minutes) : .standard,
+      recordsMeasurements: defaults.bool(forKey: Key.recordsMeasurements))
   }
 
   public func save(_ settings: Settings) {
     defaults.set(settings.receiveDirectory, forKey: Key.receiveDirectory)
     defaults.set(settings.inviteTtl.minutes, forKey: Key.inviteTtlMinutes)
+    defaults.set(settings.recordsMeasurements, forKey: Key.recordsMeasurements)
   }
 }
