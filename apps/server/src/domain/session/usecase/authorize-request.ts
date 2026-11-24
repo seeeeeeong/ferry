@@ -10,6 +10,6 @@ export class AuthorizeRequest {
       request.grantId === undefined
         ? undefined
         : this.store.findGrant(request.grantId);
-    return isAccessAllowed(request.fromLoopback, grant);
+    return isAccessAllowed(grant);
   }
 }

@@ -57,21 +57,12 @@ describe('RedeemInvite', () => {
 });
 
 describe('AuthorizeRequest', () => {
-  it('allows granted devices and loopback only', () => {
+  it('allows granted devices only', () => {
     const { openSession, redeemInvite, authorizeRequest } = setup();
     const grant = redeemInvite.execute(openSession.execute().token);
 
-    expect(
-      authorizeRequest.execute({ grantId: grant?.id, fromLoopback: false }),
-    ).toBe(true);
-    expect(
-      authorizeRequest.execute({ grantId: 'forged', fromLoopback: false }),
-    ).toBe(false);
-    expect(
-      authorizeRequest.execute({ grantId: undefined, fromLoopback: false }),
-    ).toBe(false);
-    expect(
-      authorizeRequest.execute({ grantId: undefined, fromLoopback: true }),
-    ).toBe(true);
+    expect(authorizeRequest.execute({ grantId: grant?.id })).toBe(true);
+    expect(authorizeRequest.execute({ grantId: 'forged' })).toBe(false);
+    expect(authorizeRequest.execute({ grantId: undefined })).toBe(false);
   });
 });

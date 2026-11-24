@@ -23,6 +23,7 @@ import { USAGE } from './common/cli/usage.js';
 import { loadConfig, type Config } from './common/config/load-config.js';
 import { EventStream } from './common/events/event-stream.js';
 import { createHttpServer } from './common/http/http-server.js';
+import { registerRequestGuard } from './common/http/request-guard.js';
 import { registerEventRoute } from './common/http/server-sent-events.js';
 import { RandomIds } from './common/id/random-ids.js';
 import { SystemClock } from './common/time/system-clock.js';
@@ -117,7 +118,6 @@ const registerSession = (app: FastifyInstance, core: Core): void => {
       clock: core.clock,
     }),
     authorizeRequest: new AuthorizeRequest(core.sessions),
-    trustLoopback: core.config.trustLoopback,
   });
 };
 
@@ -187,6 +187,7 @@ export const startFerry = async (
     webRoot: config.webRoot,
     fallbackRoot: tmpdir(),
   });
+  registerRequestGuard(app);
   registerSession(app, core);
   await registerTransfer(app, core);
   registerClipboard(app, core);

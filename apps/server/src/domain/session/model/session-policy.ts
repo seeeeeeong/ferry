@@ -6,7 +6,5 @@ export const inviteExpiry = (now: Date, ttlMs: number): Date =>
 export const isInviteExpired = (invite: Invite, now: Date): boolean =>
   now.getTime() >= invite.expiresAt.getTime();
 
-export const isAccessAllowed = (
-  fromLoopback: boolean,
-  grant: DeviceGrant | undefined,
-): boolean => fromLoopback || grant !== undefined;
+export const isAccessAllowed = (grant: DeviceGrant | undefined): boolean =>
+  grant !== undefined;

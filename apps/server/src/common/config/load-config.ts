@@ -8,7 +8,6 @@ export interface Config {
   readonly receiveDirectory: string;
   readonly inviteTtlMs: number;
   readonly webRoot: string | undefined;
-  readonly trustLoopback: boolean;
   readonly files: readonly string[];
 }
 
@@ -30,6 +29,5 @@ export const loadConfig = (
   inviteTtlMs:
     (args.inviteTtlMinutes ?? DEFAULT_INVITE_TTL_MINUTES) * MINUTE_MS,
   webRoot: args.webRoot ?? defaults.webRoot,
-  trustLoopback: true,
   files: args.files,
 });

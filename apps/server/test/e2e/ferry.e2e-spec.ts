@@ -1,4 +1,5 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { request as httpRequest } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -43,7 +44,6 @@ beforeEach(async () => {
       receiveDirectory: inbox,
       inviteTtlMs: 60_000,
       webRoot,
-      trustLoopback: false,
       files: [],
     },
     {
@@ -74,6 +74,33 @@ const joinWithInvite = async (): Promise<string> => {
   const cookie = response.headers.get('set-cookie')?.split(';')[0];
   expect(cookie).toMatch(/^ferry=/);
   return cookie ?? '';
+};
+
+const statusWithHost = (path: string, host: string): Promise<number> =>
+  new Promise((resolve, reject) => {
+    const outgoing = httpRequest(
+      `${harness.base}${path}`,
+      { headers: { host } },
+      (response) => {
+        response.resume();
+        resolve(response.statusCode ?? 0);
+      },
+    );
+    outgoing.on('error', reject);
+    outgoing.end();
+  });
+
+const uploadFrom = async (
+  origin: string,
+  cookie: string,
+): Promise<Response> => {
+  const form = new FormData();
+  form.append('file', new Blob(['payload']), 'note.txt');
+  return fetch(`${harness.base}${ROUTES.files}`, {
+    method: 'POST',
+    headers: { cookie, origin },
+    body: form,
+  });
 };
 
 describe('ferry over HTTP', () => {
@@ -232,5 +259,37 @@ describe('ferry over HTTP', () => {
       items: [],
     });
     expect(outboxSchema.parse(await list.json()).items).toEqual([]);
+  });
+});
+
+describe('ferry against other sites', () => {
+  it('needs the invite even for requests from the Mac itself', async () => {
+    const response = await fetch(`${harness.base}${ROUTES.clipboard}`);
+
+    expect(response.status).toBe(401);
+  });
+
+  it('refuses host names that DNS rebinding could point at the Mac', async () => {
+    const port = String(harness.ferry.port);
+
+    expect(
+      await statusWithHost(ROUTES.clipboard, `attacker.example:${port}`),
+    ).toBe(403);
+    expect(await statusWithHost('/join?t=x', `attacker.example:${port}`)).toBe(
+      403,
+    );
+    expect(await statusWithHost(ROUTES.clipboard, `127.0.0.1:${port}`)).toBe(
+      401,
+    );
+  });
+
+  it('refuses uploads sent from another origin', async () => {
+    const cookie = await joinWithInvite();
+
+    const foreign = await uploadFrom('http://attacker.example', cookie);
+    const own = await uploadFrom(harness.base, cookie);
+
+    expect(foreign.status).toBe(403);
+    expect(own.status).toBe(200);
   });
 });

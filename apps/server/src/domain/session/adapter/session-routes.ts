@@ -7,7 +7,6 @@ import type { RedeemInvite } from '../usecase/redeem-invite.js';
 
 export const SESSION_COOKIE = 'ferry';
 
-const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const NOT_CONNECTED = 'Scan the QR code shown on your laptop to connect.';
 const LINK_EXPIRED =
   'This link has expired. Scan the new QR code shown on your laptop.';
@@ -15,7 +14,6 @@ const LINK_EXPIRED =
 export interface SessionRoutesDeps {
   readonly redeemInvite: RedeemInvite;
   readonly authorizeRequest: AuthorizeRequest;
-  readonly trustLoopback: boolean;
 }
 
 const pathOf = (request: FastifyRequest): string =>
@@ -50,7 +48,6 @@ export const registerSessionRoutes = (
     }
     const allowed = deps.authorizeRequest.execute({
       grantId: request.cookies[SESSION_COOKIE],
-      fromLoopback: deps.trustLoopback && LOOPBACK_ADDRESSES.has(request.ip),
     });
     if (!allowed) {
       return rejectUnauthorized(path, reply);
