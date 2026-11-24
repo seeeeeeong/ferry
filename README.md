@@ -28,6 +28,8 @@ Options: `--port`, `--dir`, `--ttl` (minutes an invite link stays valid). Run `p
 - A USB cable hotspot skips Wi-Fi entirely; ferry works over it unchanged.
 - Pick videos from the Files app to send originals; the Photos picker may convert them first.
 
+Measured numbers and the device checklist live in [docs/benchmarks](docs/benchmarks/README.md).
+
 ## Security
 
 The invite link carries a random token that expires after `--ttl` minutes and is exchanged for an HttpOnly, `SameSite=Strict` cookie. Every page and API request needs that cookie, including requests from the Mac itself.
