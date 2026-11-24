@@ -15,6 +15,7 @@ export interface UploadDeps {
     onProgress: (progress: UploadProgress) => void,
   ) => Promise<UploadResultDto>;
   readonly now: () => number;
+  readonly receiveFolder: () => Promise<string>;
 }
 
 const uploadLabel = (files: readonly File[]): string =>
@@ -49,10 +50,17 @@ export const mountUpload = (deps: UploadDeps): HTMLElement => {
     id: 'upload-input',
     className: 'visually-hidden',
   });
+  const destination = el('span', { textContent: 'Saved to your Mac' });
   const picker = el('label', { className: 'picker', htmlFor: 'upload-input' }, [
     el('strong', { textContent: 'Choose files' }),
-    el('span', { textContent: 'Saved to Downloads on your Mac' }),
+    destination,
   ]);
+  void deps
+    .receiveFolder()
+    .then((name) => {
+      destination.textContent = `Saved to ${name} on your Mac`;
+    })
+    .catch(() => undefined);
   const progress = createUploadProgress();
   input.addEventListener('change', () => {
     const files = [...(input.files ?? [])];

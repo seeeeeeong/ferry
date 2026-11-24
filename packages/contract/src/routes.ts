@@ -4,6 +4,7 @@ export const ROUTES = {
   join: '/join',
   files: '/api/files',
   outbox: '/api/outbox',
+  receiveFolder: '/api/receive-folder',
   download: '/api/outbox/:id/download',
   text: '/api/text',
   clipboard: '/api/clipboard',

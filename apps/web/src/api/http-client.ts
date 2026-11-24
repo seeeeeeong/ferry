@@ -1,6 +1,7 @@
 import {
   errorSchema,
   outboxSchema,
+  receiveFolderSchema,
   ROUTES,
   textMessageSchema,
   uploadResultSchema,
@@ -36,6 +37,10 @@ const readJson = async (response: Response): Promise<unknown> => {
 
 export const fetchOutbox = async (): Promise<OutboxDto> =>
   outboxSchema.parse(await readJson(await fetch(ROUTES.outbox)));
+
+export const fetchReceiveFolder = async (): Promise<string> =>
+  receiveFolderSchema.parse(await readJson(await fetch(ROUTES.receiveFolder)))
+    .name;
 
 export const fetchMacClipboard = async (): Promise<string> =>
   textMessageSchema.parse(await readJson(await fetch(ROUTES.clipboard))).text;

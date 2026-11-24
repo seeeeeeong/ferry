@@ -100,6 +100,16 @@ describe('ferry over HTTP', () => {
     ]);
   });
 
+  it('tells the phone which folder receives its files', async () => {
+    const cookie = await joinWithInvite();
+
+    const response = await fetch(`${harness.base}${ROUTES.receiveFolder}`, {
+      headers: { cookie },
+    });
+
+    expect(await response.json()).toEqual({ name: 'inbox' });
+  });
+
   it('saves uploads under free names, Korean names included', async () => {
     const cookie = await joinWithInvite();
     const form = new FormData();
