@@ -72,7 +72,8 @@ describe('FsPartStorage', () => {
       await writeFile(join(directory, '.ferry-old.part'), 'stale');
       await writeFile(join(directory, 'photo.jpg'), 'mine');
 
-      await FsPartStorage.at(directory);
+      const parts = await FsPartStorage.at(directory);
+      await parts.removeLeftovers();
 
       expect(await readdir(directory)).toEqual(['photo.jpg']);
     }));
