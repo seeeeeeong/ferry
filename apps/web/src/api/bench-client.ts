@@ -1,4 +1,4 @@
-import { benchSourcePath, ROUTES } from '@ferry/contract';
+import { benchSourcePath, crc32, ROUTES } from '@ferry/contract';
 
 import { HttpError } from './http-client';
 
@@ -76,4 +76,22 @@ export const measureDownload = async (
     read = await reader?.read();
   }
   return now() - startedAt;
+};
+
+export const measureChecksum = (
+  bytes: number,
+  now: () => number,
+): Promise<number> => {
+  const chunk = new Uint8Array(Math.min(bytes, PROBE_CHUNK_BYTES)).map(
+    (_, index) => index & 0xff,
+  );
+  const startedAt = now();
+  let checksum = 0;
+  for (let done = 0; done < bytes; done += chunk.byteLength) {
+    checksum = crc32(
+      chunk.subarray(0, Math.min(chunk.byteLength, bytes - done)),
+      checksum,
+    );
+  }
+  return Promise.resolve(now() - startedAt);
 };
