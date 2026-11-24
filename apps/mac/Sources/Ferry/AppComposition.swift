@@ -55,6 +55,9 @@ struct AppComposition {
         load: LoadSettings(store: store, loginItem: loginItem),
         changeFolder: ChangeReceiveFolder(store: store, server: server),
         changeTtl: ChangeInviteTtl(store: store, server: server),
-        toggleLogin: ToggleLaunchAtLogin(loginItem: loginItem)))
+        toggles: (
+          login: ToggleLaunchAtLogin(loginItem: loginItem),
+          measurements: ToggleMeasurements(store: store, server: server)
+        )))
   }
 }

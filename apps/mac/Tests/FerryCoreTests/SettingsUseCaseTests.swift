@@ -30,6 +30,16 @@ final class SettingsUseCaseTests: XCTestCase {
     XCTAssertEqual(server.restartCount, 1)
   }
 
+  func testTogglingMeasurementsSavesAndRestartsOnlyOnChange() {
+    let toggle = ToggleMeasurements(store: store, server: server)
+
+    toggle.execute(true)
+    toggle.execute(true)
+
+    XCTAssertTrue(store.settings.recordsMeasurements)
+    XCTAssertEqual(server.restartCount, 1)
+  }
+
   func testLoginItemReportsTheRealState() {
     let toggle = ToggleLaunchAtLogin(loginItem: loginItem)
 
