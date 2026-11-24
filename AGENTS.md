@@ -4,12 +4,12 @@ A tool for sending files and text between a laptop and a phone on the same Wi-Fi
 
 ## Map
 
-| Path                | Responsibility                                                                                                 |
-| ------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `apps/server`       | Node CLI and HTTP server (Fastify) running on the Mac: sessions, share address, invite QR, transfer, clipboard |
-| `apps/web`          | The phone's browser page. Built by Vite into static files that the server serves                               |
-| `packages/contract` | Routes, zod schemas and types shared by server and web. Knows nothing about the apps                           |
-| `apps/mac`          | Swift menu bar app. Runs the bundled server in `--control` mode; see `apps/mac/README.md`                      |
+| Path                | Responsibility                                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `apps/server`       | Node CLI and HTTP server (Fastify) running on the Mac: sessions, share address, invite QR, transfer, clipboard       |
+| `apps/web`          | The phone's browser page. Built by Vite into static files that the server serves                                     |
+| `packages/contract` | Routes, zod schemas and types shared by server and web. Knows nothing about the apps                                 |
+| `apps/mac`          | Swift menu bar app. Runs the server, compiled into one Bun executable, in `--control` mode; see `apps/mac/README.md` |
 
 ## Server layout
 

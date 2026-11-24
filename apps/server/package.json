@@ -10,7 +10,8 @@
     "build": "tsc -p tsconfig.build.json && node scripts/bundle.mjs",
     "lint": "eslint .",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "compile": "bun build --compile --minify bundle/ferry-server.mjs --outfile bundle/ferry-server && rm -f .*.bun-build"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
