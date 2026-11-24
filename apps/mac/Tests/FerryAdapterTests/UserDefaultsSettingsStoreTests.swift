@@ -24,7 +24,8 @@ final class UserDefaultsSettingsStoreTests: XCTestCase {
 
   func testRemembersSavedSettings() throws {
     let saved = Settings(
-      receiveDirectory: URL(fileURLWithPath: "/Volumes/Drop"), inviteTtl: InviteTtl(minutes: 30))
+      receiveDirectory: URL(fileURLWithPath: "/Volumes/Drop"), inviteTtl: InviteTtl(minutes: 30),
+      recordsMeasurements: true)
 
     try store().save(saved)
 

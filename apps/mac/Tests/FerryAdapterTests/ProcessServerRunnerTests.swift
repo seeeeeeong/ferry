@@ -70,6 +70,24 @@ final class ProcessServerRunnerTests: XCTestCase {
     XCTAssertFalse(runner.isRunning)
   }
 
+  func testAddsTheDailyMeasurementLogOnlyWhenRecording() {
+    let files = ServerFiles(
+      node: URL(fileURLWithPath: "/n"), script: URL(fileURLWithPath: "/s.mjs"),
+      webRoot: URL(fileURLWithPath: "/web"))
+    var settings = Settings(receiveDirectory: URL(fileURLWithPath: "/tmp"), inviteTtl: .standard)
+    let day = Date(timeIntervalSince1970: 1_795_500_000)
+
+    XCTAssertFalse(
+      ProcessServerRunner.arguments(files: files, settings: settings, today: day)
+        .contains("--bench"))
+    settings.recordsMeasurements = true
+    let arguments = ProcessServerRunner.arguments(files: files, settings: settings, today: day)
+
+    XCTAssertEqual(arguments.suffix(2).first, "--bench")
+    XCTAssertEqual(arguments.last, MeasurementFiles.log(for: day).path)
+    XCTAssertTrue(arguments.last?.hasSuffix("ferry/bench/2026-11-24.csv") ?? false)
+  }
+
   func testRefusesToStartWithoutAServer() {
     let settings = Settings(receiveDirectory: URL(fileURLWithPath: "/tmp"), inviteTtl: .standard)
 

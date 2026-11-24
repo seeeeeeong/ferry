@@ -4,6 +4,10 @@ How fast ferry moves files, where the time goes, and whether phones deliver the 
 
 ## Run a measurement
 
+From the menu bar app: Settings, turn on **Record speed measurements**. The app restarts its server with `--bench` and appends to `~/Library/Application Support/ferry/bench/<date>.csv`. Scan the QR code, open `/bench.html` on the phone, and turn the switch off when done.
+
+From the terminal, for a CSV named after the network:
+
 1. Build once: `pnpm build`.
 2. Join the network under test and note the link: `scripts/bench/link-info.sh`.
 3. Start ferry with a CSV named after the network:

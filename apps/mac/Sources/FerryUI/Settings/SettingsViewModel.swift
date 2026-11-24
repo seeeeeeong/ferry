@@ -8,15 +8,17 @@ public final class SettingsViewModel: ObservableObject {
     let changeFolder: ChangeReceiveFolder
     let changeTtl: ChangeInviteTtl
     let toggleLogin: ToggleLaunchAtLogin
+    let toggleMeasurements: ToggleMeasurements
 
     public init(
       load: LoadSettings, changeFolder: ChangeReceiveFolder, changeTtl: ChangeInviteTtl,
-      toggleLogin: ToggleLaunchAtLogin
+      toggles: (login: ToggleLaunchAtLogin, measurements: ToggleMeasurements)
     ) {
       self.load = load
       self.changeFolder = changeFolder
       self.changeTtl = changeTtl
-      self.toggleLogin = toggleLogin
+      self.toggleLogin = toggles.login
+      self.toggleMeasurements = toggles.measurements
     }
   }
 
@@ -42,6 +44,11 @@ public final class SettingsViewModel: ObservableObject {
 
   func changeInviteTtl(_ ttl: InviteTtl) {
     actions.changeTtl.execute(ttl)
+    refresh()
+  }
+
+  func setRecordsMeasurements(_ enabled: Bool) {
+    actions.toggleMeasurements.execute(enabled)
     refresh()
   }
 

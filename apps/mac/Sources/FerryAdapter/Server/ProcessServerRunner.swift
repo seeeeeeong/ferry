@@ -59,13 +59,17 @@ public final class ProcessServerRunner: ServerRunner {
     process?.terminate()
   }
 
-  private static func arguments(files: ServerFiles, settings: Settings) -> [String] {
-    [
+  public static func arguments(
+    files: ServerFiles, settings: Settings, today: Date = Date()
+  ) -> [String] {
+    let bench =
+      settings.recordsMeasurements ? ["--bench", MeasurementFiles.log(for: today).path] : []
+    return [
       files.script.path, "--control",
       "--dir", settings.receiveDirectory.path,
       "--ttl", String(settings.inviteTtl.minutes),
       "--web-root", files.webRoot.path,
-    ]
+    ] + bench
   }
 
   private func watch(_ output: FileHandle) {
