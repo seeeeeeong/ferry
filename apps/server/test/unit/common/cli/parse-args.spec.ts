@@ -31,6 +31,13 @@ describe('parseArgs', () => {
     });
   });
 
+  it('ignores the separator pnpm passes before the options', () => {
+    expect(parseArgs(['--', '--bench', 'run.csv', 'a.mov'])).toMatchObject({
+      benchLog: 'run.csv',
+      files: ['a.mov'],
+    });
+  });
+
   it.each([[['--port', 'abc']], [['--ttl', '0']], [['--unknown']]])(
     'rejects %j',
     (argv) => {

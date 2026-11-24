@@ -34,10 +34,13 @@ const positiveInteger = (
   return parsed;
 };
 
+const withoutLeadingSeparator = (argv: readonly string[]): string[] =>
+  argv[0] === '--' ? argv.slice(1) : [...argv];
+
 export const parseArgs = (argv: readonly string[]): CliArgs => {
   try {
     const { values, positionals } = parseNodeArgs({
-      args: [...argv],
+      args: withoutLeadingSeparator(argv),
       allowPositionals: true,
       options: {
         help: { type: 'boolean', short: 'h', default: false },
