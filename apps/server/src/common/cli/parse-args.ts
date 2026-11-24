@@ -7,6 +7,7 @@ export interface CliArgs {
   readonly port: number | undefined;
   readonly directory: string | undefined;
   readonly inviteTtlMinutes: number | undefined;
+  readonly benchLog: string | undefined;
   readonly files: readonly string[];
 }
 
@@ -45,6 +46,7 @@ export const parseArgs = (argv: readonly string[]): CliArgs => {
         port: { type: 'string', short: 'p' },
         dir: { type: 'string', short: 'd' },
         ttl: { type: 'string', short: 't' },
+        bench: { type: 'string' },
       },
     });
     return {
@@ -56,6 +58,7 @@ export const parseArgs = (argv: readonly string[]): CliArgs => {
       inviteTtlMinutes: positiveInteger('ttl', values.ttl, {
         allowZero: false,
       }),
+      benchLog: values.bench,
       files: positionals,
     };
   } catch (error) {

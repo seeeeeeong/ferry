@@ -44,6 +44,7 @@ beforeEach(async () => {
       receiveDirectory: inbox,
       inviteTtlMs: 60_000,
       webRoot,
+      benchLog: undefined,
       files: [],
     },
     {

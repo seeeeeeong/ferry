@@ -27,6 +27,11 @@ import { registerRequestGuard } from './common/http/request-guard.js';
 import { registerEventRoute } from './common/http/server-sent-events.js';
 import { RandomIds } from './common/id/random-ids.js';
 import { SystemClock } from './common/time/system-clock.js';
+import { registerBenchRoutes } from './domain/bench/adapter/bench-routes.js';
+import { CsvMeasurementLog } from './domain/bench/adapter/csv-measurement-log.js';
+import { ProcessMemoryGauge } from './domain/bench/adapter/process-memory-gauge.js';
+import { recordHostTransfers } from './domain/bench/adapter/record-host-transfers.js';
+import { RecordMeasurement } from './domain/bench/usecase/record-measurement.js';
 import { BroadcastClipboardEvents } from './domain/clipboard/adapter/broadcast-clipboard-events.js';
 import { registerClipboardRoutes } from './domain/clipboard/adapter/clipboard-routes.js';
 import { MacClipboard } from './domain/clipboard/adapter/mac-clipboard.js';
@@ -151,6 +156,19 @@ const registerClipboard = (app: FastifyInstance, core: Core): void => {
   });
 };
 
+const registerBench = (app: FastifyInstance, core: Core): void => {
+  if (core.config.benchLog === undefined) {
+    return;
+  }
+  const record = new RecordMeasurement({
+    log: new CsvMeasurementLog(core.config.benchLog),
+    memory: new ProcessMemoryGauge(),
+    clock: core.clock,
+  });
+  registerBenchRoutes(app, record);
+  recordHostTransfers(core.host, record);
+};
+
 const createOfferFile = (core: Core): OfferFile =>
   new OfferFile({
     outbox: core.outbox,
@@ -191,6 +209,7 @@ export const startFerry = async (
   registerSession(app, core);
   await registerTransfer(app, core);
   registerClipboard(app, core);
+  registerBench(app, core);
   registerEventRoute(app, ROUTES.events, core.phone);
 
   await app.listen({ host: config.host, port: config.port });

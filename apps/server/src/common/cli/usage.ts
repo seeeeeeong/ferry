@@ -10,5 +10,6 @@ Options:
   -t, --ttl <minutes>    How long an invite link stays valid (default: 10)
       --control          Speak JSON lines on stdin and stdout, for the menu bar app
       --web-root <path>  Folder with the built phone page (default: next to the server)
+      --bench <file>     Serve /bench.html and append speed measurements to a CSV file
   -h, --help             Show this help
 `;
