@@ -39,6 +39,7 @@ export class AppendChunk {
     try {
       const advanced = await this.write(session, chunk);
       this.deps.store.save(advanced);
+      this.deps.events.uploadProgressed(advanced);
       const saved = isComplete(advanced)
         ? await this.finish(advanced)
         : undefined;
@@ -90,6 +91,7 @@ export class AppendChunk {
       const name = numberedName(session.name, attempt);
       if ((await this.deps.parts.publish(session.id, name)) === 'published') {
         this.deps.store.remove(session.id);
+        this.deps.events.uploadEnded(session.id);
         const elapsedMs =
           this.deps.clock.now().getTime() - session.startedAt.getTime();
         const received = { name, size: session.size, elapsedMs };

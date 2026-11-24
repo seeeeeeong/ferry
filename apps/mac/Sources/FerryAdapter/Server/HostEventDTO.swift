@@ -3,7 +3,7 @@ import Foundation
 
 struct HostEventDTO: Decodable {
   private enum CodingKeys: String, CodingKey {
-    case type, port, receiveDirectory, reason, items, files, length, message
+    case type, id, port, receiveDirectory, reason, items, files, length, message
   }
 
   let event: ServerEvent
@@ -24,6 +24,10 @@ struct HostEventDTO: Decodable {
     case "outbox-changed":
       event = .outboxChanged(
         try container.decode([OutboxItemDTO].self, forKey: .items).map(\.model))
+    case "upload-progress":
+      event = .uploadProgress(try IncomingUploadDTO(from: decoder).model)
+    case "upload-ended":
+      event = .uploadEnded(id: try container.decode(String.self, forKey: .id))
     case "files-received":
       event = .filesReceived(
         try container.decode([TimedFileDTO].self, forKey: .files).map(\.model))

@@ -16,6 +16,25 @@ final class DashboardTests: XCTestCase {
     XCTAssertEqual(dashboard.invite, .pending)
   }
 
+  func testTracksUploadsUntilTheyEndOrTheServerStops() {
+    var dashboard = Dashboard()
+    let started = IncomingUpload(id: "u1", name: "a.mov", receivedBytes: 0, totalBytes: 10)
+    let halfway = IncomingUpload(id: "u1", name: "a.mov", receivedBytes: 5, totalBytes: 10)
+    let other = IncomingUpload(id: "u2", name: "b.mov", receivedBytes: 1, totalBytes: 4)
+
+    dashboard.apply(.uploadProgress(started), at: now)
+    dashboard.apply(.uploadProgress(other), at: now)
+    dashboard.apply(.uploadProgress(halfway), at: now)
+    XCTAssertEqual(dashboard.transfers.receiving, [halfway, other])
+    XCTAssertEqual(halfway.fraction, 0.5)
+
+    dashboard.apply(.uploadEnded(id: "u1"), at: now)
+    XCTAssertEqual(dashboard.transfers.receiving, [other])
+
+    dashboard.update(.stopped(reason: "crashed"))
+    XCTAssertEqual(dashboard.transfers.receiving, [])
+  }
+
   func testSwitchesBetweenInviteAndUnavailable() {
     var dashboard = Dashboard()
 

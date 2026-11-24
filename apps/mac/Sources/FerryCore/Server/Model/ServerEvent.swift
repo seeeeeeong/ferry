@@ -5,6 +5,8 @@ public enum ServerEvent: Equatable {
   case invite(Invite)
   case inviteUnavailable(reason: String)
   case outboxChanged([OutboxItem])
+  case uploadProgress(IncomingUpload)
+  case uploadEnded(id: String)
   case filesReceived([TimedFile])
   case downloadFinished(FinishedDownload)
   case textReceived(length: Int)

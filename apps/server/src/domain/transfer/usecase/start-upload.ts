@@ -11,12 +11,14 @@ import {
 import type { Clock } from '../port/clock.js';
 import type { IdGenerator } from '../port/id-generator.js';
 import type { PartStorage } from '../port/part-storage.js';
+import type { TransferEvents } from '../port/transfer-events.js';
 import type { UploadStore } from '../port/upload-store.js';
 
 export interface StartUploadDeps {
   readonly store: UploadStore;
   readonly parts: PartStorage;
   readonly ids: IdGenerator;
+  readonly events: TransferEvents;
   readonly clock: Clock;
 }
 
@@ -29,6 +31,7 @@ export class StartUpload {
     const fingerprint = fingerprintOf(request);
     const existing = this.deps.store.findByFingerprint(fingerprint);
     if (existing) {
+      this.deps.events.uploadProgressed(existing);
       return existing;
     }
     const session: UploadSession = {
@@ -42,6 +45,7 @@ export class StartUpload {
     };
     await this.deps.parts.create(session.id);
     this.deps.store.save(session);
+    this.deps.events.uploadProgressed(session);
     return session;
   }
 
@@ -50,6 +54,7 @@ export class StartUpload {
       if (isAbandoned(session, now)) {
         this.deps.store.remove(session.id);
         await this.deps.parts.remove(session.id);
+        this.deps.events.uploadEnded(session.id);
       }
     }
   }

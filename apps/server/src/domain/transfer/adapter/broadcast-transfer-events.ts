@@ -2,6 +2,7 @@ import type { HostEvent, ServerEvent } from '@ferry/contract';
 
 import type { EventStream } from '../../../common/events/event-stream.js';
 import type { OutboxItem, ReceivedFile } from '../model/transfer-file.js';
+import type { UploadSession } from '../model/upload-session.js';
 import type { TransferEvents } from '../port/transfer-events.js';
 import { toOutboxItemDto, toReceivedFileDto } from './transfer-dto.js';
 
@@ -12,6 +13,20 @@ export interface TransferEventStreams {
 
 export class BroadcastTransferEvents implements TransferEvents {
   constructor(private readonly streams: TransferEventStreams) {}
+
+  uploadProgressed(session: UploadSession): void {
+    this.streams.host.publish({
+      type: 'upload-progress',
+      id: session.id,
+      name: session.name,
+      receivedBytes: session.offset,
+      totalBytes: session.size,
+    });
+  }
+
+  uploadEnded(id: string): void {
+    this.streams.host.publish({ type: 'upload-ended', id });
+  }
 
   filesReceived(files: readonly ReceivedFile[]): void {
     this.streams.phone.publish({

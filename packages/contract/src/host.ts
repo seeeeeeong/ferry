@@ -31,6 +31,14 @@ export const hostEventSchema = z.discriminatedUnion('type', [
     items: z.array(outboxItemSchema),
   }),
   z.object({
+    type: z.literal('upload-progress'),
+    id: z.string(),
+    name: z.string(),
+    receivedBytes: byteCount,
+    totalBytes: byteCount,
+  }),
+  z.object({ type: z.literal('upload-ended'), id: z.string() }),
+  z.object({
     type: z.literal('files-received'),
     files: z.array(timedFileSchema),
   }),

@@ -20,6 +20,14 @@ class RecordingEvents implements TransferEvents {
   readonly received: (readonly ReceivedFile[])[] = [];
   readonly outboxes: (readonly OutboxItem[])[] = [];
 
+  uploadProgressed(): void {
+    return undefined;
+  }
+
+  uploadEnded(): void {
+    return undefined;
+  }
+
   filesReceived(files: readonly ReceivedFile[]): void {
     this.received.push(files);
   }

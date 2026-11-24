@@ -141,6 +141,7 @@ const registerTransfer = async (
       store,
       parts,
       ids: new RandomIds(),
+      events: core.transferEvents,
       clock: core.clock,
     }),
     appendChunk: new AppendChunk({
@@ -149,7 +150,11 @@ const registerTransfer = async (
       events: core.transferEvents,
       clock: core.clock,
     }),
-    cancelUpload: new CancelUpload({ store, parts }),
+    cancelUpload: new CancelUpload({
+      store,
+      parts,
+      events: core.transferEvents,
+    }),
   });
   registerTransferRoutes(app, {
     listOutbox: new ListOutbox(core.outbox),
