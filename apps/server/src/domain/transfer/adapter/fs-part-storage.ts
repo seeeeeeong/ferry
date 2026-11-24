@@ -78,11 +78,11 @@ export class FsPartStorage implements PartStorage {
       throw error;
     });
     if (!placeholder) {
-      return 'name-taken';
+      return { status: 'name-taken' };
     }
     await placeholder.close();
     await rename(this.partPath(id), target);
-    return 'published';
+    return { status: 'published', path: target };
   }
 
   async remove(id: string): Promise<void> {

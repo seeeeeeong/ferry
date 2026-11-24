@@ -4,7 +4,13 @@ import { errorMessage } from '../../lib/errors';
 export interface TextDeps {
   readonly send: (text: string) => Promise<void>;
   readonly readMac: () => Promise<string>;
+  readonly sendImage: (image: File) => Promise<void>;
 }
+
+const imageIn = (event: ClipboardEvent): File | undefined =>
+  [...(event.clipboardData?.files ?? [])].find((file) =>
+    file.type.startsWith('image/'),
+  );
 
 const button = (label: string, className: string): HTMLButtonElement =>
   el('button', { type: 'button', className, textContent: label });
@@ -13,7 +19,7 @@ class TextPanel {
   private readonly area = el('textarea', {
     className: 'text-area',
     rows: 4,
-    placeholder: 'Type or paste text',
+    placeholder: 'Type or paste text or an image',
   });
   private readonly status = el('p', { className: 'hint', ariaLive: 'polite' });
 
@@ -23,6 +29,13 @@ class TextPanel {
     const send = button('Send to Mac', 'button primary');
     const fetchMac = button('Copy from Mac', 'button');
     send.addEventListener('click', () => void this.report(this.sendToMac()));
+    this.area.addEventListener('paste', (event) => {
+      const image = imageIn(event);
+      if (image) {
+        event.preventDefault();
+        void this.report(this.sendImage(image));
+      }
+    });
     fetchMac.addEventListener(
       'click',
       () => void this.report(this.copyFromMac()),
@@ -45,6 +58,12 @@ class TextPanel {
     }
     await this.deps.send(text);
     return 'Copied to the Mac clipboard.';
+  }
+
+  private async sendImage(image: File): Promise<string> {
+    this.status.textContent = 'Sending the image...';
+    await this.deps.sendImage(image);
+    return 'Copied the image to the Mac clipboard.';
   }
 
   private async copyFromMac(): Promise<string> {

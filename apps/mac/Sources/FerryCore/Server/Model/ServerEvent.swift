@@ -10,5 +10,6 @@ public enum ServerEvent: Equatable {
   case filesReceived([TimedFile])
   case downloadFinished(FinishedDownload)
   case textReceived(length: Int)
+  case imageCopied(name: String)
   case error(message: String)
 }

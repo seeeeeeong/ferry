@@ -3,7 +3,7 @@ import Foundation
 
 struct HostEventDTO: Decodable {
   private enum CodingKeys: String, CodingKey {
-    case type, id, port, receiveDirectory, reason, items, files, length, message
+    case type, id, name, port, receiveDirectory, reason, items, files, length, message
   }
 
   let event: ServerEvent
@@ -35,6 +35,8 @@ struct HostEventDTO: Decodable {
       event = .downloadFinished(try FinishedDownloadDTO(from: decoder).model)
     case "text-received":
       event = .textReceived(length: try container.decode(Int.self, forKey: .length))
+    case "image-copied":
+      event = .imageCopied(name: try container.decode(String.self, forKey: .name))
     case "error":
       event = .error(message: try container.decode(String.self, forKey: .message))
     default:

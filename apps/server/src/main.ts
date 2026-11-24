@@ -36,6 +36,7 @@ import { BroadcastClipboardEvents } from './domain/clipboard/adapter/broadcast-c
 import { registerClipboardRoutes } from './domain/clipboard/adapter/clipboard-routes.js';
 import { MacClipboard } from './domain/clipboard/adapter/mac-clipboard.js';
 import type { Clipboard } from './domain/clipboard/port/clipboard.js';
+import { CopyImage } from './domain/clipboard/usecase/copy-image.js';
 import { ReceiveText } from './domain/clipboard/usecase/receive-text.js';
 import { ShareText } from './domain/clipboard/usecase/share-text.js';
 import { HostEventInvitePresenter } from './domain/invite/adapter/host-event-invite-presenter.js';
@@ -92,6 +93,7 @@ interface Core {
   readonly phone: EventStream<ServerEvent>;
   readonly host: EventStream<HostEvent>;
   readonly transferEvents: BroadcastTransferEvents;
+  readonly clipboardEvents: BroadcastClipboardEvents;
   readonly clipboard: Clipboard;
 }
 
@@ -115,6 +117,7 @@ const createCore = (config: Config, overrides: FerryOverrides): Core => {
     phone,
     host,
     transferEvents: new BroadcastTransferEvents({ phone, host }),
+    clipboardEvents: new BroadcastClipboardEvents({ phone, host }),
     clipboard: overrides.clipboard ?? new MacClipboard(),
   };
 };
@@ -148,6 +151,10 @@ const registerTransfer = async (
       store,
       parts,
       events: core.transferEvents,
+      copyImage: new CopyImage({
+        clipboard: core.clipboard,
+        events: core.clipboardEvents,
+      }),
       clock: core.clock,
     }),
     cancelUpload: new CancelUpload({
@@ -168,10 +175,7 @@ const registerClipboard = (app: FastifyInstance, core: Core): void => {
   registerClipboardRoutes(app, {
     receiveText: new ReceiveText({
       clipboard: core.clipboard,
-      events: new BroadcastClipboardEvents({
-        phone: core.phone,
-        host: core.host,
-      }),
+      events: core.clipboardEvents,
     }),
     shareText: new ShareText(core.clipboard),
   });

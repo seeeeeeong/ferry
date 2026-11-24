@@ -19,6 +19,7 @@ let ferry: Ferry;
 let scratch: string;
 let inbox: string;
 let target: UploadTarget;
+let clipboard: MemoryClipboard;
 
 const bytesOf = (text: string): Uint8Array<ArrayBuffer> =>
   new TextEncoder().encode(text);
@@ -26,6 +27,7 @@ const bytesOf = (text: string): Uint8Array<ArrayBuffer> =>
 beforeEach(async () => {
   scratch = await mkdtemp(join(tmpdir(), 'ferry-upload-'));
   inbox = join(scratch, 'inbox');
+  clipboard = new MemoryClipboard('');
   await mkdir(join(scratch, 'web'));
   ferry = await startFerry(
     {
@@ -38,7 +40,7 @@ beforeEach(async () => {
       files: [],
     },
     {
-      clipboard: new MemoryClipboard(''),
+      clipboard,
       interfaces: new StaticInterfaces([lan('en0', '127.0.0.1')]),
     },
   );
@@ -155,5 +157,19 @@ describe('resumable upload', () => {
     );
 
     expect(result.saved).toEqual({ name: 'clip.mov', size: 0 });
+  });
+
+  it('puts a pasted image on the Mac clipboard', async () => {
+    const { id } = await readState(
+      await startUpload(target, {
+        name: 'Pasted image.png',
+        size: 3,
+        purpose: 'clipboard',
+      }),
+    );
+
+    await sendChunk(target, { id, offset: 0, bytes: bytesOf('png') });
+
+    expect(clipboard.image).toBe(join(inbox, 'Pasted image.png'));
   });
 });

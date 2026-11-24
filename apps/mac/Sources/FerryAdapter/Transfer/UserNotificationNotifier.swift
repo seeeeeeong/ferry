@@ -36,6 +36,13 @@ public final class UserNotificationNotifier: NSObject, TransferNotifier,
     deliver(content, id: UUID().uuidString)
   }
 
+  public func notifyImage(name: String) {
+    let content = UNMutableNotificationContent()
+    content.title = "Copied an image from your phone"
+    content.body = "\(name) is on the clipboard"
+    deliver(content, id: UUID().uuidString)
+  }
+
   public func userNotificationCenter(
     _ center: UNUserNotificationCenter,
     didReceive response: UNNotificationResponse,

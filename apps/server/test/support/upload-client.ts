@@ -29,7 +29,12 @@ const headersOf = (
 
 export const startUpload = async (
   target: UploadTarget,
-  file: { name: string; size: number; lastModified?: number },
+  file: {
+    name: string;
+    size: number;
+    lastModified?: number;
+    purpose?: 'file' | 'clipboard';
+  },
 ): Promise<Response> =>
   fetch(`${target.base}${ROUTES.uploads}`, {
     method: 'POST',
