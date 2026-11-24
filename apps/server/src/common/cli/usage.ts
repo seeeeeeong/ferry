@@ -1,4 +1,4 @@
-export const USAGE = `Usage: localdrop [options] [files...]
+export const USAGE = `Usage: ferry [options] [files...]
 
 Share files and text with a phone on the same Wi-Fi or hotspot.
 Files given here are offered to the phone right away. Drag more files into

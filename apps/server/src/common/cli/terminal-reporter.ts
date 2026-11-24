@@ -1,4 +1,4 @@
-import { formatBytes, formatRate, type HostEvent } from '@localdrop/contract';
+import { formatBytes, formatRate, type HostEvent } from '@ferry/contract';
 import QRCode from 'qrcode';
 
 type EventOf<T extends HostEvent['type']> = Extract<HostEvent, { type: T }>;

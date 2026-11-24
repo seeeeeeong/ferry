@@ -1,4 +1,4 @@
-import type { UploadResultDto } from '@localdrop/contract';
+import type { UploadResultDto } from '@ferry/contract';
 
 import type { UploadProgress } from '../../api/http-client';
 import { el, section } from '../../lib/dom';

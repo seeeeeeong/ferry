@@ -77,7 +77,7 @@ export const lan = (name: string, address: string): NetworkInterface => ({
 export const withTempDir = async <T>(
   run: (directory: string) => Promise<T>,
 ): Promise<T> => {
-  const directory = await mkdtemp(join(tmpdir(), 'localdrop-'));
+  const directory = await mkdtemp(join(tmpdir(), 'ferry-'));
   try {
     return await run(directory);
   } finally {

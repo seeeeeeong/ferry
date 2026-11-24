@@ -6,7 +6,7 @@ import {
   uploadResultSchema,
   type OutboxDto,
   type UploadResultDto,
-} from '@localdrop/contract';
+} from '@ferry/contract';
 
 export class HttpError extends Error {
   constructor(

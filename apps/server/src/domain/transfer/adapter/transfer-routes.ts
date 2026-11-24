@@ -1,11 +1,7 @@
 import { dirname, basename } from 'node:path';
 
 import type { MultipartFile } from '@fastify/multipart';
-import {
-  ROUTES,
-  type OutboxDto,
-  type UploadResultDto,
-} from '@localdrop/contract';
+import { ROUTES, type OutboxDto, type UploadResultDto } from '@ferry/contract';
 import type { FastifyInstance } from 'fastify';
 
 import { attachmentDisposition } from '../../../common/http/content-disposition.js';

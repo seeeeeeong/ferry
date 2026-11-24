@@ -1,4 +1,4 @@
-import type { HostEvent, ServerEvent } from '@localdrop/contract';
+import type { HostEvent, ServerEvent } from '@ferry/contract';
 
 import type { EventStream } from '../../../common/events/event-stream.js';
 import type { ClipboardEvents } from '../port/clipboard-events.js';

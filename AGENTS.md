@@ -1,6 +1,6 @@
 # AGENTS.md
 
-A tool for sending files and text between a laptop and a phone on the same Wi-Fi or hotspot. Run `localdrop` on the laptop and a QR code appears in the terminal; the phone scans it and opens a browser page to upload and download, with no app to install. Nothing goes over the internet.
+A tool for sending files and text between a laptop and a phone on the same Wi-Fi or hotspot. Run `ferry` on the laptop and a QR code appears in the terminal; the phone scans it and opens a browser page to upload and download, with no app to install. Nothing goes over the internet.
 
 ## Map
 
@@ -39,5 +39,5 @@ pnpm build && pnpm start -- ~/Movies/a.mov   # start and offer the given files t
 - Tests live in each package's `test/` and mirror the source path: `apps/server/src/<path>` goes to `apps/server/test/unit/<path>`. Tests over real HTTP are `apps/server/test/e2e/*.e2e-spec.ts`.
 - Dependency versions shared by several packages go in the `catalog:` of `pnpm-workspace.yaml`.
 - Never commit to `main` directly (pre-commit hook). Work on a branch and open a PR. Commit messages follow Conventional Commits (commit-msg hook).
-- Swift code in `apps/mac` follows the same architecture with SwiftPM targets: `LocaldropCore` (models, ports, use cases; Foundation only), `LocaldropAdapter` (ports implemented with system frameworks), `LocaldropUI` (view models and SwiftUI), and the `Localdrop` executable whose `AppComposition` is the only place that picks adapters. `swift format lint --strict` checks formatting and `swiftlint lint --strict` (`.swiftlint.yml`) checks the same limits as TypeScript: functions up to 40 lines, cyclomatic complexity 8 (enum switches excluded), at most 4 parameters (group the rest in a struct), no force unwrapping, no comments, and the import rules between targets. Design tokens in `LocaldropUI/Common/Tokens.swift` mirror `apps/web/src/styles.css` by name.
+- Swift code in `apps/mac` follows the same architecture with SwiftPM targets: `FerryCore` (models, ports, use cases; Foundation only), `FerryAdapter` (ports implemented with system frameworks), `FerryUI` (view models and SwiftUI), and the `Ferry` executable whose `AppComposition` is the only place that picks adapters. `swift format lint --strict` checks formatting and `swiftlint lint --strict` (`.swiftlint.yml`) checks the same limits as TypeScript: functions up to 40 lines, cyclomatic complexity 8 (enum switches excluded), at most 4 parameters (group the rest in a struct), no force unwrapping, no comments, and the import rules between targets. Design tokens in `FerryUI/Common/Tokens.swift` mirror `apps/web/src/styles.css` by name.
 - Uploads stream straight to disk, never into memory. Every `/api` route goes through the session check, except requests from the Mac itself (loopback).
