@@ -2,7 +2,11 @@ import '../styles.css';
 
 import { formatBytes } from '@ferry/contract';
 
-import { measureDownload, measureUpload } from '../api/bench-client';
+import {
+  measureChecksum,
+  measureDownload,
+  measureUpload,
+} from '../api/bench-client';
 import { el, section } from '../lib/dom';
 import { formatDuration } from '../lib/duration';
 import { errorMessage } from '../lib/errors';
@@ -38,40 +42,62 @@ const sizePicker = (): HTMLSelectElement =>
 const summary = (label: string, bytes: number, elapsedMs: number): string =>
   `${label} · ${formatBytes(bytes)} · ${megabits(bytes, elapsedMs)} Mbps · ${formatDuration(elapsedMs)}`;
 
+interface BenchView {
+  readonly size: HTMLSelectElement;
+  readonly report: (text: string) => void;
+  readonly add: (line: string) => void;
+}
+
+const runButton = (
+  view: BenchView,
+  label: string,
+  run: Run,
+): HTMLButtonElement => {
+  const element = el('button', {
+    type: 'button',
+    className: 'button primary',
+    textContent: label,
+  });
+  element.addEventListener('click', () => {
+    const bytes = Number(view.size.value);
+    view.report(`Measuring ${label}...`);
+    run(bytes, () => performance.now())
+      .then((elapsedMs) => {
+        view.add(summary(label, bytes, elapsedMs));
+        view.report('Done.');
+      })
+      .catch((error: unknown) => {
+        view.report(errorMessage(error));
+      });
+  });
+  return element;
+};
+
 const start = (root: HTMLElement): void => {
-  const size = sizePicker();
-  const results = el('ul', { className: 'file-list' });
   const status = el('p', { className: 'hint', ariaLive: 'polite' });
-  const button = (label: string, run: Run): HTMLButtonElement => {
-    const element = el('button', {
-      type: 'button',
-      className: 'button primary',
-      textContent: label,
-    });
-    element.addEventListener('click', () => {
-      const bytes = Number(size.value);
-      status.textContent = `Measuring ${label}...`;
-      run(bytes, () => performance.now())
-        .then((elapsedMs) => {
-          const line = summary(label, bytes, elapsedMs);
-          results.prepend(
-            el('li', { className: 'file-row', textContent: line }),
-          );
-          status.textContent = 'Done. The Mac saved this run too.';
-        })
-        .catch((error: unknown) => {
-          status.textContent = errorMessage(error);
-        });
-    });
-    return element;
+  const results = el('ul', { className: 'file-list' });
+  const view: BenchView = {
+    size: sizePicker(),
+    report: (text) => {
+      status.textContent = text;
+    },
+    add: (line) => {
+      results.prepend(el('li', { className: 'file-row', textContent: line }));
+    },
   };
   root.append(
     section('Speed test', [
-      size,
+      view.size,
       el('div', { className: 'button-row' }, [
-        button('Phone to Mac', measureUpload),
-        button('Mac to phone', measureDownload),
+        runButton(view, 'Phone to Mac', measureUpload),
+        runButton(view, 'Mac to phone', measureDownload),
       ]),
+      runButton(view, 'Checksum speed', measureChecksum),
+      el('p', {
+        className: 'hint',
+        textContent:
+          'Network runs are also saved on the Mac. Checksum speed stays on the phone.',
+      }),
       status,
       results,
     ]),
