@@ -62,18 +62,30 @@ const setup = (taken?: Set<string>) => {
   const parts = new MemoryParts(taken);
   const clock = new ManualClock();
   const received: ReceivedFile[] = [];
-  const events = {
-    filesReceived: (files: readonly ReceivedFile[]) => received.push(...files),
-  } as unknown as TransferEvents;
+  const progress: string[] = [];
+  const events: TransferEvents = {
+    uploadProgressed: (session) => {
+      progress.push(`${session.id}@${String(session.offset)}`);
+    },
+    uploadEnded: (id) => {
+      progress.push(`${id} ended`);
+    },
+    filesReceived: (files) => {
+      received.push(...files);
+    },
+    outboxChanged: () => undefined,
+    downloadFinished: () => undefined,
+  };
   let count = 0;
   const ids = { next: () => `upload-${String(++count)}` };
   return {
     parts,
     clock,
     received,
-    start: new StartUpload({ store, parts, ids, clock }),
+    progress,
+    start: new StartUpload({ store, parts, ids, events, clock }),
     append: new AppendChunk({ store, parts, events, clock }),
-    cancel: new CancelUpload({ store, parts }),
+    cancel: new CancelUpload({ store, parts, events }),
   };
 };
 
@@ -115,7 +127,9 @@ describe('StartUpload', () => {
 
 describe('AppendChunk', () => {
   it('publishes under a free name and reports how long it took', async () => {
-    const { start, append, clock, received, parts } = setup(new Set(['a.mov']));
+    const { start, append, clock, received, parts, progress } = setup(
+      new Set(['a.mov']),
+    );
     const session = await start.execute({
       name: 'a.mov',
       size: 5,
@@ -136,6 +150,7 @@ describe('AppendChunk', () => {
       elapsedMs: 2000,
     });
     expect(received).toEqual([outcome.saved]);
+    expect(progress).toEqual(['upload-1@0', 'upload-1@5', 'upload-1 ended']);
     expect(parts.published.get('a (1).mov')).toBe(session.id);
   });
 

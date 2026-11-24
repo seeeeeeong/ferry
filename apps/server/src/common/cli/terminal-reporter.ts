@@ -42,6 +42,11 @@ const RENDERERS: Renderers = {
       ? `Offering ${event.items.length} file(s), latest ${latest.name} (${formatBytes(latest.size)})`
       : 'Nothing is offered.';
   },
+  'upload-progress': (event) =>
+    event.receivedBytes === 0
+      ? `Receiving ${event.name} (${formatBytes(event.totalBytes)})...`
+      : '',
+  'upload-ended': () => '',
   'files-received': (event) =>
     event.files
       .map(
@@ -69,7 +74,9 @@ export const createTerminalReporter = (
     queue = queue
       .then(() => render(event))
       .then((text) => {
-        write(`${text}\n`);
+        if (text !== '') {
+          write(`${text}\n`);
+        }
       });
   };
 };

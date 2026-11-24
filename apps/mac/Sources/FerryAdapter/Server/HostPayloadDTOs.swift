@@ -43,3 +43,14 @@ struct FinishedDownloadDTO: Decodable {
     FinishedDownload(id: id, file: TimedFile(name: name, size: size, elapsedMs: elapsedMs))
   }
 }
+
+struct IncomingUploadDTO: Decodable {
+  let id: String
+  let name: String
+  let receivedBytes: Int
+  let totalBytes: Int
+
+  var model: IncomingUpload {
+    IncomingUpload(id: id, name: name, receivedBytes: receivedBytes, totalBytes: totalBytes)
+  }
+}

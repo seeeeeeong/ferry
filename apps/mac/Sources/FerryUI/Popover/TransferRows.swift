@@ -27,6 +27,27 @@ struct SentRow: View {
   }
 }
 
+struct ReceivingRow: View {
+  let upload: IncomingUpload
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      TransferRow(name: upload.name, note: note, hovering: false) {
+        EmptyView()
+      }
+      ProgressView(value: upload.fraction)
+        .progressViewStyle(.linear)
+        .tint(Tokens.accent)
+    }
+  }
+
+  private var note: String {
+    let received = TransferFormat.bytes(Double(upload.receivedBytes))
+    let total = TransferFormat.bytes(Double(upload.totalBytes))
+    return "\(received) of \(total)"
+  }
+}
+
 struct ReceivedRow: View {
   let file: ReceivedFile
   let onReveal: () -> Void

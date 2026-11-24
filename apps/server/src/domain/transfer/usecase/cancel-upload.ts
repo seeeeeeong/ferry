@@ -1,9 +1,11 @@
 import type { PartStorage } from '../port/part-storage.js';
+import type { TransferEvents } from '../port/transfer-events.js';
 import type { UploadStore } from '../port/upload-store.js';
 
 export interface CancelUploadDeps {
   readonly store: UploadStore;
   readonly parts: PartStorage;
+  readonly events: TransferEvents;
 }
 
 export class CancelUpload {
@@ -15,5 +17,6 @@ export class CancelUpload {
     }
     this.deps.store.remove(id);
     await this.deps.parts.remove(id);
+    this.deps.events.uploadEnded(id);
   }
 }

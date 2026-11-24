@@ -3,6 +3,7 @@ import Foundation
 public struct TransferLog: Equatable {
   public static let receivedLimit = 20
 
+  public private(set) var receiving: [IncomingUpload] = []
   public private(set) var sent: [SentFile] = []
   public private(set) var received: [ReceivedFile] = []
 
@@ -12,6 +13,22 @@ public struct TransferLog: Equatable {
     let previous = Dictionary(
       uniqueKeysWithValues: sent.compactMap { file in file.lastDownloadMs.map { (file.id, $0) } })
     sent = items.reversed().map { SentFile(item: $0, lastDownloadMs: previous[$0.id]) }
+  }
+
+  public mutating func track(_ upload: IncomingUpload) {
+    if let index = receiving.firstIndex(where: { $0.id == upload.id }) {
+      receiving[index] = upload
+    } else {
+      receiving.append(upload)
+    }
+  }
+
+  public mutating func endUpload(id: String) {
+    receiving.removeAll { $0.id == id }
+  }
+
+  public mutating func forgetUploads() {
+    receiving = []
   }
 
   public mutating func markDownloaded(_ download: FinishedDownload) {

@@ -12,6 +12,7 @@ public struct Dashboard: Equatable {
     status = newStatus
     if case .stopped = newStatus {
       invite = .pending
+      transfers.forgetUploads()
     }
   }
 
@@ -27,6 +28,10 @@ public struct Dashboard: Equatable {
       invite = .unavailable(reason: reason)
     case .outboxChanged(let items):
       transfers.replaceSent(with: items)
+    case .uploadProgress(let upload):
+      transfers.track(upload)
+    case .uploadEnded(let id):
+      transfers.endUpload(id: id)
     case .filesReceived(let files):
       return receive(files, at: now)
     case .downloadFinished(let download):

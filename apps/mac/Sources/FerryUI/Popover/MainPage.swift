@@ -11,6 +11,13 @@ struct MainPage: View {
       Header(dashboard: model.dashboard)
       InviteCard(dashboard: model.dashboard, onRestart: model.restartServer)
       DropZone(onDrop: model.offer, onChoose: model.chooseFilesToOffer)
+      if !transfers.receiving.isEmpty {
+        TransferSection(title: "Receiving") {
+          ForEach(transfers.receiving) { upload in
+            ReceivingRow(upload: upload)
+          }
+        }
+      }
       if !transfers.sent.isEmpty {
         TransferSection(title: "Sent") {
           ForEach(transfers.sent) { file in
