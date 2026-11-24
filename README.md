@@ -2,6 +2,8 @@
 
 Send files and text between your laptop and your phone on the same Wi-Fi or hotspot. The phone needs only a browser: scan the QR code the laptop shows and the page opens. Nothing goes over the internet.
 
+How the security holes, the upload bottlenecks and the app size were found and fixed, with numbers: [docs/engineering-notes.md](docs/engineering-notes.md).
+
 ## Mac app
 
 `apps/mac` is a menu bar app that bundles everything: click the icon for the QR code, drop files on the icon to offer them, get a notification when the phone sends something. Build it with `pnpm --filter @ferry/mac app` (or `dmg`). Details in `apps/mac/README.md`.

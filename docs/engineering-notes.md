@@ -1,0 +1,44 @@
+# Engineering notes
+
+Three problems found and fixed in ferry, each with how it was found, what changed and the evidence. Pull request numbers refer to `seeeeeeong/ferry`.
+
+## 1. Two holes in "trust the Mac itself"
+
+**Starting point.** The server let any request from `127.0.0.1` skip the session check, so the menu bar app and a browser on the Mac would just work. Nothing checked the `Origin` or `Host` headers.
+
+**Hypothesis.** Every website open in the Mac's browser also talks from `127.0.0.1`. A `multipart/form-data` POST is a CORS "simple request", so the browser sends it without a preflight; the attacker cannot read the answer, but the file still lands. With DNS rebinding, an attacker's domain can resolve to `127.0.0.1`; the browser then treats the server as same-origin and lets the page read responses.
+
+**Reproduction (before the fix).**
+
+| Attack            | How                                                                                        | Result                                  |
+| ----------------- | ------------------------------------------------------------------------------------------ | --------------------------------------- |
+| Cross-site upload | A page on another origin sent a no-cors multipart POST to the server's port in Chromium    | The file appeared in the receive folder |
+| DNS rebinding     | Opened `http://attacker.localhost:<port>/api/clipboard` as a stand-in for a rebound domain | The Mac's clipboard came back           |
+
+**Fix (#13).** The menu bar app talks to the server over stdin, so loopback trust was not needed at all: every request now needs the invite cookie (`HttpOnly`, `SameSite=Strict`). A request guard in front of every route accepts only IP literals and `localhost` as `Host`, so a rebound name gets `403`, and rejects state-changing requests whose `Origin` differs from `Host`.
+
+**Evidence.** Unit tests for the host and origin rules, end-to-end tests for each attack, and the same two attacks re-run in Chromium against the rebuilt server: zero files written, `403` for the rebound host. Plain HTTP on the LAN remains a documented limit, because a LAN address cannot get a certificate the phone trusts.
+
+## 2. Measuring the upload path until the real bottleneck showed
+
+**Starting point.** Uploads were resumable: 8 MB chunks, each with a CRC32 checksum, written at their offset into a part file (#16). Downloads were plain `sendFile`.
+
+**Tooling (#15).** `--bench` adds a discard-only upload endpoint and a zero-filled download endpoint, so the radio can be measured without disk or parsing, and appends every probe and every real transfer to a CSV with throughput and peak memory. Loopback runs showed memory flat at 150 to 194 MB from 64 MB to 4 GB, so streaming to disk works.
+
+**Rounds on a Galaxy phone's own hotspot** (1 GB random file; every uploaded copy matched the original's SHA-256):
+
+| Round | Change                        | Real 1 GB upload | What it showed                                                                                                                                            |
+| ----- | ----------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Baseline, one chunk at a time | 18.6 s, 429 Mbps | A single chunk crossed the air at about 700 Mbps, but the wire was busy only 68% of the time: each chunk waited for the Mac's answer before the next left |
+| 2     | Two chunks in flight (#24)    | 20.8 s, 384 Mbps | The upload probe rose by a third to 630 Mbps, yet the real upload got slower                                                                              |
+| 3     | Slicing-by-8 CRC32 (#25)      | 12.8 s, 627 Mbps | Real upload matched the probe and the 1 GB download (12.1 s, 662 Mbps)                                                                                    |
+
+**Reasoning between rounds 2 and 3.** The probe and the real upload differ only in reading the file slice and computing CRC32 on the page's main thread. The byte-at-a-time CRC32 ran at 180 MB/s in Node and 126 MB/s in desktop Chrome, so on the phone it plausibly capped uploads near the observed 50 MB/s, and a second chunk in flight could not help a single-threaded computation. Slicing-by-8 with indexed reads reached 1,880 MB/s in Node and 389 MB/s on the phone itself (measured with the speed page's checksum button), five times the network rate. Results stay identical to zlib's CRC32.
+
+**Protocol change behind round 2.** Accepting chunks in any order meant replacing the session's single offset with a set of received byte ranges: a chunk already covered is acknowledged without writing, so retries are idempotent; a chunk overlapping received or in-flight bytes gets `409`; the upload finishes when the ranges cover the file and nothing is in flight; the resume point is the contiguous prefix.
+
+**Also found on the phone.** The first upload probe built a 256 MB in-memory Blob and failed on Samsung Internet with "Failed to fetch" while the server recorded nothing; probes now reuse one 8 MB buffer like real uploads (#23). A 1 GB upload survived a locked screen and resumed to an identical file.
+
+## 3. Halving the app
+
+The menu bar app bundled the 120 MB `node` binary to run a 1.4 MB server bundle, so the app weighed 117 MB. A Node single executable embeds the same binary and cannot be smaller. `bun build --compile` produced a 60 MB executable. Before switching, the process end-to-end test was rewritten to drive the server over HTTP and stdin (invite, download, resumable upload, session check, shutdown on stdin close) and run against Node and the Bun binary in CI. One difference surfaced: Bun reports `maxRSS` in bytes, not KiB. After the switch (#30) the app is 61 MB, and it still restarts a killed server and stops it when the app quits.
