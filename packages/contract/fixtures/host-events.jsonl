@@ -1,0 +1,8 @@
+{"type":"ready","port":5317,"receiveDirectory":"/Users/me/Downloads"}
+{"type":"invite","url":"http://172.20.10.2:5317/join?t=abc","address":"172.20.10.2","interfaceName":"en0","alternatives":["192.168.0.12"],"expiresAt":"2026-11-24T14:40:00.000Z"}
+{"type":"invite-unavailable","reason":"No Wi-Fi or hotspot address found."}
+{"type":"outbox-changed","items":[{"id":"a1","name":"보고서.pdf","size":2048,"offeredAt":"2026-11-24T14:30:00.000Z"}]}
+{"type":"files-received","files":[{"name":"clip.mov","size":1048576,"elapsedMs":812.5}]}
+{"type":"download-finished","id":"a1","name":"보고서.pdf","size":2048,"elapsedMs":40}
+{"type":"text-received","length":12}
+{"type":"error","message":"The file is gone."}
