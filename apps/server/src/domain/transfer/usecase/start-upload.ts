@@ -39,6 +39,7 @@ export class StartUpload {
       fingerprint,
       name: sanitizeFileName(request.name) ?? FALLBACK_FILE_NAME,
       size: request.size,
+      purpose: request.purpose ?? 'file',
       offset: 0,
       startedAt: now,
       touchedAt: now,

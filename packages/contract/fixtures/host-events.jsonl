@@ -7,4 +7,5 @@
 {"type":"files-received","files":[{"name":"clip.mov","size":1048576,"elapsedMs":812.5}]}
 {"type":"download-finished","id":"a1","name":"보고서.pdf","size":2048,"elapsedMs":40}
 {"type":"text-received","length":12}
+{"type":"image-copied","name":"Pasted image.png"}
 {"type":"error","message":"The file is gone."}

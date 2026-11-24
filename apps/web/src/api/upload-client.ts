@@ -11,6 +11,7 @@ import {
   uploadStateSchema,
   type ReceivedFileDto,
   type UploadResultDto,
+  type UploadPurpose,
   type UploadStateDto,
 } from '@ferry/contract';
 
@@ -69,7 +70,10 @@ const wait = (ms: number, signal: AbortSignal): Promise<void> =>
     );
   });
 
-const startSession = async (file: File): Promise<UploadStateDto> => {
+const startSession = async (
+  file: File,
+  purpose: UploadPurpose,
+): Promise<UploadStateDto> => {
   const response = await fetch(ROUTES.uploads, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -77,6 +81,7 @@ const startSession = async (file: File): Promise<UploadStateDto> => {
       name: file.name,
       size: file.size,
       lastModified: Math.max(0, Math.trunc(file.lastModified)),
+      purpose,
     }),
   }).catch(() => {
     throw new ConnectionLostError();
@@ -130,6 +135,7 @@ export interface FileUpload {
   readonly file: File;
   readonly signal: AbortSignal;
   readonly onSent: (bytes: number) => void;
+  readonly purpose?: UploadPurpose;
 }
 
 class ResumableUpload {
@@ -165,7 +171,7 @@ class ResumableUpload {
   }
 
   private async resync(): Promise<void> {
-    const state = await startSession(this.job.file);
+    const state = await startSession(this.job.file, this.job.purpose ?? 'file');
     this.id = state.id;
     this.offset = state.offset;
     this.job.onSent(this.offset);

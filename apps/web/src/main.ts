@@ -7,7 +7,7 @@ import {
   sendText,
 } from './api/http-client';
 import { subscribeServerEvents } from './api/server-events';
-import { uploadFiles } from './api/upload-client';
+import { uploadFiles, uploadFile } from './api/upload-client';
 import { mountInbox, type InboxView } from './features/inbox/inbox-view';
 import { mountText } from './features/text/text-view';
 import { mountUpload } from './features/upload/upload-view';
@@ -22,6 +22,18 @@ const refreshInbox = async (inbox: InboxView): Promise<void> => {
   if (outbox) {
     inbox.render(outbox.items);
   }
+};
+
+const pastedName = (image: File): string =>
+  `Pasted image.${image.type.split('/')[1] ?? 'png'}`;
+
+const sendPastedImage = async (image: File): Promise<void> => {
+  await uploadFile({
+    file: new File([image], pastedName(image), { type: image.type }),
+    signal: new AbortController().signal,
+    onSent: () => undefined,
+    purpose: 'clipboard',
+  });
 };
 
 const start = (root: HTMLElement): void => {
@@ -41,7 +53,11 @@ const start = (root: HTMLElement): void => {
       receiveFolder: fetchReceiveFolder,
     }),
     inbox.element,
-    mountText({ send: sendText, readMac: fetchMacClipboard }),
+    mountText({
+      send: sendText,
+      readMac: fetchMacClipboard,
+      sendImage: sendPastedImage,
+    }),
   );
   subscribeServerEvents({
     onEvent: (event) => {

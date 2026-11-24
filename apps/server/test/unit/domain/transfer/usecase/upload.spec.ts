@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { CopyImage } from '../../../../../src/domain/clipboard/usecase/copy-image.js';
 import { MemoryUploadStore } from '../../../../../src/domain/transfer/adapter/memory-upload-store.js';
 import {
   UploadBusyError,
@@ -16,7 +17,11 @@ import type { TransferEvents } from '../../../../../src/domain/transfer/port/tra
 import { AppendChunk } from '../../../../../src/domain/transfer/usecase/append-chunk.js';
 import { CancelUpload } from '../../../../../src/domain/transfer/usecase/cancel-upload.js';
 import { StartUpload } from '../../../../../src/domain/transfer/usecase/start-upload.js';
-import { chunks, ManualClock } from '../../../../support/fakes.js';
+import {
+  chunks,
+  ManualClock,
+  MemoryClipboard,
+} from '../../../../support/fakes.js';
 
 class MemoryParts implements PartStorage {
   readonly parts = new Map<string, number>();
@@ -45,11 +50,11 @@ class MemoryParts implements PartStorage {
 
   async publish(id: string, name: string): Promise<PublishResult> {
     if (this.taken.has(name)) {
-      return 'name-taken';
+      return { status: 'name-taken' };
     }
     this.parts.delete(id);
     this.published.set(name, id);
-    return 'published';
+    return { status: 'published', path: `/inbox/${name}` };
   }
 
   async remove(id: string): Promise<void> {
@@ -62,6 +67,7 @@ const setup = (taken?: Set<string>) => {
   const parts = new MemoryParts(taken);
   const clock = new ManualClock();
   const received: ReceivedFile[] = [];
+  const clipboard = new MemoryClipboard();
   const progress: string[] = [];
   const events: TransferEvents = {
     uploadProgressed: (session) => {
@@ -83,8 +89,18 @@ const setup = (taken?: Set<string>) => {
     clock,
     received,
     progress,
+    clipboard,
     start: new StartUpload({ store, parts, ids, events, clock }),
-    append: new AppendChunk({ store, parts, events, clock }),
+    append: new AppendChunk({
+      store,
+      parts,
+      events,
+      copyImage: new CopyImage({
+        clipboard,
+        events: { textReceived: () => undefined, imageCopied: () => undefined },
+      }),
+      clock,
+    }),
     cancel: new CancelUpload({ store, parts, events }),
   };
 };
@@ -152,6 +168,26 @@ describe('AppendChunk', () => {
     expect(received).toEqual([outcome.saved]);
     expect(progress).toEqual(['upload-1@0', 'upload-1@5', 'upload-1 ended']);
     expect(parts.published.get('a (1).mov')).toBe(session.id);
+  });
+
+  it('copies a pasted image instead of announcing a received file', async () => {
+    const { start, append, received, clipboard } = setup();
+    const session = await start.execute({
+      name: 'Pasted image.png',
+      size: 3,
+      lastModified: 1,
+      purpose: 'clipboard',
+    });
+
+    await append.execute({
+      id: session.id,
+      offset: 0,
+      checksum: undefined,
+      content: chunks('png'),
+    });
+
+    expect(clipboard.image).toBe('/inbox/Pasted image.png');
+    expect(received).toEqual([]);
   });
 
   it('refuses a second chunk while the first is still being written', async () => {

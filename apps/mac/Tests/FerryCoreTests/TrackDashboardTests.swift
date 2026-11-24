@@ -23,10 +23,14 @@ final class TrackDashboardTests: XCTestCase {
       ["/Users/me/Downloads/a.jpg", "/Users/me/Downloads/b.jpg"])
   }
 
-  func testNotifiesReceivedText() {
-    tracker().serverEmitted(.textReceived(length: 12))
+  func testNotifiesReceivedTextAndImages() {
+    let tracker = tracker()
+
+    tracker.serverEmitted(.textReceived(length: 12))
+    tracker.serverEmitted(.imageCopied(name: "Pasted image.png"))
 
     XCTAssertEqual(notifier.textLengths, [12])
+    XCTAssertEqual(notifier.images, ["Pasted image.png"])
   }
 
   func testPresentsEveryChange() {

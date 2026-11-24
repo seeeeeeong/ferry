@@ -10,7 +10,9 @@ export interface ChunkWrite {
   readonly content: AsyncIterable<Uint8Array>;
 }
 
-export type PublishResult = 'published' | 'name-taken';
+export type PublishResult =
+  | { readonly status: 'published'; readonly path: string }
+  | { readonly status: 'name-taken' };
 
 export interface PartStorage {
   create(id: string): Promise<void>;

@@ -54,6 +54,7 @@ scripts/bench/compare-originals.sh ~/Desktop/reference ~/Downloads
 | The QR code opens a working page from the camera app                                  |                 |                           |                 |
 | Locking the screen mid-upload: what happens                                           |                 |                           |                 |
 | Mac firewall on: the phone can still connect                                          |                 |                           |                 |
+| Copy an image, long-press the Text box, Paste: the image lands on the Mac clipboard   |                 |                           |                 |
 
 ## Results
 

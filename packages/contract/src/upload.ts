@@ -8,10 +8,13 @@ export const CHUNK_CONTENT_TYPE = 'application/offset+octet-stream';
 
 const byteCount = z.number().int().nonnegative();
 
+export const uploadPurposeSchema = z.enum(['file', 'clipboard']);
+
 export const uploadStartSchema = z.object({
   name: z.string().min(1),
   size: byteCount,
   lastModified: byteCount,
+  purpose: uploadPurposeSchema.optional(),
 });
 
 export const uploadStateSchema = z.object({
@@ -29,6 +32,7 @@ export const uploadRejectionSchema = z.object({
   offset: byteCount,
 });
 
+export type UploadPurpose = z.infer<typeof uploadPurposeSchema>;
 export type UploadStartDto = z.infer<typeof uploadStartSchema>;
 export type UploadStateDto = z.infer<typeof uploadStateSchema>;
 export type ChunkResultDto = z.infer<typeof chunkResultSchema>;
