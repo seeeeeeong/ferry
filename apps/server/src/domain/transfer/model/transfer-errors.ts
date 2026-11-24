@@ -62,3 +62,10 @@ export class UploadOverflowError extends UploadRejectedError {
     this.name = 'UploadOverflowError';
   }
 }
+
+export class UploadIncompleteError extends UploadRejectedError {
+  constructor(offset: number) {
+    super('Part of this file did not arrive.', offset);
+    this.name = 'UploadIncompleteError';
+  }
+}

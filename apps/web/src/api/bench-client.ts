@@ -42,18 +42,25 @@ const postChunk = (bytes: Uint8Array<ArrayBuffer>): Promise<void> =>
     request.send(bytes);
   });
 
+const PARALLEL_CHUNKS = 2;
+
 export const measureUpload = async (
   bytes: number,
   now: () => number,
 ): Promise<number> => {
   const chunk = new Uint8Array(Math.min(bytes, PROBE_CHUNK_BYTES));
+  let next = 0;
+  const work = async (): Promise<void> => {
+    while (next < bytes) {
+      const size = Math.min(chunk.byteLength, bytes - next);
+      next += size;
+      await postChunk(
+        size === chunk.byteLength ? chunk : chunk.subarray(0, size),
+      );
+    }
+  };
   const startedAt = now();
-  for (let sent = 0; sent < bytes; sent += chunk.byteLength) {
-    const size = Math.min(chunk.byteLength, bytes - sent);
-    await postChunk(
-      size === chunk.byteLength ? chunk : chunk.subarray(0, size),
-    );
-  }
+  await Promise.all(Array.from({ length: PARALLEL_CHUNKS }, work));
   return now() - startedAt;
 };
 

@@ -1,3 +1,5 @@
+import { contiguousEnd, coversRange, type ByteRange } from './byte-ranges.js';
+
 export type UploadPurpose = 'file' | 'clipboard';
 
 export interface UploadRequest {
@@ -13,7 +15,7 @@ export interface UploadSession {
   readonly name: string;
   readonly size: number;
   readonly purpose: UploadPurpose;
-  readonly offset: number;
+  readonly received: readonly ByteRange[];
   readonly startedAt: Date;
   readonly touchedAt: Date;
 }
@@ -21,6 +23,7 @@ export interface UploadSession {
 export interface ChunkRequest {
   readonly id: string;
   readonly offset: number;
+  readonly length: number;
   readonly checksum: number | undefined;
   readonly content: AsyncIterable<Uint8Array>;
 }
@@ -39,4 +42,7 @@ export const isAbandoned = (session: UploadSession, now: Date): boolean =>
   now.getTime() - session.touchedAt.getTime() >= IDLE_UPLOAD_MS;
 
 export const isComplete = (session: UploadSession): boolean =>
-  session.offset === session.size;
+  coversRange(session.received, { start: 0, end: session.size });
+
+export const resumeOffset = (session: UploadSession): number =>
+  contiguousEnd(session.received);
