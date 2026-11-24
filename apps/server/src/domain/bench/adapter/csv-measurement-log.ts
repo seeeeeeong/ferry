@@ -1,4 +1,5 @@
-import { appendFile, stat } from 'node:fs/promises';
+import { appendFile, mkdir, stat } from 'node:fs/promises';
+import { dirname } from 'node:path';
 
 import { megabitsPerSecond, type Measurement } from '../model/measurement.js';
 import type { MeasurementLog } from '../port/measurement-log.js';
@@ -28,6 +29,7 @@ export class CsvMeasurementLog implements MeasurementLog {
 
   append(measurement: Measurement): Promise<void> {
     this.pending = this.pending.then(async () => {
+      await mkdir(dirname(this.path), { recursive: true });
       const exists = await stat(this.path).then(
         () => true,
         () => false,
