@@ -1,7 +1,12 @@
 import { dirname, basename } from 'node:path';
 
 import type { MultipartFile } from '@fastify/multipart';
-import { ROUTES, type OutboxDto, type UploadResultDto } from '@ferry/contract';
+import {
+  ROUTES,
+  type OutboxDto,
+  type ReceiveFolderDto,
+  type UploadResultDto,
+} from '@ferry/contract';
 import type { FastifyInstance } from 'fastify';
 
 import { attachmentDisposition } from '../../../common/http/content-disposition.js';
@@ -18,6 +23,7 @@ export interface TransferRoutesDeps {
   readonly listOutbox: ListOutbox;
   readonly openDownload: OpenDownload;
   readonly finishDownload: FinishDownload;
+  readonly receiveDirectory: string;
 }
 
 async function* incomingFiles(
@@ -28,23 +34,10 @@ async function* incomingFiles(
   }
 }
 
-export const registerTransferRoutes = (
+const registerDownloadRoute = (
   app: FastifyInstance,
   deps: TransferRoutesDeps,
 ): void => {
-  app.post(ROUTES.files, async (request): Promise<UploadResultDto> => {
-    const received = await deps.receiveFiles.execute(
-      incomingFiles(request.files()),
-    );
-    return { saved: received.map(toReceivedFileDto) };
-  });
-
-  app.get(ROUTES.outbox, (): Promise<OutboxDto> =>
-    Promise.resolve({
-      items: deps.listOutbox.execute().map(toOutboxItemDto),
-    }),
-  );
-
   app.get<{ Params: { id: string } }>(
     ROUTES.download,
     async (request, reply) => {
@@ -67,4 +60,28 @@ export const registerTransferRoutes = (
       }
     },
   );
+};
+
+export const registerTransferRoutes = (
+  app: FastifyInstance,
+  deps: TransferRoutesDeps,
+): void => {
+  app.post(ROUTES.files, async (request): Promise<UploadResultDto> => {
+    const received = await deps.receiveFiles.execute(
+      incomingFiles(request.files()),
+    );
+    return { saved: received.map(toReceivedFileDto) };
+  });
+
+  app.get(ROUTES.receiveFolder, (): Promise<ReceiveFolderDto> =>
+    Promise.resolve({ name: basename(deps.receiveDirectory) }),
+  );
+
+  app.get(ROUTES.outbox, (): Promise<OutboxDto> =>
+    Promise.resolve({
+      items: deps.listOutbox.execute().map(toOutboxItemDto),
+    }),
+  );
+
+  registerDownloadRoute(app, deps);
 };

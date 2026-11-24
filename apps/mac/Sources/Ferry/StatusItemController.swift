@@ -28,8 +28,12 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSDraggingDestinat
   func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
     statusItem.button?.highlight(false)
     let urls = fileURLs(from: sender)
+    guard !urls.isEmpty else {
+      return false
+    }
     model.offer(urls)
-    return !urls.isEmpty
+    showPopover()
+    return true
   }
 
   private func configureButton() {
@@ -58,7 +62,11 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSDraggingDestinat
       popover.performClose(nil)
       return
     }
-    guard let button = statusItem.button else {
+    showPopover()
+  }
+
+  private func showPopover() {
+    guard !popover.isShown, let button = statusItem.button else {
       return
     }
     model.showMain()
