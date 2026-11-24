@@ -69,4 +69,22 @@ Measured on the Mac itself over `127.0.0.1` with curl on 2026-11-24 (Apple silic
 | Download probe                | 4 GB  | 115 Gbps   | 194 MB   |
 | Real multipart upload to disk | 2 GB  | 11.2 Gbps  | 194 MB   |
 
-Wi-Fi tops out around 1 Gbps, so on a real link the radio, not ferry, should be the bottleneck. Phone runs are still to be recorded.
+Wi-Fi tops out around 1 Gbps, so on a real link the radio, not ferry, should be the bottleneck.
+
+### Galaxy, Samsung Internet (2026-11-24)
+
+One Galaxy phone (Android 10, Samsung Internet 30) and the Mac on the same Wi-Fi, a 1 GB random file, three rounds with a change between each. Every uploaded copy matched the original's SHA-256. Raw rows are in `runs/galaxy-*.csv`.
+
+| Round | Change                             | Upload probe 256 MB    | Real 1 GB upload | Download 1 GB    |
+| ----- | ---------------------------------- | ---------------------- | ---------------- | ---------------- |
+| 1     | Baseline: one 8 MB chunk at a time | 472 to 479 Mbps        | 18.6 s, 429 Mbps | 12.1 s, 662 Mbps |
+| 2     | Two chunks in flight (PR #24)      | 630 Mbps (median of 5) | 20.8 s, 384 Mbps |                  |
+| 3     | Slicing-by-8 CRC32 (PR #25)        |                        | 12.8 s, 627 Mbps |                  |
+
+What each round showed:
+
+1. A single 8 MB chunk crossed the air at about 700 Mbps, but sequential chunks spent only 68% of the time on the wire: each chunk waited for the Mac's answer before the next left.
+2. Keeping two chunks in flight lifted the probe by a third, yet the real upload got slower. The only extra work in a real upload is reading the slice and computing CRC32 on the main thread, and the byte-at-a-time CRC32 ran at 126 MB/s even in desktop Chrome.
+3. Slicing-by-8 CRC32 measured 389 MB/s (3,115 Mbps) on the phone itself, about five times the network rate. The real upload then matched the probe and the download: 31% less time than round 1.
+
+Peak server memory stayed between 94 and 154 MB in every round.
