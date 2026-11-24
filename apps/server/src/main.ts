@@ -51,14 +51,18 @@ import { OpenSession } from './domain/session/usecase/open-session.js';
 import { RedeemInvite } from './domain/session/usecase/redeem-invite.js';
 import { BroadcastTransferEvents } from './domain/transfer/adapter/broadcast-transfer-events.js';
 import { FsFileInspector } from './domain/transfer/adapter/fs-file-inspector.js';
-import { FsFileStorage } from './domain/transfer/adapter/fs-file-storage.js';
+import { FsPartStorage } from './domain/transfer/adapter/fs-part-storage.js';
 import { MemoryOutbox } from './domain/transfer/adapter/memory-outbox.js';
+import { MemoryUploadStore } from './domain/transfer/adapter/memory-upload-store.js';
 import { registerTransferRoutes } from './domain/transfer/adapter/transfer-routes.js';
+import { registerUploadRoutes } from './domain/transfer/adapter/upload-routes.js';
+import { AppendChunk } from './domain/transfer/usecase/append-chunk.js';
+import { CancelUpload } from './domain/transfer/usecase/cancel-upload.js';
 import { FinishDownload } from './domain/transfer/usecase/finish-download.js';
 import { ListOutbox } from './domain/transfer/usecase/list-outbox.js';
 import { OfferFile } from './domain/transfer/usecase/offer-file.js';
 import { OpenDownload } from './domain/transfer/usecase/open-download.js';
-import { ReceiveFiles } from './domain/transfer/usecase/receive-files.js';
+import { StartUpload } from './domain/transfer/usecase/start-upload.js';
 import { WithdrawOffer } from './domain/transfer/usecase/withdraw-offer.js';
 
 const INVITE_REFRESH_MS = 3_000;
@@ -130,12 +134,24 @@ const registerTransfer = async (
   app: FastifyInstance,
   core: Core,
 ): Promise<void> => {
-  registerTransferRoutes(app, {
-    receiveFiles: new ReceiveFiles({
-      storage: await FsFileStorage.at(core.config.receiveDirectory),
+  const store = new MemoryUploadStore();
+  const parts = await FsPartStorage.at(core.config.receiveDirectory);
+  registerUploadRoutes(app, {
+    startUpload: new StartUpload({
+      store,
+      parts,
+      ids: new RandomIds(),
+      clock: core.clock,
+    }),
+    appendChunk: new AppendChunk({
+      store,
+      parts,
       events: core.transferEvents,
       clock: core.clock,
     }),
+    cancelUpload: new CancelUpload({ store, parts }),
+  });
+  registerTransferRoutes(app, {
     listOutbox: new ListOutbox(core.outbox),
     openDownload: new OpenDownload(core.outbox),
     finishDownload: new FinishDownload(core.transferEvents),

@@ -1,0 +1,95 @@
+import { mkdir, open, readdir, rename, rm, truncate } from 'node:fs/promises';
+import { join } from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import { crc32 } from 'node:zlib';
+
+import { UploadOverflowError } from '../model/transfer-errors.js';
+import type {
+  ChunkWrite,
+  PartStorage,
+  PublishResult,
+  WrittenChunk,
+} from '../port/part-storage.js';
+
+const PART_PREFIX = '.ferry-';
+const PART_SUFFIX = '.part';
+
+const isErrorCode = (error: unknown, code: string): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  'code' in error &&
+  error.code === code;
+
+const ignoreMissing = (error: unknown): void => {
+  if (!isErrorCode(error, 'ENOENT')) {
+    throw error;
+  }
+};
+
+export class FsPartStorage implements PartStorage {
+  private constructor(private readonly directory: string) {}
+
+  static async at(directory: string): Promise<FsPartStorage> {
+    await mkdir(directory, { recursive: true });
+    const leftovers = (await readdir(directory)).filter(
+      (name) => name.startsWith(PART_PREFIX) && name.endsWith(PART_SUFFIX),
+    );
+    await Promise.all(
+      leftovers.map((name) => rm(join(directory, name), { force: true })),
+    );
+    return new FsPartStorage(directory);
+  }
+
+  async create(id: string): Promise<void> {
+    await (await open(this.partPath(id), 'w')).close();
+  }
+
+  async write(chunk: ChunkWrite): Promise<WrittenChunk> {
+    const handle = await open(this.partPath(chunk.id), 'r+');
+    let bytes = 0;
+    let checksum = 0;
+    await pipeline(
+      chunk.content,
+      async function* (source: AsyncIterable<Uint8Array>) {
+        for await (const part of source) {
+          bytes += part.byteLength;
+          if (bytes > chunk.limit) {
+            throw new UploadOverflowError(chunk.offset);
+          }
+          checksum = crc32(part, checksum);
+          yield part;
+        }
+      },
+      handle.createWriteStream({ start: chunk.offset }),
+    );
+    return { bytes, checksum };
+  }
+
+  async truncate(id: string, length: number): Promise<void> {
+    await truncate(this.partPath(id), length).catch(ignoreMissing);
+  }
+
+  async publish(id: string, name: string): Promise<PublishResult> {
+    const target = join(this.directory, name);
+    const placeholder = await open(target, 'wx').catch((error: unknown) => {
+      if (isErrorCode(error, 'EEXIST')) {
+        return undefined;
+      }
+      throw error;
+    });
+    if (!placeholder) {
+      return 'name-taken';
+    }
+    await placeholder.close();
+    await rename(this.partPath(id), target);
+    return 'published';
+  }
+
+  async remove(id: string): Promise<void> {
+    await rm(this.partPath(id), { force: true });
+  }
+
+  private partPath(id: string): string {
+    return join(this.directory, `${PART_PREFIX}${id}${PART_SUFFIX}`);
+  }
+}

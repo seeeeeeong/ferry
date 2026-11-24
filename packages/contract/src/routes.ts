@@ -3,7 +3,8 @@ export const BENCH_SIZE_PARAM = 'bytes';
 
 export const ROUTES = {
   join: '/join',
-  files: '/api/files',
+  uploads: '/api/uploads',
+  upload: '/api/uploads/:id',
   outbox: '/api/outbox',
   receiveFolder: '/api/receive-folder',
   download: '/api/outbox/:id/download',
@@ -16,6 +17,9 @@ export const ROUTES = {
 
 export const downloadPath = (id: string): string =>
   ROUTES.download.replace(':id', encodeURIComponent(id));
+
+export const uploadPath = (id: string): string =>
+  ROUTES.upload.replace(':id', encodeURIComponent(id));
 
 export const joinPath = (token: string): string =>
   `${ROUTES.join}?${INVITE_TOKEN_PARAM}=${encodeURIComponent(token)}`;

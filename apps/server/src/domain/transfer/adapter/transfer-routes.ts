@@ -1,37 +1,20 @@
 import { dirname, basename } from 'node:path';
 
-import type { MultipartFile } from '@fastify/multipart';
-import {
-  ROUTES,
-  type OutboxDto,
-  type ReceiveFolderDto,
-  type UploadResultDto,
-} from '@ferry/contract';
+import { ROUTES, type OutboxDto, type ReceiveFolderDto } from '@ferry/contract';
 import type { FastifyInstance } from 'fastify';
 
 import { attachmentDisposition } from '../../../common/http/content-disposition.js';
 import { OutboxItemNotFoundError } from '../model/transfer-errors.js';
-import type { IncomingFile } from '../model/transfer-file.js';
 import type { FinishDownload } from '../usecase/finish-download.js';
 import type { ListOutbox } from '../usecase/list-outbox.js';
 import type { OpenDownload } from '../usecase/open-download.js';
-import type { ReceiveFiles } from '../usecase/receive-files.js';
-import { toOutboxItemDto, toReceivedFileDto } from './transfer-dto.js';
+import { toOutboxItemDto } from './transfer-dto.js';
 
 export interface TransferRoutesDeps {
-  readonly receiveFiles: ReceiveFiles;
   readonly listOutbox: ListOutbox;
   readonly openDownload: OpenDownload;
   readonly finishDownload: FinishDownload;
   readonly receiveDirectory: string;
-}
-
-async function* incomingFiles(
-  parts: AsyncIterable<MultipartFile>,
-): AsyncIterable<IncomingFile> {
-  for await (const part of parts) {
-    yield { fileName: part.filename, content: part.file };
-  }
 }
 
 const registerDownloadRoute = (
@@ -66,13 +49,6 @@ export const registerTransferRoutes = (
   app: FastifyInstance,
   deps: TransferRoutesDeps,
 ): void => {
-  app.post(ROUTES.files, async (request): Promise<UploadResultDto> => {
-    const received = await deps.receiveFiles.execute(
-      incomingFiles(request.files()),
-    );
-    return { saved: received.map(toReceivedFileDto) };
-  });
-
   app.get(ROUTES.receiveFolder, (): Promise<ReceiveFolderDto> =>
     Promise.resolve({ name: basename(deps.receiveDirectory) }),
   );

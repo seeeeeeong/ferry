@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { startFerry, type Ferry } from '../../src/main.js';
 import { lan, MemoryClipboard, StaticInterfaces } from '../support/fakes.js';
+import { uploadWhole } from '../support/upload-client.js';
 
 interface Harness {
   readonly ferry: Ferry;
@@ -103,14 +104,8 @@ describe('speed measurement', () => {
 
   it('records real uploads as file rows', async () => {
     const cookie = await joinWithInvite();
-    const form = new FormData();
-    form.append('file', new Blob(['12345']), 'clip.mov');
 
-    await fetch(`${harness.base}${ROUTES.files}`, {
-      method: 'POST',
-      headers: { cookie },
-      body: form,
-    });
+    await uploadWhole({ base: harness.base, cookie }, 'clip.mov', '12345');
 
     const [row] = await csvRows(1);
     expect(row).toMatch(/,phone-to-mac,file,5,.*"clip\.mov"$/);

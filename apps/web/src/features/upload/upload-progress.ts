@@ -10,6 +10,7 @@ export interface UploadProgressView {
   update(loaded: number, total: number, bytesPerSecond: number): void;
   finish(saved: readonly ReceivedFileDto[], elapsedMs: number): void;
   fail(message: string): void;
+  onCancel(handler: () => void): void;
 }
 
 const totalSize = (files: readonly ReceivedFileDto[]): number =>
@@ -42,12 +43,30 @@ class UploadProgress implements UploadProgressView {
   );
   private readonly status = el('p', { className: 'progress-status' });
   private readonly saved = el('ul', { className: 'file-list' });
+  private readonly cancel = el('button', {
+    type: 'button',
+    className: 'button',
+    textContent: 'Cancel',
+    hidden: true,
+  });
+  private cancelHandler: () => void = () => undefined;
   readonly element = el('div', { className: 'progress' }, [
     this.head,
     this.track,
     this.status,
+    this.cancel,
     this.saved,
   ]);
+
+  constructor() {
+    this.cancel.addEventListener('click', () => {
+      this.cancelHandler();
+    });
+  }
+
+  onCancel(handler: () => void): void {
+    this.cancelHandler = handler;
+  }
 
   start(label: string, totalBytes: number): void {
     this.head.replaceChildren(this.label, this.speed);
@@ -55,6 +74,7 @@ class UploadProgress implements UploadProgressView {
     this.speed.textContent = '';
     this.track.hidden = false;
     this.element.dataset.state = 'running';
+    this.cancel.hidden = false;
     this.setRatio(0);
     this.status.textContent = `Preparing ${formatBytes(totalBytes)}...`;
   }
@@ -67,6 +87,7 @@ class UploadProgress implements UploadProgressView {
 
   finish(files: readonly ReceivedFileDto[], elapsedMs: number): void {
     this.element.dataset.state = 'done';
+    this.cancel.hidden = true;
     this.setRatio(1);
     this.speed.textContent = formatRate(totalSize(files), elapsedMs);
     this.status.textContent = summary(files, elapsedMs);
@@ -75,6 +96,7 @@ class UploadProgress implements UploadProgressView {
 
   fail(message: string): void {
     this.element.dataset.state = 'failed';
+    this.cancel.hidden = true;
     this.status.textContent = message;
   }
 

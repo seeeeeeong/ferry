@@ -6,42 +6,15 @@ import {
   OutboxItemNotFoundError,
 } from '../../../../../src/domain/transfer/model/transfer-errors.js';
 import type {
-  IncomingFile,
   OutboxItem,
   ReceivedFile,
 } from '../../../../../src/domain/transfer/model/transfer-file.js';
-import type {
-  CreateFileResult,
-  FileStorage,
-} from '../../../../../src/domain/transfer/port/file-storage.js';
 import type { TransferEvents } from '../../../../../src/domain/transfer/port/transfer-events.js';
 import { FinishDownload } from '../../../../../src/domain/transfer/usecase/finish-download.js';
 import { OfferFile } from '../../../../../src/domain/transfer/usecase/offer-file.js';
 import { OpenDownload } from '../../../../../src/domain/transfer/usecase/open-download.js';
-import { ReceiveFiles } from '../../../../../src/domain/transfer/usecase/receive-files.js';
 import { WithdrawOffer } from '../../../../../src/domain/transfer/usecase/withdraw-offer.js';
-import { chunks, ManualClock } from '../../../../support/fakes.js';
-
-class TakenNamesStorage implements FileStorage {
-  readonly saved = new Map<string, string>();
-
-  constructor(private readonly taken: Set<string>) {}
-
-  async createNew(
-    name: string,
-    content: AsyncIterable<Uint8Array>,
-  ): Promise<CreateFileResult> {
-    if (this.taken.has(name) || this.saved.has(name)) {
-      return { status: 'name-taken' };
-    }
-    let text = '';
-    for await (const chunk of content) {
-      text += new TextDecoder().decode(chunk);
-    }
-    this.saved.set(name, text);
-    return { status: 'saved', size: text.length };
-  }
-}
+import { ManualClock } from '../../../../support/fakes.js';
 
 class RecordingEvents implements TransferEvents {
   readonly received: (readonly ReceivedFile[])[] = [];
@@ -61,48 +34,6 @@ class RecordingEvents implements TransferEvents {
     this.finished.push(item.id);
   }
 }
-
-async function* files(...items: IncomingFile[]): AsyncIterable<IncomingFile> {
-  yield* items;
-}
-
-describe('ReceiveFiles', () => {
-  it('saves under a free name and reports what was received', async () => {
-    const storage = new TakenNamesStorage(new Set(['a.mov', 'a (1).mov']));
-    const events = new RecordingEvents();
-    const receiveFiles = new ReceiveFiles({
-      storage,
-      events,
-      clock: new ManualClock(),
-    });
-
-    const received = await receiveFiles.execute(
-      files(
-        { fileName: '../a.mov', content: chunks('hello') },
-        { fileName: '..', content: chunks('x') },
-      ),
-    );
-
-    expect(received.map((file) => file.name)).toEqual([
-      'a (2).mov',
-      'untitled',
-    ]);
-    expect(storage.saved.get('a (2).mov')).toBe('hello');
-    expect(events.received).toEqual([received]);
-  });
-
-  it('stays quiet when nothing was uploaded', async () => {
-    const events = new RecordingEvents();
-    const receiveFiles = new ReceiveFiles({
-      storage: new TakenNamesStorage(new Set()),
-      events,
-      clock: new ManualClock(),
-    });
-
-    expect(await receiveFiles.execute(files())).toEqual([]);
-    expect(events.received).toEqual([]);
-  });
-});
 
 describe('OfferFile and OpenDownload', () => {
   const setup = (info: { isFile: boolean; size: number } | undefined) => {
