@@ -1,4 +1,4 @@
-import { downloadPath, type OutboxItemDto } from '@localdrop/contract';
+import { downloadPath, type OutboxItemDto } from '@ferry/contract';
 
 import { el, section } from '../../lib/dom';
 import { fileRow } from '../../lib/file-row';

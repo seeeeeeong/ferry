@@ -88,7 +88,7 @@ importers:
       '@fastify/static':
         specifier: ^10.1.12
         version: 10.1.12
-      '@localdrop/contract':
+      '@ferry/contract':
         specifier: workspace:*
         version: link:../../packages/contract
       fastify:
@@ -119,7 +119,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@localdrop/contract':
+      '@ferry/contract':
         specifier: workspace:*
         version: link:../../packages/contract
     devDependencies:

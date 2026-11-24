@@ -1,10 +1,10 @@
 {
-  "name": "@localdrop/server",
+  "name": "@ferry/server",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "bin": {
-    "localdrop": "./dist/main.js"
+    "ferry": "./dist/main.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node scripts/bundle.mjs",
@@ -16,7 +16,7 @@
     "@fastify/cookie": "^11.1.5",
     "@fastify/multipart": "^10.1.9",
     "@fastify/static": "^10.1.12",
-    "@localdrop/contract": "workspace:*",
+    "@ferry/contract": "workspace:*",
     "fastify": "^5.12.8",
     "qrcode": "^1.5.4",
     "zod": "catalog:"

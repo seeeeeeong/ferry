@@ -30,7 +30,7 @@ const start = (root: HTMLElement): void => {
     el('header', { className: 'top' }, [
       el('h1', { className: 'brand' }, [
         el('span', { className: 'logo', innerHTML: LOGO_SVG }),
-        'localdrop',
+        'ferry',
       ]),
       badge.element,
     ]),

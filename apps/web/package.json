@@ -1,5 +1,5 @@
 {
-  "name": "@localdrop/web",
+  "name": "@ferry/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@localdrop/contract": "workspace:*"
+    "@ferry/contract": "workspace:*"
   },
   "devDependencies": {
     "typescript": "catalog:",

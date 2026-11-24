@@ -1,8 +1,4 @@
-import {
-  formatBytes,
-  formatRate,
-  type ReceivedFileDto,
-} from '@localdrop/contract';
+import { formatBytes, formatRate, type ReceivedFileDto } from '@ferry/contract';
 
 import { el } from '../../lib/dom';
 import { formatDuration, remainingTime } from '../../lib/duration';

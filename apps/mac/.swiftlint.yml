@@ -65,19 +65,19 @@ custom_rules:
     severity: error
   core_stays_pure:
     name: Core stays pure
-    included: "Sources/LocaldropCore/.*\\.swift$"
+    included: "Sources/FerryCore/.*\\.swift$"
     regex: "^import (?!Foundation$)\\w+"
-    message: 'LocaldropCore imports only Foundation. Put framework code in an adapter.'
+    message: 'FerryCore imports only Foundation. Put framework code in an adapter.'
     severity: error
   adapter_has_no_ui:
     name: Adapter has no UI
-    included: "Sources/LocaldropAdapter/.*\\.swift$"
-    regex: '^import (SwiftUI|LocaldropUI)$'
+    included: "Sources/FerryAdapter/.*\\.swift$"
+    regex: '^import (SwiftUI|FerryUI)$'
     message: 'Adapters never import UI code.'
     severity: error
   ui_has_no_adapter:
     name: UI has no adapter
-    included: "Sources/LocaldropUI/.*\\.swift$"
-    regex: '^import (LocaldropAdapter|ServiceManagement|UserNotifications)$'
+    included: "Sources/FerryUI/.*\\.swift$"
+    regex: '^import (FerryAdapter|ServiceManagement|UserNotifications)$'
     message: 'UI talks to use cases, not adapters.'
     severity: error

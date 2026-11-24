@@ -149,7 +149,7 @@ const WEB_SHARED = {
   message: 'Shared code knows nothing about features.',
 };
 const PACKAGE_TO_APP = {
-  regex: '(^|/)apps/|^@localdrop/(server|web)',
+  regex: '(^|/)apps/|^@ferry/(server|web)',
   message: 'Packages know nothing about the apps.',
 };
 

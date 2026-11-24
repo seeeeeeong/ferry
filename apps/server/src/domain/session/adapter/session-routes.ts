@@ -1,11 +1,11 @@
-import { INVITE_TOKEN_PARAM, ROUTES } from '@localdrop/contract';
+import { INVITE_TOKEN_PARAM, ROUTES } from '@ferry/contract';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { messagePage } from '../../../common/http/message-page.js';
 import type { AuthorizeRequest } from '../usecase/authorize-request.js';
 import type { RedeemInvite } from '../usecase/redeem-invite.js';
 
-export const SESSION_COOKIE = 'localdrop';
+export const SESSION_COOKIE = 'ferry';
 
 const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const NOT_CONNECTED = 'Scan the QR code shown on your laptop to connect.';

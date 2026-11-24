@@ -1,4 +1,4 @@
-import type { HostEvent } from '@localdrop/contract';
+import type { HostEvent } from '@ferry/contract';
 import { describe, expect, it } from 'vitest';
 
 import { createJsonLineReporter } from '../../../../src/common/cli/json-line-reporter.js';
