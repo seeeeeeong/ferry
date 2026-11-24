@@ -1,0 +1,4 @@
+public protocol TransferNotifier {
+  func notifyReceived(_ file: ReceivedFile)
+  func notifyText(length: Int)
+}

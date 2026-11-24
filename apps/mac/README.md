@@ -4,19 +4,25 @@ A menu bar app around the localdrop server. Click the icon for the QR code, drop
 
 ## Layout
 
-| Path                             | Responsibility                                                                                                                           |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `Sources/LocaldropCore`          | Pure code, no AppKit: `HostEvent` / `HostCommand` codec, JSON line buffer, `AppState` reducer, restart policy, size and speed formatting |
-| `Sources/Localdrop/App`          | Entry point, app delegate, status item with drag and drop                                                                                |
-| `Sources/Localdrop/Presentation` | SwiftUI popover, settings page, `AppModel`, design tokens mirrored from `apps/web/src/styles.css`                                        |
-| `Sources/Localdrop/Support`      | Server child process, bundled file lookup, preferences, notifications, login item, QR rendering                                          |
+The package is split into SwiftPM targets so the compiler enforces the dependency direction. Inside each target, folders follow features, the same as `apps/server/src/domain`.
+
+| Target             | Imports                   | Responsibility                                                                                                       |
+| ------------------ | ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `LocaldropCore`    | Foundation only           | `<Feature>/Model`, `Port` (protocols) and `UseCase` for `Server`, `Transfer`, `Invite`, `Dashboard`, `Settings`      |
+| `LocaldropAdapter` | Core, AppKit, system kits | Ports implemented with `Process`, JSON line DTOs, `NSWorkspace`, `UserDefaults`, `SMAppService`, `UserNotifications` |
+| `LocaldropUI`      | Core, SwiftUI, AppKit     | View models that present the dashboard and call use cases, SwiftUI views, design tokens mirrored from the web        |
+| `Localdrop`        | everything                | `main.swift`, `AppComposition` (the only place that picks adapters), app delegate, status item with drag and drop    |
+
+Use cases talk to the outside only through ports. `SuperviseServer` owns the server lifecycle and restart rules, `TrackDashboard` turns server events into the `Dashboard` model and notifications, and the view models only forward user intent. `.swiftlint.yml` adds the clean code limits and import rules that SwiftPM cannot express (Core imports only Foundation, UI never imports adapters).
 
 The app starts `node localdrop-server.mjs --control` from its `Resources/server` folder and talks to it in JSON lines (see `packages/contract/src/host.ts`). Closing stdin stops the server, so it never outlives the app, even after a crash.
 
 ## Commands
 
+Lint needs SwiftLint (`brew install swiftlint`).
+
 ```bash
-pnpm --filter @localdrop/mac test   # LocaldropCore tests
+pnpm --filter @localdrop/mac test   # Core use case tests with fakes, adapter tests
 pnpm --filter @localdrop/mac app    # build/localdrop.app (server bundle, Node, phone page inside)
 pnpm --filter @localdrop/mac dmg    # build/localdrop-<version>.dmg, ad-hoc signed
 ./scripts/make-icon.sh              # redraw Resources/AppIcon.icns

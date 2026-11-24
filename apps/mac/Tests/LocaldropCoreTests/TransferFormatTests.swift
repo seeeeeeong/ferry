@@ -15,6 +15,12 @@ final class TransferFormatTests: XCTestCase {
     XCTAssertEqual(TransferFormat.rate(bytes: 10, elapsedMs: 0), "-")
   }
 
+  func testSummarizesAFile() {
+    XCTAssertEqual(
+      TransferFormat.summary(of: TimedFile(name: "a.mov", size: 2_000_000, elapsedMs: 1_000)),
+      "2.0 MB · 2.0 MB/s")
+  }
+
   func testBadges() {
     XCTAssertEqual(TransferFormat.badge(for: "trip.mov"), "MOV")
     XCTAssertEqual(TransferFormat.badge(for: "IMG_4021.heic"), "HEIC")
