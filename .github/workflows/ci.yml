@@ -23,3 +23,10 @@ jobs:
       - run: pnpm exec prettier --check .
       - run: pnpm exec turbo run lint typecheck test build --filter='!@ferry/mac'
       - run: pnpm exec eslint *.mjs
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: pnpm --filter @ferry/server compile
+      - run: pnpm --filter @ferry/server exec vitest run test/e2e/server-process.e2e-spec.ts
+        env:
+          FERRY_BINARY: ${{ github.workspace }}/apps/server/bundle/ferry-server

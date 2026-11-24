@@ -32,7 +32,7 @@ public final class ProcessServerRunner: ServerRunner {
     let process = Process()
     let input = Pipe()
     let output = Pipe()
-    process.executableURL = files.node
+    process.executableURL = files.executable
     process.arguments = Self.arguments(files: files, settings: settings)
     process.standardInput = input
     process.standardOutput = output
@@ -65,7 +65,7 @@ public final class ProcessServerRunner: ServerRunner {
     let bench =
       settings.recordsMeasurements ? ["--bench", MeasurementFiles.log(for: today).path] : []
     return [
-      files.script.path, "--control",
+      "--control",
       "--dir", settings.receiveDirectory.path,
       "--ttl", String(settings.inviteTtl.minutes),
       "--web-root", files.webRoot.path,

@@ -1,13 +1,11 @@
 import Foundation
 
 public struct ServerFiles: Equatable {
-  public let node: URL
-  public let script: URL
+  public let executable: URL
   public let webRoot: URL
 
-  public init(node: URL, script: URL, webRoot: URL) {
-    self.node = node
-    self.script = script
+  public init(executable: URL, webRoot: URL) {
+    self.executable = executable
     self.webRoot = webRoot
   }
 
@@ -19,16 +17,13 @@ public struct ServerFiles: Equatable {
   }
 
   private static func fromEnvironment(_ environment: [String: String]) -> ServerFiles? {
-    guard let node = environment["FERRY_NODE"],
-      let script = environment["FERRY_SERVER_SCRIPT"],
+    guard let executable = environment["FERRY_SERVER"],
       let webRoot = environment["FERRY_WEB_ROOT"]
     else {
       return nil
     }
     return ServerFiles(
-      node: URL(fileURLWithPath: node),
-      script: URL(fileURLWithPath: script),
-      webRoot: URL(fileURLWithPath: webRoot))
+      executable: URL(fileURLWithPath: executable), webRoot: URL(fileURLWithPath: webRoot))
   }
 
   private static func fromBundle(_ bundle: Bundle) -> ServerFiles? {
@@ -36,9 +31,8 @@ public struct ServerFiles: Equatable {
       return nil
     }
     let files = ServerFiles(
-      node: folder.appendingPathComponent("node"),
-      script: folder.appendingPathComponent("ferry-server.mjs"),
+      executable: folder.appendingPathComponent("ferry-server"),
       webRoot: folder.appendingPathComponent("web"))
-    return FileManager.default.isExecutableFile(atPath: files.node.path) ? files : nil
+    return FileManager.default.isExecutableFile(atPath: files.executable.path) ? files : nil
   }
 }
