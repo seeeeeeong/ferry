@@ -1,0 +1,159 @@
+import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { uploadPath } from '@ferry/contract';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { startFerry, type Ferry } from '../../src/main.js';
+import { lan, MemoryClipboard, StaticInterfaces } from '../support/fakes.js';
+import {
+  readChunk,
+  readState,
+  sendChunk,
+  startUpload,
+  type UploadTarget,
+} from '../support/upload-client.js';
+
+let ferry: Ferry;
+let scratch: string;
+let inbox: string;
+let target: UploadTarget;
+
+const bytesOf = (text: string): Uint8Array<ArrayBuffer> =>
+  new TextEncoder().encode(text);
+
+beforeEach(async () => {
+  scratch = await mkdtemp(join(tmpdir(), 'ferry-upload-'));
+  inbox = join(scratch, 'inbox');
+  await mkdir(join(scratch, 'web'));
+  ferry = await startFerry(
+    {
+      host: '127.0.0.1',
+      port: 0,
+      receiveDirectory: inbox,
+      inviteTtlMs: 60_000,
+      webRoot: join(scratch, 'web'),
+      benchLog: undefined,
+      files: [],
+    },
+    {
+      clipboard: new MemoryClipboard(''),
+      interfaces: new StaticInterfaces([lan('en0', '127.0.0.1')]),
+    },
+  );
+  const view = await ferry.presentInvite.execute();
+  const joined = await fetch(view?.url ?? '', { redirect: 'manual' });
+  target = {
+    base: `http://127.0.0.1:${String(ferry.port)}`,
+    cookie: joined.headers.get('set-cookie')?.split(';')[0] ?? '',
+  };
+});
+
+afterEach(async () => {
+  await ferry.close();
+  await rm(scratch, { recursive: true, force: true });
+});
+
+const begin = async (size: number) =>
+  readState(
+    await startUpload(target, { name: 'clip.mov', size, lastModified: 42 }),
+  );
+
+describe('resumable upload', () => {
+  it('picks up where it stopped when the same file starts again', async () => {
+    const { id } = await begin(11);
+    await sendChunk(target, { id, offset: 0, bytes: bytesOf('hello') });
+
+    const resumed = await begin(11);
+    const last = await readChunk(
+      await sendChunk(target, { id, offset: 5, bytes: bytesOf(' world') }),
+    );
+
+    expect(resumed).toEqual({ id, offset: 5 });
+    expect(last).toEqual({
+      offset: 11,
+      saved: { name: 'clip.mov', size: 11 },
+    });
+    expect(await readFile(join(inbox, 'clip.mov'), 'utf8')).toBe('hello world');
+    expect(await readdir(inbox)).toEqual(['clip.mov']);
+  });
+
+  it('answers a wrong offset with the offset it has', async () => {
+    const { id } = await begin(10);
+
+    const response = await sendChunk(target, {
+      id,
+      offset: 4,
+      bytes: bytesOf('late'),
+    });
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ offset: 0 });
+  });
+
+  it('drops a damaged chunk and accepts it again', async () => {
+    const { id } = await begin(5);
+
+    const damaged = await sendChunk(target, {
+      id,
+      offset: 0,
+      bytes: bytesOf('hello'),
+      checksum: '00000000',
+    });
+    const retried = await sendChunk(target, {
+      id,
+      offset: 0,
+      bytes: bytesOf('hello'),
+    });
+
+    expect(damaged.status).toBe(422);
+    expect(await damaged.json()).toMatchObject({ offset: 0 });
+    expect((await readChunk(retried)).saved).toEqual({
+      name: 'clip.mov',
+      size: 5,
+    });
+  });
+
+  it('refuses more bytes than the file holds', async () => {
+    const { id } = await begin(3);
+
+    const response = await sendChunk(target, {
+      id,
+      offset: 0,
+      bytes: bytesOf('too long'),
+    });
+
+    expect(response.status).toBe(413);
+    expect((await begin(3)).offset).toBe(0);
+  });
+
+  it('forgets a cancelled upload and its partial file', async () => {
+    const { id } = await begin(10);
+    await sendChunk(target, { id, offset: 0, bytes: bytesOf('part') });
+
+    const cancelled = await fetch(`${target.base}${uploadPath(id)}`, {
+      method: 'DELETE',
+      headers: { cookie: target.cookie },
+    });
+    const after = await sendChunk(target, {
+      id,
+      offset: 4,
+      bytes: bytesOf('rest!!'),
+    });
+
+    expect(cancelled.status).toBe(204);
+    expect(after.status).toBe(404);
+    expect(await readdir(inbox)).toEqual([]);
+  });
+
+  it('saves an empty file with a single empty chunk', async () => {
+    const { id } = await begin(0);
+
+    const result = await readChunk(
+      await sendChunk(target, { id, offset: 0, bytes: new Uint8Array() }),
+    );
+
+    expect(result.saved).toEqual({ name: 'clip.mov', size: 0 });
+  });
+});

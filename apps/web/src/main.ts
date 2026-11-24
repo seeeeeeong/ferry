@@ -5,9 +5,9 @@ import {
   fetchOutbox,
   fetchReceiveFolder,
   sendText,
-  uploadFiles,
 } from './api/http-client';
 import { subscribeServerEvents } from './api/server-events';
+import { uploadFiles } from './api/upload-client';
 import { mountInbox, type InboxView } from './features/inbox/inbox-view';
 import { mountText } from './features/text/text-view';
 import { mountUpload } from './features/upload/upload-view';

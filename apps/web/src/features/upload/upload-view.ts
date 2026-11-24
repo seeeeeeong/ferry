@@ -1,6 +1,6 @@
 import type { UploadResultDto } from '@ferry/contract';
 
-import type { UploadProgress } from '../../api/http-client';
+import type { UploadProgress } from '../../api/upload-client';
 import { el, section } from '../../lib/dom';
 import { errorMessage } from '../../lib/errors';
 import { SpeedMeter } from '../../lib/speed-meter';
@@ -13,6 +13,7 @@ export interface UploadDeps {
   readonly upload: (
     files: readonly File[],
     onProgress: (progress: UploadProgress) => void,
+    signal: AbortSignal,
   ) => Promise<UploadResultDto>;
   readonly now: () => number;
   readonly receiveFolder: () => Promise<string>;
@@ -27,16 +28,24 @@ const runUpload = async (
   view: UploadProgressView,
 ): Promise<void> => {
   const meter = new SpeedMeter();
+  const controller = new AbortController();
+  view.onCancel(() => {
+    controller.abort();
+  });
   const startedAt = deps.now();
   view.start(
     uploadLabel(files),
     files.reduce((sum, file) => sum + file.size, 0),
   );
   try {
-    const result = await deps.upload(files, ({ loaded, total }) => {
-      meter.record(deps.now(), loaded);
-      view.update(loaded, total, meter.bytesPerSecond());
-    });
+    const result = await deps.upload(
+      files,
+      ({ loaded, total }) => {
+        meter.record(deps.now(), loaded);
+        view.update(loaded, total, meter.bytesPerSecond());
+      },
+      controller.signal,
+    );
     view.finish(result.saved, deps.now() - startedAt);
   } catch (error) {
     view.fail(errorMessage(error));
