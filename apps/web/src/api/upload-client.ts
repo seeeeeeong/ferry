@@ -115,6 +115,10 @@ const putChunk = ({
   onSent,
 }: ChunkSend): Promise<ChunkResponse> =>
   new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new UploadCancelledError());
+      return;
+    }
     const request = new XMLHttpRequest();
     request.open('PATCH', uploadPath(id));
     request.responseType = 'json';
@@ -157,8 +161,20 @@ class ResumableUpload {
   private failures = 0;
   private saved: ReceivedFileDto | undefined;
   private readonly sending = new Map<number, number>();
+  private readonly halt = new AbortController();
 
-  constructor(private readonly job: FileUpload) {}
+  constructor(private readonly job: FileUpload) {
+    if (job.signal.aborted) {
+      this.halt.abort();
+    }
+    job.signal.addEventListener(
+      'abort',
+      () => {
+        this.halt.abort();
+      },
+      { once: true },
+    );
+  }
 
   async run(): Promise<ReceivedFileDto> {
     const state = await startSession(this.job.file, this.job.purpose ?? 'file');
@@ -167,7 +183,12 @@ class ResumableUpload {
     this.queue = chunkOffsets(state.offset, this.job.file.size);
     this.report();
     await Promise.all(
-      Array.from({ length: PARALLEL_CHUNKS }, () => this.work()),
+      Array.from({ length: PARALLEL_CHUNKS }, () =>
+        this.work().catch((error: unknown) => {
+          this.halt.abort();
+          throw error;
+        }),
+      ),
     );
     if (!this.saved) {
       throw new ConnectionLostError();
@@ -197,7 +218,7 @@ class ResumableUpload {
         throw new ConnectionLostError();
       }
       this.failures += 1;
-      await wait(delay, this.job.signal);
+      await wait(delay, this.halt.signal);
     }
   }
 
@@ -206,7 +227,7 @@ class ResumableUpload {
       const response = await putChunk({
         id: this.id,
         chunk,
-        signal: this.job.signal,
+        signal: this.halt.signal,
         onSent: (sent) => {
           this.sending.set(chunk.offset, sent);
           this.report();
@@ -224,6 +245,7 @@ class ResumableUpload {
   }
 
   private accept(chunk: Chunk, response: ChunkResponse): boolean {
+    this.sending.delete(chunk.offset);
     if (RETRYABLE.has(response.status)) {
       return false;
     }
