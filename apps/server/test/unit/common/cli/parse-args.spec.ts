@@ -8,7 +8,17 @@ import {
 describe('parseArgs', () => {
   it('reads options and files', () => {
     expect(
-      parseArgs(['-p', '5300', '--dir', '/tmp/in', '-t', '5', 'a.mov']),
+      parseArgs([
+        '-p',
+        '5300',
+        '--dir',
+        '/tmp/in',
+        '-t',
+        '5',
+        '--bench',
+        '/tmp/bench.csv',
+        'a.mov',
+      ]),
     ).toEqual({
       help: false,
       control: false,
@@ -16,6 +26,7 @@ describe('parseArgs', () => {
       port: 5300,
       directory: '/tmp/in',
       inviteTtlMinutes: 5,
+      benchLog: '/tmp/bench.csv',
       files: ['a.mov'],
     });
   });

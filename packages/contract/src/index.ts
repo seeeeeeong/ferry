@@ -1,3 +1,4 @@
+export * from './bench.js';
 export * from './clipboard.js';
 export * from './errors.js';
 export * from './events.js';
