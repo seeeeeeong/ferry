@@ -138,15 +138,19 @@ const COMMON = {
   message: 'common knows nothing about the domain.',
 };
 
-const WEB_FEATURES = ['upload', 'inbox', 'text'];
+const WEB_FEATURES = ['upload', 'inbox', 'text', 'bench'];
 const otherWebFeatures = (name) => ({
   regex: `^\\.\\./(${WEB_FEATURES.filter((f) => f !== name).join('|')})/`,
   message:
-    'Features do not import each other. Put shared code in api/ or lib/.',
+    'Features do not import each other. Put shared code in api/, components/ or lib/.',
 });
 const WEB_SHARED = {
   regex: '(^|/)features/',
   message: 'Shared code knows nothing about features.',
+};
+const WEB_LIB = {
+  regex: '(^|/)(features|components|api)/',
+  message: 'lib holds plain helpers and knows nothing about the page.',
 };
 const PACKAGE_TO_APP = {
   regex: '(^|/)apps/|^@ferry/(server|web)',
@@ -227,8 +231,12 @@ export default defineConfig([
     rules: restrict(otherWebFeatures(name)),
   })),
   {
-    files: ['apps/web/src/api/**/*.ts', 'apps/web/src/lib/**/*.ts'],
+    files: ['apps/web/src/api/**/*.ts', 'apps/web/src/components/**/*.ts'],
     rules: restrict(WEB_SHARED),
+  },
+  {
+    files: ['apps/web/src/lib/**/*.ts'],
+    rules: restrict(WEB_LIB),
   },
   {
     files: ['packages/**/*.ts'],

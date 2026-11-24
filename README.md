@@ -6,7 +6,7 @@ How the security holes, the upload bottlenecks and the app size were found and f
 
 ## Mac app
 
-`apps/mac` is a menu bar app that bundles everything: click the icon for the QR code, drop files on the icon to offer them, get a notification when the phone sends something. Build it with `pnpm --filter @ferry/mac app` (or `dmg`). Details in `apps/mac/README.md`.
+`apps/mac` is a menu bar app that bundles everything: click the icon for the QR code, drop files on the icon to offer them, get a notification when the phone sends something. Build it with `pnpm --filter @ferry/mac app` (or `dmg`). Details in [apps/mac/AGENTS.md](apps/mac/AGENTS.md).
 
 ## Use from the terminal
 

@@ -1,7 +1,7 @@
 import { downloadPath, type OutboxItemDto } from '@ferry/contract';
 
+import { fileRow } from '../../components/file-row';
 import { el, section } from '../../lib/dom';
-import { fileRow } from '../../lib/file-row';
 
 export interface InboxView {
   readonly element: HTMLElement;

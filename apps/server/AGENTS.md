@@ -1,0 +1,71 @@
+# apps/server
+
+The CLI and HTTP server (Fastify) that runs on the Mac. It finds a LAN address, prints or emits an invite, and serves the phone page and the API. Node 24 in development and tests; the menu bar app ships it as one Bun executable.
+
+## Commands
+
+```bash
+pnpm --filter @ferry/server test      # unit tests in test/unit, real HTTP in test/e2e
+pnpm --filter @ferry/server build     # tsc, then an esbuild bundle in bundle/
+pnpm --filter @ferry/server compile   # bundle/ferry-server, one Bun executable (needs Bun from .bun-version)
+pnpm build && pnpm start -- ~/Movies/a.mov   # from the root: start and offer a file
+```
+
+Options are in `src/common/cli/usage.ts`: `--port`, `--dir`, `--ttl`, `--control` (JSON lines for the menu bar app), `--web-root`, `--bench <csv>`.
+
+## Layout
+
+The root of `src` holds only the composition root `main.ts`, `common/` and `domain/`.
+
+- `common/`: code that knows nothing about the domain. Lint rejects any import of `domain/` from here.
+- `domain/<feature>/`: `model/` (pure types and policies), `port/` (interfaces), `usecase/`, `adapter/` (Fastify routes, files, OS, external commands).
+- Dependencies point inward. A model imports only models of its feature, a port only models, a use case models, ports and other features' use cases. An adapter never imports another feature's adapter. `main.ts` is the only place that picks implementations. `eslint.config.mjs` enforces all of this.
+- A use case cannot import `common/`, so each feature declares the small ports it needs (`Clock` lives in `bench`, `session` and `transfer`). `common/time/system-clock.ts` satisfies all of them structurally.
+
+| Path                    | Responsibility                                                                                                                                                                                                   |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.ts`           | Reads arguments and config, builds every adapter and use case, registers routes, picks the terminal or JSON line reporter, starts listening, then sweeps leftover parts in the background                        |
+| `src/common/cli/`       | Argument parsing (`parse-args.ts` drops a leading `--` from `pnpm start --`), usage text, the terminal reporter with the QR code, the JSON line reporter and `HostCommand` reader for `--control`, dropped paths |
+| `src/common/config/`    | Turns arguments into `Config` with defaults: port, receive folder, invite TTL, web root, bench log                                                                                                               |
+| `src/common/http/`      | Fastify setup, `request-guard.ts` (runs before every route), server-sent events, `Content-Disposition`, the plain message page                                                                                   |
+| `src/common/events/`    | `EventStream`, the in-process publish and subscribe used for host and phone events                                                                                                                               |
+| `src/domain/network/`   | Picks the share address from the OS interfaces (`lan-address-policy.ts` skips loopback, virtual and VPN interfaces)                                                                                              |
+| `src/domain/invite/`    | Builds the invite URL and hands it to a presenter, which turns it into a `HostEvent`                                                                                                                             |
+| `src/domain/session/`   | Invite tokens, `GET /join` that trades a token for the cookie, and `authorize-request.ts` that every page and `/api` route goes through                                                                          |
+| `src/domain/transfer/`  | Mac to phone (outbox, offer, withdraw, download) and phone to Mac (resumable upload). Details below                                                                                                              |
+| `src/domain/clipboard/` | Text both ways and images to the Mac clipboard (`mac-clipboard.ts` runs `pbcopy`, `pbpaste` and `osascript`)                                                                                                     |
+| `src/domain/bench/`     | `--bench` only: discard and zero routes, and a CSV line per probe and per real transfer with throughput and peak memory                                                                                          |
+
+## HTTP
+
+| Route                                                      | Purpose                                                                                |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `GET /join?t=`                                             | Redeem the invite, set the `HttpOnly`, `SameSite=Strict` cookie, redirect              |
+| `GET /api/events`                                          | Server-sent events for the phone (`outbox-changed`, `files-received`, `text-received`) |
+| `GET /api/outbox`, `GET /api/outbox/:id/download`          | Files the Mac offers                                                                   |
+| `POST /api/uploads`, `PATCH` and `DELETE /api/uploads/:id` | Resumable upload                                                                       |
+| `GET /api/receive-folder`                                  | Where uploads land, shown on the phone                                                 |
+| `POST /api/text`, `GET /api/clipboard`                     | Text to the Mac clipboard, Mac clipboard to the phone                                  |
+| `POST /api/bench/sink`, `GET /api/bench/source?bytes=`     | `--bench` only                                                                         |
+
+`request-guard.ts` rejects a `Host` that is not an IP literal or `localhost` (DNS rebinding) and a state-changing request whose `Origin` differs from `Host`, both with `403`. There is no exception for loopback: the menu bar app talks over stdin.
+
+## Uploads
+
+Uploads stream straight to disk, never into memory.
+
+- `POST /api/uploads` opens or resumes a session keyed by name, size, modification time and purpose, and returns `{ id, offset }`.
+- Each `PATCH /api/uploads/:id` carries `upload-offset`, `content-length` and a CRC32 `upload-checksum` (8 hex digits) and is written at that offset into a hidden `.ferry-<id>.part` in the receive folder.
+- Chunks may arrive in any order (the phone keeps two in flight). The session records received byte ranges (`model/byte-ranges.ts`). A chunk it already has is acknowledged without writing. A chunk overlapping received or in-flight bytes gets `409`, a damaged chunk `422` (its range is not recorded), bytes past the end `413`. Every rejection returns the contiguous offset to resume from.
+- The last chunk publishes the part under a free name with an exclusive placeholder and an atomic rename. With purpose `clipboard`, the image also goes onto the Mac clipboard.
+- `DELETE` cancels. Sessions idle for an hour and leftover parts from earlier runs are removed.
+
+## Host events
+
+Events for the Mac side (`ready`, `invite`, transfers, upload progress, errors) go through one `HostEvent` stream (`packages/contract/src/host.ts`). The terminal reporter prints them with a QR code; `--control` writes them as JSON lines for the menu bar app, which sends `HostCommand` lines (`offer`, `withdraw`) on stdin. In control mode the server exits when stdin closes, so it never outlives the app.
+
+## Tests
+
+- `test/unit/<path>` mirrors `src/<path>`.
+- `test/e2e/*.e2e-spec.ts` start the server on a free port and talk real HTTP. `upload.e2e-spec.ts` covers resume, reordering and every rejection; `server-process.e2e-spec.ts` drives the built server over HTTP and stdin, and runs against the compiled binary when `FERRY_BINARY` is set (CI does this).
+- `test/support/upload-client.ts` is a minimal client for the upload protocol, separate from the phone's.

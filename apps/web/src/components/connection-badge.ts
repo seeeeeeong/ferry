@@ -1,5 +1,5 @@
 import type { ConnectionState } from '../api/server-events';
-import { el } from './dom';
+import { el } from '../lib/dom';
 
 const LABELS: Record<ConnectionState, string> = {
   connecting: 'Connecting',

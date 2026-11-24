@@ -1,8 +1,8 @@
 import { formatBytes, formatRate, type ReceivedFileDto } from '@ferry/contract';
 
+import { fileRow } from '../../components/file-row';
 import { el } from '../../lib/dom';
 import { formatDuration, remainingTime } from '../../lib/duration';
-import { fileRow } from '../../lib/file-row';
 
 export interface UploadProgressView {
   readonly element: HTMLElement;
