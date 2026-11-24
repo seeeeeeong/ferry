@@ -8,3 +8,4 @@ coverage/
 bundle/
 .build/
 build/
+*.bun-build

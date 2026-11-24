@@ -6,6 +6,7 @@ import XCTest
 @MainActor
 final class ProcessServerRunnerTests: XCTestCase {
   private static let script = """
+    #!/bin/sh
     printf '{"type":"ready","port":7,"receiveDirectory":"%s"}\\n' "$3"
     while read -r line; do
       printf '{"type":"error","message":"got %s"}\\n' "$(printf '%s' "$line" | wc -c | tr -d ' ')"
@@ -36,9 +37,10 @@ final class ProcessServerRunnerTests: XCTestCase {
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let script = folder.appendingPathComponent("server.sh")
     try Self.script.write(to: script, atomically: true, encoding: .utf8)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
     addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
     return ProcessServerRunner(
-      files: ServerFiles(node: URL(fileURLWithPath: "/bin/sh"), script: script, webRoot: folder))
+      files: ServerFiles(executable: script, webRoot: folder))
   }
 
   private func wait(for recorder: Recorder, events count: Int) async {
@@ -72,8 +74,7 @@ final class ProcessServerRunnerTests: XCTestCase {
 
   func testAddsTheDailyMeasurementLogOnlyWhenRecording() {
     let files = ServerFiles(
-      node: URL(fileURLWithPath: "/n"), script: URL(fileURLWithPath: "/s.mjs"),
-      webRoot: URL(fileURLWithPath: "/web"))
+      executable: URL(fileURLWithPath: "/ferry-server"), webRoot: URL(fileURLWithPath: "/web"))
     var settings = Settings(receiveDirectory: URL(fileURLWithPath: "/tmp"), inviteTtl: .standard)
     let day = Date(timeIntervalSince1970: 1_795_500_000)
 

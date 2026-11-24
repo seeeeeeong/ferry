@@ -15,7 +15,7 @@ The package is split into SwiftPM targets so the compiler enforces the dependenc
 
 Use cases talk to the outside only through ports. `SuperviseServer` owns the server lifecycle and restart rules, `TrackDashboard` turns server events into the `Dashboard` model and notifications, and the view models only forward user intent. `.swiftlint.yml` adds the clean code limits and import rules that SwiftPM cannot express (Core imports only Foundation, UI never imports adapters).
 
-The app starts `node ferry-server.mjs --control` from its `Resources/server` folder and talks to it in JSON lines (see `packages/contract/src/host.ts`). Closing stdin stops the server, so it never outlives the app, even after a crash.
+The app starts `ferry-server --control` from its `Resources/server` folder and talks to it in JSON lines (see `packages/contract/src/host.ts`). Closing stdin stops the server, so it never outlives the app, even after a crash.
 
 ## Commands
 
@@ -28,11 +28,11 @@ pnpm --filter @ferry/mac dmg    # build/ferry-<version>.dmg, ad-hoc signed
 ./scripts/make-icon.sh              # redraw Resources/AppIcon.icns
 ```
 
-To run the debug build without bundling, point it at a server: `FERRY_NODE`, `FERRY_SERVER_SCRIPT` and `FERRY_WEB_ROOT`.
+To run the debug build without bundling, point it at a server binary and the phone page: `FERRY_SERVER` (for example `apps/server/bundle/ferry-server` after `pnpm --filter @ferry/server compile`) and `FERRY_WEB_ROOT`.
 
 ## Distribution
 
-The dmg is ad-hoc signed, so the first launch needs right-click, Open. The bundled `node` keeps the Node.js project's own Developer ID signature. Apple Silicon only, because the bundled Node is arm64.
+The dmg is ad-hoc signed, so the first launch needs right-click, Open. `notarize.sh` signs the server binary with the hardened runtime and `Server.entitlements` (JIT and executable memory, which Bun's JavaScript engine needs) before signing the app. Apple Silicon only, because the server binary is built for arm64. Building the app needs Bun (`.bun-version`).
 
 To remove the Gatekeeper warning, create a **Developer ID Application** certificate (Xcode, Settings, Accounts), save notary credentials with `xcrun notarytool store-credentials`, then run:
 
@@ -42,12 +42,12 @@ DEVELOPER_ID="Developer ID Application: Name (TEAMID)" NOTARY_PROFILE=ferry ./sc
 
 ### App size
 
-The app is about 117 MB, almost all of it the bundled `node` binary (120 MB uncompressed; the server bundle is 1.4 MB). Measured on 2026-11-24:
+The app is about 61 MB. The server ships as one executable built by `bun build --compile` from the esbuild bundle (60 MB). Measured on 2026-11-24:
 
-| Runtime                                   | Server size    | Notes                                                                                                                                                                                                                                                         |
-| ----------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Node 24 binary + esbuild bundle (current) | 121 MB         | The reference runtime; every test runs on it                                                                                                                                                                                                                  |
-| Node single executable application        | 120 MB or more | Embeds the same `node` binary, so it cannot be smaller                                                                                                                                                                                                        |
-| `bun build --compile` (Bun 1.3)           | 60 MB          | Uploads, checksums, the speed probes and stdin shutdown worked in a smoke test, with flat memory (about 118 MB RSS through a 1 GB probe). `process.resourceUsage().maxRSS` is reported in bytes instead of KiB, and the e2e suite has not been run against it |
+| Runtime                                  | Server size    | Notes                                                                                                                |
+| ---------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `bun build --compile` (Bun 1.3, current) | 60 MB          | CI runs the process e2e test (invite, download, resumable upload, session check, stdin shutdown) against this binary |
+| Node 24 binary + esbuild bundle (before) | 121 MB         | Still the runtime for development and every other test                                                               |
+| Node single executable application       | 120 MB or more | Embeds the same `node` binary, so it cannot be smaller                                                               |
 
-Switching to Bun would roughly halve the app and the dmg. It stays on Node until the e2e suite runs against the Bun binary in CI.
+The app went from 117 MB to 61 MB. Bun reports `process.resourceUsage().maxRSS` in bytes rather than KiB, which the speed log accounts for.
