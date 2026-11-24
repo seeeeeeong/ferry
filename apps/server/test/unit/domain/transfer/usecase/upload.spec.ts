@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { CopyImage } from '../../../../../src/domain/clipboard/usecase/copy-image.js';
 import { MemoryUploadStore } from '../../../../../src/domain/transfer/adapter/memory-upload-store.js';
+import { totalBytes } from '../../../../../src/domain/transfer/model/byte-ranges.js';
 import {
   UploadBusyError,
   UploadNotFoundError,
+  UploadOffsetError,
 } from '../../../../../src/domain/transfer/model/transfer-errors.js';
 import type { ReceivedFile } from '../../../../../src/domain/transfer/model/transfer-file.js';
 import type {
@@ -44,10 +46,6 @@ class MemoryParts implements PartStorage {
     return { bytes, checksum: 0 };
   }
 
-  async truncate(id: string, length: number): Promise<void> {
-    this.parts.set(id, length);
-  }
-
   async publish(id: string, name: string): Promise<PublishResult> {
     if (this.taken.has(name)) {
       return { status: 'name-taken' };
@@ -71,7 +69,7 @@ const setup = (taken?: Set<string>) => {
   const progress: string[] = [];
   const events: TransferEvents = {
     uploadProgressed: (session) => {
-      progress.push(`${session.id}@${String(session.offset)}`);
+      progress.push(`${session.id}@${String(totalBytes(session.received))}`);
     },
     uploadEnded: (id) => {
       progress.push(`${id} ended`);
@@ -104,6 +102,14 @@ const setup = (taken?: Set<string>) => {
     cancel: new CancelUpload({ store, parts, events }),
   };
 };
+
+const piece = (id: string, offset: number, text: string) => ({
+  id,
+  offset,
+  length: text.length,
+  checksum: undefined,
+  content: chunks(text),
+});
 
 describe('StartUpload', () => {
   it('cleans the name and reuses the session for the same file', async () => {
@@ -153,12 +159,7 @@ describe('AppendChunk', () => {
     });
 
     clock.advance(2000);
-    const outcome = await append.execute({
-      id: session.id,
-      offset: 0,
-      checksum: undefined,
-      content: chunks('hello'),
-    });
+    const outcome = await append.execute(piece(session.id, 0, 'hello'));
 
     expect(outcome.saved).toEqual({
       name: 'a (1).mov',
@@ -166,8 +167,52 @@ describe('AppendChunk', () => {
       elapsedMs: 2000,
     });
     expect(received).toEqual([outcome.saved]);
-    expect(progress).toEqual(['upload-1@0', 'upload-1@5', 'upload-1 ended']);
     expect(parts.published.get('a (1).mov')).toBe(session.id);
+    expect(progress).toEqual(['upload-1@0', 'upload-1@5', 'upload-1 ended']);
+  });
+
+  it('assembles chunks that arrive out of order and finishes once', async () => {
+    const { start, append, received } = setup();
+    const session = await start.execute({
+      name: 'a',
+      size: 6,
+      lastModified: 1,
+    });
+
+    const second = await append.execute(piece(session.id, 3, 'def'));
+    const first = await append.execute(piece(session.id, 0, 'abc'));
+
+    expect(second).toEqual({ offset: 0, saved: undefined });
+    expect(first.saved).toMatchObject({ name: 'a', size: 6 });
+    expect(received).toHaveLength(1);
+  });
+
+  it('accepts a chunk it already has without writing it again', async () => {
+    const { start, append } = setup();
+    const session = await start.execute({
+      name: 'a',
+      size: 6,
+      lastModified: 1,
+    });
+    await append.execute(piece(session.id, 0, 'abc'));
+
+    const repeated = await append.execute(piece(session.id, 0, 'abc'));
+
+    expect(repeated).toEqual({ offset: 3, saved: undefined });
+  });
+
+  it('refuses a chunk that half overlaps what it has', async () => {
+    const { start, append } = setup();
+    const session = await start.execute({
+      name: 'a',
+      size: 6,
+      lastModified: 1,
+    });
+    await append.execute(piece(session.id, 0, 'abc'));
+
+    await expect(
+      append.execute(piece(session.id, 2, 'cd')),
+    ).rejects.toBeInstanceOf(UploadOffsetError);
   });
 
   it('copies a pasted image instead of announcing a received file', async () => {
@@ -179,18 +224,13 @@ describe('AppendChunk', () => {
       purpose: 'clipboard',
     });
 
-    await append.execute({
-      id: session.id,
-      offset: 0,
-      checksum: undefined,
-      content: chunks('png'),
-    });
+    await append.execute(piece(session.id, 0, 'png'));
 
     expect(clipboard.image).toBe('/inbox/Pasted image.png');
     expect(received).toEqual([]);
   });
 
-  it('refuses a second chunk while the first is still being written', async () => {
+  it('refuses the same range while it is still being written', async () => {
     const { start, append, parts } = setup();
     const session = await start.execute({
       name: 'a',
@@ -202,22 +242,14 @@ describe('AppendChunk', () => {
       release = resolve;
     });
 
-    const first = append.execute({
-      id: session.id,
-      offset: 0,
-      checksum: undefined,
-      content: chunks('12345'),
-    });
-    const second = append.execute({
-      id: session.id,
-      offset: 0,
-      checksum: undefined,
-      content: chunks('12345'),
-    });
+    const first = append.execute(piece(session.id, 0, '12345'));
+    const second = append.execute(piece(session.id, 0, '12345'));
+    const other = append.execute(piece(session.id, 5, '67890'));
 
     await expect(second).rejects.toBeInstanceOf(UploadBusyError);
     release();
-    expect((await first).offset).toBe(5);
+    await first;
+    expect((await other).saved).toMatchObject({ size: 10 });
   });
 
   it('does not know a cancelled upload', async () => {
@@ -231,12 +263,7 @@ describe('AppendChunk', () => {
     await cancel.execute(session.id);
 
     await expect(
-      append.execute({
-        id: session.id,
-        offset: 0,
-        checksum: undefined,
-        content: chunks('x'),
-      }),
+      append.execute(piece(session.id, 0, 'x')),
     ).rejects.toBeInstanceOf(UploadNotFoundError);
   });
 });

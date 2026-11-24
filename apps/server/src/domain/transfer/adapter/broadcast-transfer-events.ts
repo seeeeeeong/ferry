@@ -1,6 +1,7 @@
 import type { HostEvent, ServerEvent } from '@ferry/contract';
 
 import type { EventStream } from '../../../common/events/event-stream.js';
+import { totalBytes } from '../model/byte-ranges.js';
 import type { OutboxItem, ReceivedFile } from '../model/transfer-file.js';
 import type { UploadSession } from '../model/upload-session.js';
 import type { TransferEvents } from '../port/transfer-events.js';
@@ -19,7 +20,7 @@ export class BroadcastTransferEvents implements TransferEvents {
       type: 'upload-progress',
       id: session.id,
       name: session.name,
-      receivedBytes: session.offset,
+      receivedBytes: totalBytes(session.received),
       totalBytes: session.size,
     });
   }

@@ -40,7 +40,7 @@ export class StartUpload {
       name: sanitizeFileName(request.name) ?? FALLBACK_FILE_NAME,
       size: request.size,
       purpose: request.purpose ?? 'file',
-      offset: 0,
+      received: [],
       startedAt: now,
       touchedAt: now,
     };

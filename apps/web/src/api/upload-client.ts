@@ -50,6 +50,18 @@ export class ConnectionLostError extends Error {
 const CHUNK_BYTES = 8 * 1024 * 1024;
 const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 8000, 8000];
 const RETRYABLE = new Set([409, 422]);
+const PARALLEL_CHUNKS = 2;
+
+const chunkOffsets = (from: number, size: number): number[] => {
+  if (size === 0) {
+    return [0];
+  }
+  const offsets: number[] = [];
+  for (let offset = from; offset < size; offset += CHUNK_BYTES) {
+    offsets.push(offset);
+  }
+  return offsets;
+};
 
 const readChunk = async (file: File, offset: number): Promise<Chunk> => {
   const end = Math.min(file.size, offset + CHUNK_BYTES);
@@ -140,26 +152,27 @@ export interface FileUpload {
 
 class ResumableUpload {
   private id = '';
-  private offset = 0;
+  private queue: number[] = [];
+  private confirmed = 0;
   private failures = 0;
+  private saved: ReceivedFileDto | undefined;
+  private readonly sending = new Map<number, number>();
 
   constructor(private readonly job: FileUpload) {}
 
   async run(): Promise<ReceivedFileDto> {
-    await this.resync();
-    let next = readChunk(this.job.file, this.offset);
-    for (;;) {
-      const chunk = await next;
-      const after = chunk.offset + chunk.bytes.byteLength;
-      next = readChunk(this.job.file, after);
-      const saved = await this.send(chunk);
-      if (saved) {
-        return saved;
-      }
-      if (this.offset !== after) {
-        next = readChunk(this.job.file, this.offset);
-      }
+    const state = await startSession(this.job.file, this.job.purpose ?? 'file');
+    this.id = state.id;
+    this.confirmed = state.offset;
+    this.queue = chunkOffsets(state.offset, this.job.file.size);
+    this.report();
+    await Promise.all(
+      Array.from({ length: PARALLEL_CHUNKS }, () => this.work()),
+    );
+    if (!this.saved) {
+      throw new ConnectionLostError();
     }
+    return this.saved;
   }
 
   cancel(): void {
@@ -170,37 +183,49 @@ class ResumableUpload {
     }
   }
 
-  private async resync(): Promise<void> {
-    const state = await startSession(this.job.file, this.job.purpose ?? 'file');
-    this.id = state.id;
-    this.offset = state.offset;
-    this.job.onSent(this.offset);
+  private async work(): Promise<void> {
+    for (let offset = this.queue.shift(); offset !== undefined;) {
+      await this.deliver(await readChunk(this.job.file, offset));
+      offset = this.queue.shift();
+    }
   }
 
-  private async send(chunk: Chunk): Promise<ReceivedFileDto | undefined> {
+  private async deliver(chunk: Chunk): Promise<void> {
+    while (!(await this.attempt(chunk))) {
+      const delay = RETRY_DELAYS_MS[this.failures];
+      if (delay === undefined) {
+        throw new ConnectionLostError();
+      }
+      this.failures += 1;
+      await wait(delay, this.job.signal);
+    }
+  }
+
+  private async attempt(chunk: Chunk): Promise<boolean> {
     try {
       const response = await putChunk({
         id: this.id,
         chunk,
         signal: this.job.signal,
         onSent: (sent) => {
-          this.job.onSent(chunk.offset + sent);
+          this.sending.set(chunk.offset, sent);
+          this.report();
         },
       });
-      return this.accept(response);
+      return this.accept(chunk, response);
     } catch (error) {
-      if (!(error instanceof ConnectionLostError)) {
-        throw error;
+      if (error instanceof ConnectionLostError) {
+        return false;
       }
-      await this.recover(error);
-      return undefined;
+      throw error;
+    } finally {
+      this.sending.delete(chunk.offset);
     }
   }
 
-  private accept(response: ChunkResponse): ReceivedFileDto | undefined {
+  private accept(chunk: Chunk, response: ChunkResponse): boolean {
     if (RETRYABLE.has(response.status)) {
-      this.offset = uploadRejectionSchema.parse(response.body).offset;
-      return undefined;
+      return false;
     }
     if (response.status !== 200) {
       const message = uploadRejectionSchema.safeParse(response.body).data
@@ -210,25 +235,16 @@ class ResumableUpload {
         message ?? `Upload failed (${String(response.status)})`,
       );
     }
-    const result = chunkResultSchema.parse(response.body);
-    this.offset = result.offset;
+    this.saved ??= chunkResultSchema.parse(response.body).saved;
+    this.confirmed += chunk.bytes.byteLength;
     this.failures = 0;
-    this.job.onSent(this.offset);
-    return result.saved;
+    this.report();
+    return true;
   }
 
-  private async recover(error: ConnectionLostError): Promise<void> {
-    const delay = RETRY_DELAYS_MS[this.failures];
-    if (delay === undefined) {
-      throw error;
-    }
-    this.failures += 1;
-    await wait(delay, this.job.signal);
-    await this.resync().catch((resyncError: unknown) => {
-      if (!(resyncError instanceof ConnectionLostError)) {
-        throw resyncError;
-      }
-    });
+  private report(): void {
+    const sending = [...this.sending.values()].reduce((a, b) => a + b, 0);
+    this.job.onSent(Math.min(this.job.file.size, this.confirmed + sending));
   }
 }
 

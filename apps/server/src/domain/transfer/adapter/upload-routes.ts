@@ -16,6 +16,7 @@ import {
   UploadOverflowError,
   UploadRejectedError,
 } from '../model/transfer-errors.js';
+import { resumeOffset } from '../model/upload-session.js';
 import type { AppendChunk } from '../usecase/append-chunk.js';
 import type { CancelUpload } from '../usecase/cancel-upload.js';
 import type { StartUpload } from '../usecase/start-upload.js';
@@ -33,7 +34,7 @@ type UploadRequest = FastifyRequest<{
 }>;
 
 const BAD_START = 'Send the file name, size and modification time.';
-const BAD_OFFSET = `Send the ${UPLOAD_OFFSET_HEADER} header.`;
+const BAD_OFFSET = `Send the ${UPLOAD_OFFSET_HEADER} and content-length headers.`;
 
 const rejectionStatus = (error: UploadRejectedError): number => {
   if (error instanceof UploadChecksumError) {
@@ -45,6 +46,11 @@ const rejectionStatus = (error: UploadRejectedError): number => {
 const offsetOf = (request: FastifyRequest): number | undefined => {
   const offset = Number(request.headers[UPLOAD_OFFSET_HEADER]);
   return Number.isSafeInteger(offset) && offset >= 0 ? offset : undefined;
+};
+
+const lengthOf = (request: FastifyRequest): number | undefined => {
+  const length = Number(request.headers['content-length']);
+  return Number.isSafeInteger(length) && length >= 0 ? length : undefined;
 };
 
 const checksumOf = (request: FastifyRequest): number | undefined => {
@@ -70,13 +76,15 @@ const appendChunk = async (
   reply: FastifyReply,
 ) => {
   const offset = offsetOf(request);
-  if (offset === undefined) {
+  const length = lengthOf(request);
+  if (offset === undefined || length === undefined) {
     return reply.code(400).send({ message: BAD_OFFSET });
   }
   try {
     const outcome = await deps.appendChunk.execute({
       id: request.params.id,
       offset,
+      length,
       checksum: checksumOf(request),
       content: request.body,
     });
@@ -100,7 +108,10 @@ export const registerUploadRoutes = (
       return reply.code(400).send({ message: BAD_START });
     }
     const session = await deps.startUpload.execute(parsed.data);
-    const state: UploadStateDto = { id: session.id, offset: session.offset };
+    const state: UploadStateDto = {
+      id: session.id,
+      offset: resumeOffset(session),
+    };
     return reply.send(state);
   });
 

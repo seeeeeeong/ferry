@@ -35,24 +35,14 @@ describe('FsPartStorage', () => {
       expect(await readdir(directory)).toEqual(['done.txt']);
     }));
 
-  it('stops at the limit and can roll back to an offset', () =>
+  it('stops at the limit', () =>
     withTempDir(async (directory) => {
       const parts = await FsPartStorage.at(directory);
       await parts.create('a');
-      await parts.write({
-        id: 'a',
-        offset: 0,
-        limit: 3,
-        content: chunks('abc'),
-      });
 
       await expect(
-        parts.write({ id: 'a', offset: 3, limit: 2, content: chunks('def') }),
+        parts.write({ id: 'a', offset: 0, limit: 2, content: chunks('abc') }),
       ).rejects.toBeInstanceOf(UploadOverflowError);
-      await parts.truncate('a', 3);
-      await parts.publish('a', 'a.txt');
-
-      expect(await readFile(join(directory, 'a.txt'), 'utf8')).toBe('abc');
     }));
 
   it('never publishes over an existing file', () =>
