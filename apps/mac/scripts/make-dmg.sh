@@ -2,7 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-./scripts/make-app.sh
+if [[ "${SKIP_APP_BUILD:-}" != 1 ]]; then
+  ./scripts/make-app.sh
+fi
 VERSION="$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Info.plist)"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
