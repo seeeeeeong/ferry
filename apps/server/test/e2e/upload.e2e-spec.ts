@@ -81,17 +81,28 @@ describe('resumable upload', () => {
     expect(await readdir(inbox)).toEqual(['clip.mov']);
   });
 
-  it('answers a wrong offset with the offset it has', async () => {
+  it('takes chunks in any order and answers overlaps with its offset', async () => {
     const { id } = await begin(10);
 
-    const response = await sendChunk(target, {
+    const later = await sendChunk(target, {
       id,
-      offset: 4,
-      bytes: bytesOf('late'),
+      offset: 5,
+      bytes: bytesOf('world'),
     });
+    const overlap = await sendChunk(target, {
+      id,
+      offset: 3,
+      bytes: bytesOf('lowo'),
+    });
+    const first = await readChunk(
+      await sendChunk(target, { id, offset: 0, bytes: bytesOf('hello') }),
+    );
 
-    expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({ offset: 0 });
+    expect(later.status).toBe(200);
+    expect(overlap.status).toBe(409);
+    expect(await overlap.json()).toMatchObject({ offset: 0 });
+    expect(first.saved).toEqual({ name: 'clip.mov', size: 10 });
+    expect(await readFile(join(inbox, 'clip.mov'), 'utf8')).toBe('helloworld');
   });
 
   it('drops a damaged chunk and accepts it again', async () => {

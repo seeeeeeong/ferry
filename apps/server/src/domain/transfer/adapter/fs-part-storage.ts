@@ -1,4 +1,4 @@
-import { mkdir, open, readdir, rename, rm, truncate } from 'node:fs/promises';
+import { mkdir, open, readdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { crc32 } from 'node:zlib';
@@ -19,12 +19,6 @@ const isErrorCode = (error: unknown, code: string): boolean =>
   error !== null &&
   'code' in error &&
   error.code === code;
-
-const ignoreMissing = (error: unknown): void => {
-  if (!isErrorCode(error, 'ENOENT')) {
-    throw error;
-  }
-};
 
 export class FsPartStorage implements PartStorage {
   private constructor(private readonly directory: string) {}
@@ -66,10 +60,6 @@ export class FsPartStorage implements PartStorage {
       handle.createWriteStream({ start: chunk.offset }),
     );
     return { bytes, checksum };
-  }
-
-  async truncate(id: string, length: number): Promise<void> {
-    await truncate(this.partPath(id), length).catch(ignoreMissing);
   }
 
   async publish(id: string, name: string): Promise<PublishResult> {

@@ -1,15 +1,25 @@
 import type { CopyImage } from '../../clipboard/usecase/copy-image.js';
+import {
+  addRange,
+  coversRange,
+  overlapsRange,
+  removeRange,
+  type ByteRange,
+} from '../model/byte-ranges.js';
 import { MAX_NAME_ATTEMPTS, numberedName } from '../model/file-name-policy.js';
 import {
   NoAvailableNameError,
   UploadBusyError,
   UploadChecksumError,
+  UploadIncompleteError,
   UploadNotFoundError,
   UploadOffsetError,
+  UploadOverflowError,
 } from '../model/transfer-errors.js';
 import type { ReceivedFile } from '../model/transfer-file.js';
 import {
   isComplete,
+  resumeOffset,
   type ChunkRequest,
   type UploadSession,
 } from '../model/upload-session.js';
@@ -36,61 +46,103 @@ export interface ChunkOutcome {
   readonly saved: ReceivedFile | undefined;
 }
 
+const rangeOf = (chunk: ChunkRequest): ByteRange => ({
+  start: chunk.offset,
+  end: chunk.offset + chunk.length,
+});
+
+const discard = async (content: AsyncIterable<Uint8Array>): Promise<number> => {
+  let bytes = 0;
+  for await (const part of content) {
+    bytes += part.byteLength;
+  }
+  return bytes;
+};
+
 export class AppendChunk {
-  private readonly writing = new Set<string>();
+  private readonly inFlight = new Map<string, readonly ByteRange[]>();
 
   constructor(private readonly deps: AppendChunkDeps) {}
 
   async execute(chunk: ChunkRequest): Promise<ChunkOutcome> {
-    const session = this.claim(chunk);
-    try {
-      const advanced = await this.write(session, chunk);
-      this.deps.store.save(advanced);
-      this.deps.events.uploadProgressed(advanced);
-      const saved = isComplete(advanced)
-        ? await this.finish(advanced)
-        : undefined;
-      return { offset: advanced.offset, saved };
-    } finally {
-      this.writing.delete(session.id);
+    const session = this.find(chunk.id);
+    const range = rangeOf(chunk);
+    if (range.end > range.start && coversRange(session.received, range)) {
+      await discard(chunk.content);
+      return { offset: resumeOffset(session), saved: undefined };
     }
+    this.claim(session, range);
+    try {
+      await this.write(session, chunk, range);
+    } finally {
+      this.release(session.id, range);
+    }
+    return this.record(session.id, range);
   }
 
-  private claim(chunk: ChunkRequest): UploadSession {
-    const session = this.deps.store.find(chunk.id);
+  private find(id: string): UploadSession {
+    const session = this.deps.store.find(id);
     if (!session) {
-      throw new UploadNotFoundError(chunk.id);
+      throw new UploadNotFoundError(id);
     }
-    if (this.writing.has(session.id)) {
-      throw new UploadBusyError(session.offset);
-    }
-    if (chunk.offset !== session.offset) {
-      throw new UploadOffsetError(session.offset);
-    }
-    this.writing.add(session.id);
     return session;
+  }
+
+  private claim(session: UploadSession, range: ByteRange): void {
+    const offset = resumeOffset(session);
+    if (range.end > session.size) {
+      throw new UploadOverflowError(offset);
+    }
+    if (overlapsRange(session.received, range)) {
+      throw new UploadOffsetError(offset);
+    }
+    const writing = this.inFlight.get(session.id) ?? [];
+    if (overlapsRange(writing, range)) {
+      throw new UploadBusyError(offset);
+    }
+    this.inFlight.set(session.id, [...writing, range]);
+  }
+
+  private release(id: string, range: ByteRange): void {
+    const remaining = removeRange(this.inFlight.get(id) ?? [], range);
+    if (remaining.length === 0) {
+      this.inFlight.delete(id);
+    } else {
+      this.inFlight.set(id, remaining);
+    }
   }
 
   private async write(
     session: UploadSession,
     chunk: ChunkRequest,
-  ): Promise<UploadSession> {
-    try {
-      const written = await this.deps.parts.write({
-        id: session.id,
-        offset: session.offset,
-        limit: session.size - session.offset,
-        content: chunk.content,
-      });
-      if (chunk.checksum !== undefined && chunk.checksum !== written.checksum) {
-        throw new UploadChecksumError(session.offset);
-      }
-      const touchedAt = this.deps.clock.now();
-      return { ...session, offset: session.offset + written.bytes, touchedAt };
-    } catch (error) {
-      await this.deps.parts.truncate(session.id, session.offset);
-      throw error;
+    range: ByteRange,
+  ): Promise<void> {
+    const written = await this.deps.parts.write({
+      id: session.id,
+      offset: range.start,
+      limit: chunk.length,
+      content: chunk.content,
+    });
+    if (written.bytes !== chunk.length) {
+      throw new UploadIncompleteError(resumeOffset(session));
     }
+    if (chunk.checksum !== undefined && chunk.checksum !== written.checksum) {
+      throw new UploadChecksumError(resumeOffset(session));
+    }
+  }
+
+  private async record(id: string, range: ByteRange): Promise<ChunkOutcome> {
+    const latest = this.find(id);
+    const updated: UploadSession = {
+      ...latest,
+      received: addRange(latest.received, range),
+      touchedAt: this.deps.clock.now(),
+    };
+    this.deps.store.save(updated);
+    this.deps.events.uploadProgressed(updated);
+    const done = isComplete(updated) && !this.inFlight.has(id);
+    const saved = done ? await this.finish(updated) : undefined;
+    return { offset: resumeOffset(updated), saved };
   }
 
   private async finish(session: UploadSession): Promise<ReceivedFile> {
