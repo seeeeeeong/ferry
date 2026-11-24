@@ -23,8 +23,7 @@ const itemRow = (item: OutboxItemDto): HTMLLIElement =>
 export const mountInbox = (): InboxView => {
   const empty = el('p', {
     className: 'hint',
-    textContent:
-      'Nothing yet. Drag files into the terminal on your Mac and press Enter.',
+    textContent: 'Nothing yet. Files you send from your Mac show up here.',
   });
   const list = el('ul', { className: 'file-list' });
   return {

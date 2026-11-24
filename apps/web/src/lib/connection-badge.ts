@@ -5,6 +5,7 @@ const LABELS: Record<ConnectionState, string> = {
   connecting: 'Connecting',
   online: 'Connected',
   offline: 'Reconnecting',
+  expired: 'Scan the QR again',
 };
 
 export interface ConnectionBadge {

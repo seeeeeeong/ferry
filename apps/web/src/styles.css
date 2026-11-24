@@ -125,7 +125,8 @@ body {
   background: var(--success);
 }
 
-.badge[data-state='offline']::before {
+.badge[data-state='offline']::before,
+.badge[data-state='expired']::before {
   background: var(--danger);
 }
 

@@ -3,6 +3,7 @@ import './styles.css';
 import {
   fetchMacClipboard,
   fetchOutbox,
+  fetchReceiveFolder,
   sendText,
   uploadFiles,
 } from './api/http-client';
@@ -34,7 +35,11 @@ const start = (root: HTMLElement): void => {
       ]),
       badge.element,
     ]),
-    mountUpload({ upload: uploadFiles, now: () => performance.now() }),
+    mountUpload({
+      upload: uploadFiles,
+      now: () => performance.now(),
+      receiveFolder: fetchReceiveFolder,
+    }),
     inbox.element,
     mountText({ send: sendText, readMac: fetchMacClipboard }),
   );

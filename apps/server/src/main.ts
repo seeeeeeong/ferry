@@ -134,6 +134,7 @@ const registerTransfer = async (
     listOutbox: new ListOutbox(core.outbox),
     openDownload: new OpenDownload(core.outbox),
     finishDownload: new FinishDownload(core.transferEvents),
+    receiveDirectory: core.config.receiveDirectory,
   });
 };
 

@@ -20,7 +20,12 @@ export const uploadResultSchema = z.object({
   saved: z.array(receivedFileSchema),
 });
 
+export const receiveFolderSchema = z.object({
+  name: z.string(),
+});
+
 export type OutboxItemDto = z.infer<typeof outboxItemSchema>;
 export type OutboxDto = z.infer<typeof outboxSchema>;
 export type ReceivedFileDto = z.infer<typeof receivedFileSchema>;
 export type UploadResultDto = z.infer<typeof uploadResultSchema>;
+export type ReceiveFolderDto = z.infer<typeof receiveFolderSchema>;
