@@ -30,4 +30,13 @@ Options: `--port`, `--dir`, `--ttl` (minutes an invite link stays valid). Run `p
 
 ## Security
 
-The invite link carries a random token that expires after `--ttl` minutes and is exchanged for an HttpOnly cookie. Every page and API request needs that cookie. Anyone on the same network who has not scanned the current QR code gets `401`.
+The invite link carries a random token that expires after `--ttl` minutes and is exchanged for an HttpOnly, `SameSite=Strict` cookie. Every page and API request needs that cookie, including requests from the Mac itself.
+
+| Threat                                                                    | Defense                                                                                                                                                      |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Someone else on the same Wi-Fi opens the page                             | No cookie without the current QR code, so `401`                                                                                                              |
+| A website open in the Mac's browser posts a form to the local port (CSRF) | The cookie is never sent cross-site, and state-changing requests whose `Origin` differs from `Host` get `403`                                                |
+| A website rebinds its own domain to the Mac's address (DNS rebinding)     | Only address literals and `localhost` are accepted as `Host`; any other name gets `403`                                                                      |
+| Someone sniffs the Wi-Fi                                                  | Not covered. The phone talks plain HTTP because a LAN address cannot get a certificate the phone trusts. Use a network you control, such as your own hotspot |
+
+The menu bar app talks to the server over stdin and stdout, not HTTP, so no request is trusted by its source address.

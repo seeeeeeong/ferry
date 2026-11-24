@@ -10,5 +10,4 @@ export interface DeviceGrant {
 
 export interface AccessRequest {
   readonly grantId: string | undefined;
-  readonly fromLoopback: boolean;
 }
