@@ -30,7 +30,7 @@ How fast ferry moves files, where the time goes, and whether phones deliver the 
 | iPhone hotspot, Maximize Compatibility on (2.4 GHz) |                           |                    |                   |                    |                   |              |
 | iPhone hotspot, Maximize Compatibility off (5 GHz)  |                           |                    |                   |                    |                   |              |
 | iPhone USB tethering                                |                           |                    |                   |                    |                   |              |
-| Galaxy hotspot                                      |                           |                    |                   |                    |                   |              |
+| Galaxy hotspot                                      | not recorded              | 630 Mbps           | 12.8 s, 627 Mbps  | 710 Mbps           | 12.1 s, 662 Mbps  |              |
 | Home Wi-Fi                                          |                           |                    |                   |                    |                   |              |
 
 Time AirDrop from tapping the Mac to the file landing, accepting included.
@@ -71,9 +71,9 @@ Measured on the Mac itself over `127.0.0.1` with curl on 2026-11-24 (Apple silic
 
 Wi-Fi tops out around 1 Gbps, so on a real link the radio, not ferry, should be the bottleneck.
 
-### Galaxy, Samsung Internet (2026-11-24)
+### Galaxy hotspot, Samsung Internet (2026-11-24)
 
-One Galaxy phone (Android 10, Samsung Internet 30) and the Mac on the same Wi-Fi, a 1 GB random file, three rounds with a change between each. Every uploaded copy matched the original's SHA-256. Raw rows are in `runs/galaxy-*.csv`.
+One Galaxy phone (Android 10, Samsung Internet 30) with the Mac joined to the phone's own hotspot, a 1 GB random file, three rounds with a change between each. Every uploaded copy matched the original's SHA-256. Raw rows are in `runs/galaxy-*.csv`.
 
 | Round | Change                             | Upload probe 256 MB    | Real 1 GB upload | Download 1 GB    |
 | ----- | ---------------------------------- | ---------------------- | ---------------- | ---------------- |
