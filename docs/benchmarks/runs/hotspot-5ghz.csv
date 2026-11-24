@@ -1,0 +1,7 @@
+recordedAt,direction,kind,bytes,elapsedMs,mbps,peakRssMb,label
+2026-11-24T12:14:31.412Z,mac-to-phone,probe,256000000,4928.7,415.5,94.0,"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/30.0 Chrome/143.0.0.0 Mobile Safari/537.36"
+2026-11-24T12:14:32.326Z,mac-to-phone,probe,256000000,5222.3,392.2,94.0,"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/30.0 Chrome/143.0.0.0 Mobile Safari/537.36"
+2026-11-24T12:14:38.912Z,mac-to-phone,probe,256000000,2853.8,717.7,94.0,"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/30.0 Chrome/143.0.0.0 Mobile Safari/537.36"
+2026-11-24T12:14:42.818Z,mac-to-phone,probe,256000000,2878.4,711.5,94.0,"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/30.0 Chrome/143.0.0.0 Mobile Safari/537.36"
+2026-11-24T12:14:46.324Z,mac-to-phone,probe,256000000,2889.0,708.9,94.0,"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/30.0 Chrome/143.0.0.0 Mobile Safari/537.36"
+2026-11-24T12:15:11.341Z,phone-to-mac,file,2055896,154.0,106.8,94.0,"20261123_225747.jpg"

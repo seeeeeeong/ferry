@@ -17,31 +17,43 @@ const ensureOk = (response: Response): void => {
   throw new HttpError(response.status, message);
 };
 
-const zeros = (bytes: number): Blob => {
-  const chunk = new Uint8Array(MEBIBYTE);
-  const parts = Array.from(
-    { length: Math.ceil(bytes / MEBIBYTE) },
-    (_, index) =>
-      index * MEBIBYTE + MEBIBYTE <= bytes
-        ? chunk
-        : chunk.subarray(0, bytes - index * MEBIBYTE),
-  );
-  return new Blob(parts);
-};
+const PROBE_CHUNK_BYTES = 8 * MEBIBYTE;
+const DROPPED = 'The connection dropped during the test.';
+
+const postChunk = (bytes: Uint8Array<ArrayBuffer>): Promise<void> =>
+  new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('POST', ROUTES.benchSink);
+    request.setRequestHeader('content-type', 'application/octet-stream');
+    request.addEventListener('load', () => {
+      if (request.status === 200) {
+        resolve();
+        return;
+      }
+      const message =
+        request.status === NOT_FOUND
+          ? BENCH_OFF
+          : `Request failed (${String(request.status)})`;
+      reject(new HttpError(request.status, message));
+    });
+    request.addEventListener('error', () => {
+      reject(new Error(DROPPED));
+    });
+    request.send(bytes);
+  });
 
 export const measureUpload = async (
   bytes: number,
   now: () => number,
 ): Promise<number> => {
-  const body = zeros(bytes);
+  const chunk = new Uint8Array(Math.min(bytes, PROBE_CHUNK_BYTES));
   const startedAt = now();
-  const response = await fetch(ROUTES.benchSink, {
-    method: 'POST',
-    headers: { 'content-type': 'application/octet-stream' },
-    body,
-  });
-  ensureOk(response);
-  await response.arrayBuffer();
+  for (let sent = 0; sent < bytes; sent += chunk.byteLength) {
+    const size = Math.min(chunk.byteLength, bytes - sent);
+    await postChunk(
+      size === chunk.byteLength ? chunk : chunk.subarray(0, size),
+    );
+  }
   return now() - startedAt;
 };
 

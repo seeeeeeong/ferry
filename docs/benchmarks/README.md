@@ -21,7 +21,7 @@ How fast ferry moves files, where the time goes, and whether phones deliver the 
    node scripts/bench/summarize.mjs docs/benchmarks/runs/*.csv
    ```
 
-`probe` rows measure the network alone: uploads are discarded and downloads are generated zeros, so no disk or multipart parsing is involved. `file` rows are real transfers. The gap between the two is what ferry itself costs. `peakRssMb` should stay flat whatever the file size; if it grows with the file, something buffers in memory.
+`probe` rows measure the network alone: uploads are discarded and downloads are generated zeros, so no disk is involved. Probe uploads go out as 8 MB requests from one reused buffer, the same chunk size real uploads use, so each upload probe shows up as several rows; a single 256 MB in-memory body failed on a Galaxy browser. `file` rows are real transfers. The gap between the two is what ferry itself costs. `peakRssMb` should stay flat whatever the file size; if it grows with the file, something buffers in memory.
 
 ## Matrix
 
