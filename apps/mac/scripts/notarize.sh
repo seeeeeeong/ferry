@@ -6,10 +6,10 @@ cd "$(dirname "$0")/.."
 : "${NOTARY_PROFILE:?Set NOTARY_PROFILE to a profile saved with xcrun notarytool store-credentials}"
 
 ./scripts/make-app.sh
-codesign --force --options runtime --timestamp --sign "$DEVELOPER_ID" build/localdrop.app
+codesign --force --options runtime --timestamp --sign "$DEVELOPER_ID" build/ferry.app
 ./scripts/make-dmg.sh
 VERSION="$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Info.plist)"
-DMG="build/localdrop-$VERSION.dmg"
+DMG="build/ferry-$VERSION.dmg"
 codesign --force --timestamp --sign "$DEVELOPER_ID" "$DMG"
 xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
 xcrun stapler staple "$DMG"

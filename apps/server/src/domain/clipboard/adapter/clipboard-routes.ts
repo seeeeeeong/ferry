@@ -3,7 +3,7 @@ import {
   TEXT_MAX_LENGTH,
   textMessageSchema,
   type TextMessageDto,
-} from '@localdrop/contract';
+} from '@ferry/contract';
 import type { FastifyInstance } from 'fastify';
 
 import type { ReceiveText } from '../usecase/receive-text.js';

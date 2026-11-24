@@ -1,4 +1,4 @@
-import { formatBytes } from '@localdrop/contract';
+import { formatBytes } from '@ferry/contract';
 
 import { el } from './dom';
 import { fileBadge } from './file-badge';

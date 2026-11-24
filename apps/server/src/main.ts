@@ -11,7 +11,7 @@ import {
   type HostCommand,
   type HostEvent,
   type ServerEvent,
-} from '@localdrop/contract';
+} from '@ferry/contract';
 import type { FastifyInstance } from 'fastify';
 
 import { parseDroppedPaths } from './common/cli/dropped-paths.js';
@@ -57,13 +57,13 @@ import { WithdrawOffer } from './domain/transfer/usecase/withdraw-offer.js';
 
 const INVITE_REFRESH_MS = 3_000;
 
-export interface LocaldropOverrides {
+export interface FerryOverrides {
   readonly clipboard?: Clipboard;
   readonly interfaces?: InterfaceSource;
   readonly host?: EventStream<HostEvent>;
 }
 
-export interface Localdrop {
+export interface Ferry {
   readonly app: FastifyInstance;
   readonly port: number;
   readonly host: EventStream<HostEvent>;
@@ -93,7 +93,7 @@ const listeningPort = (app: FastifyInstance): number => {
   return address.port;
 };
 
-const createCore = (config: Config, overrides: LocaldropOverrides): Core => {
+const createCore = (config: Config, overrides: FerryOverrides): Core => {
   const phone = new EventStream<ServerEvent>();
   const host = overrides.host ?? new EventStream<HostEvent>();
   return {
@@ -177,10 +177,10 @@ const createPresentInvite = (
     joinPath,
   });
 
-export const startLocaldrop = async (
+export const startFerry = async (
   config: Config,
-  overrides: LocaldropOverrides = {},
-): Promise<Localdrop> => {
+  overrides: FerryOverrides = {},
+): Promise<Ferry> => {
   const core = createCore(config, overrides);
   const app = createHttpServer({
     webRoot: config.webRoot,
@@ -229,61 +229,61 @@ const reportFailure = (host: EventStream<HostEvent>, error: unknown): void => {
 };
 
 const offerAll = async (
-  localdrop: Localdrop,
+  ferry: Ferry,
   paths: readonly string[],
 ): Promise<void> => {
   for (const path of paths) {
-    await localdrop.offerFile.execute(path).catch((error: unknown) => {
-      reportFailure(localdrop.host, error);
+    await ferry.offerFile.execute(path).catch((error: unknown) => {
+      reportFailure(ferry.host, error);
     });
   }
 };
 
 const runCommand = async (
-  localdrop: Localdrop,
+  ferry: Ferry,
   command: HostCommand,
 ): Promise<void> => {
   if (command.command === 'offer') {
-    await offerAll(localdrop, [command.path]);
+    await offerAll(ferry, [command.path]);
     return;
   }
-  localdrop.withdrawOffer.execute(command.id);
+  ferry.withdrawOffer.execute(command.id);
 };
 
-const handleControlLine = (localdrop: Localdrop, line: string): void => {
+const handleControlLine = (ferry: Ferry, line: string): void => {
   const command = parseHostCommand(line);
   if (!command) {
-    reportFailure(localdrop.host, new Error(`Unknown command: ${line}`));
+    reportFailure(ferry.host, new Error(`Unknown command: ${line}`));
     return;
   }
-  runCommand(localdrop, command).catch((error: unknown) => {
-    reportFailure(localdrop.host, error);
+  runCommand(ferry, command).catch((error: unknown) => {
+    reportFailure(ferry.host, error);
   });
 };
 
-const listenToStdin = (localdrop: Localdrop, control: boolean): Interface => {
+const listenToStdin = (ferry: Ferry, control: boolean): Interface => {
   const lines = createInterface({ input: process.stdin });
   lines.on('line', (line) => {
     if (control) {
-      handleControlLine(localdrop, line);
+      handleControlLine(ferry, line);
       return;
     }
-    void offerAll(localdrop, parseDroppedPaths(line));
+    void offerAll(ferry, parseDroppedPaths(line));
   });
   return lines;
 };
 
-const keepRunning = (localdrop: Localdrop, control: boolean): void => {
+const keepRunning = (ferry: Ferry, control: boolean): void => {
   const refresh = setInterval(() => {
-    localdrop.presentInvite.execute().catch((error: unknown) => {
-      reportFailure(localdrop.host, error);
+    ferry.presentInvite.execute().catch((error: unknown) => {
+      reportFailure(ferry.host, error);
     });
   }, INVITE_REFRESH_MS);
-  const lines = listenToStdin(localdrop, control);
+  const lines = listenToStdin(ferry, control);
   const shutdown = (): void => {
     clearInterval(refresh);
     lines.close();
-    void localdrop.close().then(() => process.exit(0));
+    void ferry.close().then(() => process.exit(0));
   };
   process.once('SIGINT', shutdown);
   process.once('SIGTERM', shutdown);
@@ -315,10 +315,10 @@ const runCli = async (): Promise<void> => {
   if (!config.webRoot) {
     reportFailure(host, new Error('The phone page is not built yet.'));
   }
-  const localdrop = await startLocaldrop(config, { host });
-  await localdrop.presentInvite.execute();
-  await offerAll(localdrop, config.files);
-  keepRunning(localdrop, args.control);
+  const ferry = await startFerry(config, { host });
+  await ferry.presentInvite.execute();
+  await offerAll(ferry, config.files);
+  keepRunning(ferry, args.control);
 };
 
 if (import.meta.main) {

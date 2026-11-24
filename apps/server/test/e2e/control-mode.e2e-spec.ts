@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
-import { hostEventSchema, type HostEvent } from '@localdrop/contract';
+import { hostEventSchema, type HostEvent } from '@ferry/contract';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const ENTRIES = [
@@ -15,16 +15,14 @@ const ENTRIES = [
   ],
   [
     'bundled server',
-    fileURLToPath(
-      new URL('../../bundle/localdrop-server.mjs', import.meta.url),
-    ),
+    fileURLToPath(new URL('../../bundle/ferry-server.mjs', import.meta.url)),
   ],
 ] as const;
 
 let scratch: string;
 
 beforeEach(async () => {
-  scratch = await mkdtemp(join(tmpdir(), 'localdrop-control-'));
+  scratch = await mkdtemp(join(tmpdir(), 'ferry-control-'));
 });
 
 afterEach(async () => {
@@ -63,7 +61,7 @@ const startControlMode = (entry: string) => {
   return { child, waitFor, exited };
 };
 
-describe.each(ENTRIES)('localdrop --control (%s)', (_label, entry) => {
+describe.each(ENTRIES)('ferry --control (%s)', (_label, entry) => {
   it('speaks JSON lines and exits when the app closes stdin', async () => {
     const source = join(scratch, 'clip.mov');
     await writeFile(source, 'movie');

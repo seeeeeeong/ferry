@@ -1,4 +1,4 @@
-import { joinPath } from '@localdrop/contract';
+import { joinPath } from '@ferry/contract';
 import { describe, expect, it } from 'vitest';
 
 import { PresentInvite } from '../../../../../src/domain/invite/usecase/present-invite.js';

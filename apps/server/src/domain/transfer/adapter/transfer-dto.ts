@@ -1,4 +1,4 @@
-import type { OutboxItemDto, ReceivedFileDto } from '@localdrop/contract';
+import type { OutboxItemDto, ReceivedFileDto } from '@ferry/contract';
 
 import type { OutboxItem, ReceivedFile } from '../model/transfer-file.js';
 

@@ -1,10 +1,10 @@
-# localdrop
+# ferry
 
 Send files and text between your laptop and your phone on the same Wi-Fi or hotspot. The phone needs only a browser: scan the QR code the laptop shows and the page opens. Nothing goes over the internet.
 
 ## Mac app
 
-`apps/mac` is a menu bar app that bundles everything: click the icon for the QR code, drop files on the icon to offer them, get a notification when the phone sends something. Build it with `pnpm --filter @localdrop/mac app` (or `dmg`). Details in `apps/mac/README.md`.
+`apps/mac` is a menu bar app that bundles everything: click the icon for the QR code, drop files on the icon to offer them, get a notification when the phone sends something. Build it with `pnpm --filter @ferry/mac app` (or `dmg`). Details in `apps/mac/README.md`.
 
 ## Use from the terminal
 
@@ -25,7 +25,7 @@ Options: `--port`, `--dir`, `--ttl` (minutes an invite link stays valid). Run `p
 ## Speed tips
 
 - On an iPhone hotspot, turn off **Maximize Compatibility** so it runs on 5 GHz.
-- A USB cable hotspot skips Wi-Fi entirely; localdrop works over it unchanged.
+- A USB cable hotspot skips Wi-Fi entirely; ferry works over it unchanged.
 - Pick videos from the Files app to send originals; the Photos picker may convert them first.
 
 ## Security

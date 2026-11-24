@@ -2,34 +2,34 @@
 import PackageDescription
 
 let package = Package(
-  name: "Localdrop",
+  name: "Ferry",
   platforms: [.macOS(.v13)],
   targets: [
-    .target(name: "LocaldropCore", path: "Sources/LocaldropCore"),
+    .target(name: "FerryCore", path: "Sources/FerryCore"),
     .target(
-      name: "LocaldropAdapter",
-      dependencies: ["LocaldropCore"],
-      path: "Sources/LocaldropAdapter"
+      name: "FerryAdapter",
+      dependencies: ["FerryCore"],
+      path: "Sources/FerryAdapter"
     ),
     .target(
-      name: "LocaldropUI",
-      dependencies: ["LocaldropCore"],
-      path: "Sources/LocaldropUI"
+      name: "FerryUI",
+      dependencies: ["FerryCore"],
+      path: "Sources/FerryUI"
     ),
     .executableTarget(
-      name: "Localdrop",
-      dependencies: ["LocaldropCore", "LocaldropAdapter", "LocaldropUI"],
-      path: "Sources/Localdrop"
+      name: "Ferry",
+      dependencies: ["FerryCore", "FerryAdapter", "FerryUI"],
+      path: "Sources/Ferry"
     ),
     .testTarget(
-      name: "LocaldropCoreTests",
-      dependencies: ["LocaldropCore"],
-      path: "Tests/LocaldropCoreTests"
+      name: "FerryCoreTests",
+      dependencies: ["FerryCore"],
+      path: "Tests/FerryCoreTests"
     ),
     .testTarget(
-      name: "LocaldropAdapterTests",
-      dependencies: ["LocaldropAdapter", "LocaldropCore"],
-      path: "Tests/LocaldropAdapterTests"
+      name: "FerryAdapterTests",
+      dependencies: ["FerryAdapter", "FerryCore"],
+      path: "Tests/FerryAdapterTests"
     ),
   ]
 )
