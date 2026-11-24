@@ -1,0 +1,83 @@
+included:
+  - Sources
+  - Tests
+  - Package.swift
+  - scripts
+
+opt_in_rules:
+  - closure_body_length
+  - contains_over_filter_count
+  - contains_over_first_not_nil
+  - discouraged_optional_boolean
+  - empty_count
+  - empty_string
+  - fatal_error_message
+  - first_where
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - last_where
+  - redundant_nil_coalescing
+  - sorted_first_last
+  - toggle_bool
+  - unneeded_parentheses_in_closure_argument
+  - yoda_condition
+
+disabled_rules:
+  - opening_brace
+
+line_length:
+  warning: 120
+  ignores_urls: true
+
+function_body_length:
+  warning: 40
+
+type_body_length:
+  warning: 150
+
+file_length:
+  warning: 250
+
+cyclomatic_complexity:
+  warning: 8
+  ignores_case_statements: true
+
+function_parameter_count:
+  warning: 4
+
+nesting:
+  type_level: 1
+  function_level: 3
+
+identifier_name:
+  excluded: [id, x, y]
+
+trailing_comma:
+  mandatory_comma: true
+
+custom_rules:
+  no_comments:
+    name: No comments
+    regex: "(//|/\\*)"
+    match_kinds: [comment, doccomment]
+    excluded: "Package\\.swift$"
+    message: 'No comments in Swift code. Let names and structure explain it.'
+    severity: error
+  core_stays_pure:
+    name: Core stays pure
+    included: "Sources/LocaldropCore/.*\\.swift$"
+    regex: "^import (?!Foundation$)\\w+"
+    message: 'LocaldropCore imports only Foundation. Put framework code in an adapter.'
+    severity: error
+  adapter_has_no_ui:
+    name: Adapter has no UI
+    included: "Sources/LocaldropAdapter/.*\\.swift$"
+    regex: '^import (SwiftUI|LocaldropUI)$'
+    message: 'Adapters never import UI code.'
+    severity: error
+  ui_has_no_adapter:
+    name: UI has no adapter
+    included: "Sources/LocaldropUI/.*\\.swift$"
+    regex: '^import (LocaldropAdapter|ServiceManagement|UserNotifications)$'
+    message: 'UI talks to use cases, not adapters.'
+    severity: error

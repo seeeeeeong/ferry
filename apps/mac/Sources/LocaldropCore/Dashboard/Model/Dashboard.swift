@@ -1,0 +1,48 @@
+import Foundation
+
+public struct Dashboard: Equatable {
+  public private(set) var status = ServerStatus.starting
+  public private(set) var invite = InviteStatus.pending
+  public private(set) var transfers = TransferLog()
+  public private(set) var lastError: String?
+
+  public init() {}
+
+  public mutating func update(_ newStatus: ServerStatus) {
+    status = newStatus
+    if case .stopped = newStatus {
+      invite = .pending
+    }
+  }
+
+  @discardableResult
+  public mutating func apply(_ event: ServerEvent, at now: Date) -> [ReceivedFile] {
+    switch event {
+    case .ready(let port, let receiveDirectory):
+      status = .running(port: port, receiveDirectory: receiveDirectory)
+      lastError = nil
+    case .invite(let ready):
+      invite = .ready(ready)
+    case .inviteUnavailable(let reason):
+      invite = .unavailable(reason: reason)
+    case .outboxChanged(let items):
+      transfers.replaceSent(with: items)
+    case .filesReceived(let files):
+      return receive(files, at: now)
+    case .downloadFinished(let download):
+      transfers.markDownloaded(download)
+    case .textReceived:
+      break
+    case .error(let message):
+      lastError = message
+    }
+    return []
+  }
+
+  private mutating func receive(_ files: [TimedFile], at now: Date) -> [ReceivedFile] {
+    guard case .running(_, let directory) = status else {
+      return []
+    }
+    return transfers.prependReceived(files, into: directory, at: now)
+  }
+}

@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 ROOT="$(cd ../.. && pwd)"
 
 (cd "$ROOT" && pnpm turbo run build --filter=@localdrop/server --filter=@localdrop/web >/dev/null)
-swift build -c release
+swift build -c release --explicit-target-dependency-import-check error
 
 APP=build/localdrop.app
 SERVER="$APP/Contents/Resources/server"
