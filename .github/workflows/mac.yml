@@ -1,0 +1,33 @@
+name: Mac app
+
+on:
+  pull_request:
+    paths:
+      - apps/mac/**
+      - packages/contract/fixtures/**
+      - .github/workflows/mac.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/mac/**
+      - packages/contract/fixtures/**
+      - .github/workflows/mac.yml
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  swift:
+    runs-on: macos-26
+    defaults:
+      run:
+        working-directory: apps/mac
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install swiftlint
+      - run: swift --version && swiftlint version
+      - run: swift build --explicit-target-dependency-import-check error
+      - run: swift format lint --strict --recursive Sources Tests Package.swift scripts/render-icon.swift
+      - run: swiftlint lint --strict --quiet
+      - run: swift test
