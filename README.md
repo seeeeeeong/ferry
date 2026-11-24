@@ -28,6 +28,8 @@ Options: `--port`, `--dir`, `--ttl` (minutes an invite link stays valid). Run `p
 - A USB cable hotspot skips Wi-Fi entirely; ferry works over it unchanged.
 - Pick videos from the Files app to send originals; the Photos picker may convert them first.
 
+Paste an image into the Text box on the phone and it goes straight onto the Mac clipboard, ready for `⌘V`. The image is also saved in the receive folder.
+
 If the connection drops mid-upload (a locked screen, a Wi-Fi blip), the page retries and continues from the last chunk the Mac confirmed; picking the same file again also resumes it. Every 8 MB chunk carries a CRC32 checksum, so a damaged chunk is resent instead of saved.
 
 Measured numbers and the device checklist live in [docs/benchmarks](docs/benchmarks/README.md).

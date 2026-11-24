@@ -112,6 +112,7 @@ final class FakeServerControl: ServerControl {
 final class FakeNotifier: TransferNotifier {
   private(set) var received: [ReceivedFile] = []
   private(set) var textLengths: [Int] = []
+  private(set) var images: [String] = []
 
   func notifyReceived(_ file: ReceivedFile) {
     received.append(file)
@@ -119,6 +120,10 @@ final class FakeNotifier: TransferNotifier {
 
   func notifyText(length: Int) {
     textLengths.append(length)
+  }
+
+  func notifyImage(name: String) {
+    images.append(name)
   }
 }
 

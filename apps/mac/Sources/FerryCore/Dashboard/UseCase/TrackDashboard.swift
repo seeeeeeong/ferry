@@ -18,8 +18,13 @@ public final class TrackDashboard: ServerObserver {
   public func serverEmitted(_ event: ServerEvent) {
     let arrivals = dashboard.apply(event, at: clock.now())
     arrivals.forEach(notifier.notifyReceived)
-    if case .textReceived(let length) = event {
+    switch event {
+    case .textReceived(let length):
       notifier.notifyText(length: length)
+    case .imageCopied(let name):
+      notifier.notifyImage(name: name)
+    default:
+      break
     }
     presenter?.present(dashboard)
   }

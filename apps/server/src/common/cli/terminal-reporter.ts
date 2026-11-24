@@ -58,6 +58,8 @@ const RENDERERS: Renderers = {
     `Sent ${event.name} (${sizeAndRate(event.size, event.elapsedMs)})`,
   'text-received': (event) =>
     `Copied text from the phone to the clipboard (${event.length} characters)`,
+  'image-copied': (event) =>
+    `Copied an image from the phone to the clipboard (${event.name})`,
   error: (event) => `Error: ${event.message}`,
 };
 

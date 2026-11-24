@@ -50,6 +50,7 @@ export const hostEventSchema = z.discriminatedUnion('type', [
     elapsedMs: duration,
   }),
   z.object({ type: z.literal('text-received'), length: byteCount }),
+  z.object({ type: z.literal('image-copied'), name: z.string() }),
   z.object({ type: z.literal('error'), message: z.string() }),
 ]);
 

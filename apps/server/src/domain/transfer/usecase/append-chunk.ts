@@ -1,3 +1,4 @@
+import type { CopyImage } from '../../clipboard/usecase/copy-image.js';
 import { MAX_NAME_ATTEMPTS, numberedName } from '../model/file-name-policy.js';
 import {
   NoAvailableNameError,
@@ -21,7 +22,13 @@ export interface AppendChunkDeps {
   readonly store: UploadStore;
   readonly parts: PartStorage;
   readonly events: TransferEvents;
+  readonly copyImage: CopyImage;
   readonly clock: Clock;
+}
+
+interface PublishedFile {
+  readonly name: string;
+  readonly path: string;
 }
 
 export interface ChunkOutcome {
@@ -87,16 +94,26 @@ export class AppendChunk {
   }
 
   private async finish(session: UploadSession): Promise<ReceivedFile> {
+    const published = await this.publish(session);
+    this.deps.store.remove(session.id);
+    this.deps.events.uploadEnded(session.id);
+    const elapsedMs =
+      this.deps.clock.now().getTime() - session.startedAt.getTime();
+    const received = { name: published.name, size: session.size, elapsedMs };
+    if (session.purpose === 'clipboard') {
+      await this.deps.copyImage.execute(published);
+    } else {
+      this.deps.events.filesReceived([received]);
+    }
+    return received;
+  }
+
+  private async publish(session: UploadSession): Promise<PublishedFile> {
     for (let attempt = 0; attempt < MAX_NAME_ATTEMPTS; attempt++) {
       const name = numberedName(session.name, attempt);
-      if ((await this.deps.parts.publish(session.id, name)) === 'published') {
-        this.deps.store.remove(session.id);
-        this.deps.events.uploadEnded(session.id);
-        const elapsedMs =
-          this.deps.clock.now().getTime() - session.startedAt.getTime();
-        const received = { name, size: session.size, elapsedMs };
-        this.deps.events.filesReceived([received]);
-        return received;
+      const result = await this.deps.parts.publish(session.id, name);
+      if (result.status === 'published') {
+        return { name, path: result.path };
       }
     }
     throw new NoAvailableNameError(session.name);

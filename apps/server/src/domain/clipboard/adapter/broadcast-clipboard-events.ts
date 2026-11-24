@@ -16,4 +16,8 @@ export class BroadcastClipboardEvents implements ClipboardEvents {
     this.streams.phone.publish(event);
     this.streams.host.publish(event);
   }
+
+  imageCopied(name: string): void {
+    this.streams.host.publish({ type: 'image-copied', name });
+  }
 }

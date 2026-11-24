@@ -36,7 +36,7 @@ public struct Dashboard: Equatable {
       return receive(files, at: now)
     case .downloadFinished(let download):
       transfers.markDownloaded(download)
-    case .textReceived:
+    case .textReceived, .imageCopied:
       break
     case .error(let message):
       lastError = message

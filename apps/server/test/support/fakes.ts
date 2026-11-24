@@ -35,7 +35,13 @@ export class SequenceSecrets implements Secrets {
 }
 
 export class MemoryClipboard implements Clipboard {
+  image: string | undefined;
+
   constructor(public text = '') {}
+
+  async writeImage(path: string): Promise<void> {
+    this.image = path;
+  }
 
   async read(): Promise<string> {
     return this.text;

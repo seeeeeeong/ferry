@@ -61,7 +61,9 @@ describe('FsPartStorage', () => {
       const parts = await FsPartStorage.at(directory);
       await parts.create('a');
 
-      expect(await parts.publish('a', 'a.txt')).toBe('name-taken');
+      expect(await parts.publish('a', 'a.txt')).toEqual({
+        status: 'name-taken',
+      });
       expect(await readFile(join(directory, 'a.txt'), 'utf8')).toBe('keep');
     }));
 
