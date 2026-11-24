@@ -31,13 +31,16 @@ export class FsPartStorage implements PartStorage {
 
   static async at(directory: string): Promise<FsPartStorage> {
     await mkdir(directory, { recursive: true });
-    const leftovers = (await readdir(directory)).filter(
+    return new FsPartStorage(directory);
+  }
+
+  async removeLeftovers(): Promise<void> {
+    const leftovers = (await readdir(this.directory)).filter(
       (name) => name.startsWith(PART_PREFIX) && name.endsWith(PART_SUFFIX),
     );
     await Promise.all(
-      leftovers.map((name) => rm(join(directory, name), { force: true })),
+      leftovers.map((name) => rm(join(this.directory, name), { force: true })),
     );
-    return new FsPartStorage(directory);
   }
 
   async create(id: string): Promise<void> {

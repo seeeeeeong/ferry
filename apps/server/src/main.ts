@@ -105,6 +105,13 @@ const listeningPort = (app: FastifyInstance): number => {
   return address.port;
 };
 
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+const reportFailure = (host: EventStream<HostEvent>, error: unknown): void => {
+  host.publish({ type: 'error', message: messageOf(error) });
+};
+
 const createCore = (config: Config, overrides: FerryOverrides): Core => {
   const phone = new EventStream<ServerEvent>();
   const host = overrides.host ?? new EventStream<HostEvent>();
@@ -139,6 +146,9 @@ const registerTransfer = async (
 ): Promise<void> => {
   const store = new MemoryUploadStore();
   const parts = await FsPartStorage.at(core.config.receiveDirectory);
+  void parts.removeLeftovers().catch((error: unknown) => {
+    reportFailure(core.host, error);
+  });
   registerUploadRoutes(app, {
     startUpload: new StartUpload({
       store,
@@ -265,13 +275,6 @@ export const startFerry = async (
 const defaultWebRoot = (): string | undefined => {
   const root = fileURLToPath(new URL('../../web/dist', import.meta.url));
   return existsSync(join(root, 'index.html')) ? root : undefined;
-};
-
-const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
-
-const reportFailure = (host: EventStream<HostEvent>, error: unknown): void => {
-  host.publish({ type: 'error', message: messageOf(error) });
 };
 
 const offerAll = async (
