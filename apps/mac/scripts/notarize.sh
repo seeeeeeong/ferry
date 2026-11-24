@@ -7,7 +7,8 @@ cd "$(dirname "$0")/.."
 
 ./scripts/make-app.sh
 codesign --force --options runtime --timestamp --sign "$DEVELOPER_ID" build/ferry.app
-./scripts/make-dmg.sh
+codesign --verify --strict --verbose=2 build/ferry.app
+SKIP_APP_BUILD=1 ./scripts/make-dmg.sh
 VERSION="$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Info.plist)"
 DMG="build/ferry-$VERSION.dmg"
 codesign --force --timestamp --sign "$DEVELOPER_ID" "$DMG"
