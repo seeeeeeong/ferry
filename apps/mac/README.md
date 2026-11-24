@@ -39,3 +39,15 @@ To remove the Gatekeeper warning, create a **Developer ID Application** certific
 ```bash
 DEVELOPER_ID="Developer ID Application: Name (TEAMID)" NOTARY_PROFILE=ferry ./scripts/notarize.sh
 ```
+
+### App size
+
+The app is about 117 MB, almost all of it the bundled `node` binary (120 MB uncompressed; the server bundle is 1.4 MB). Measured on 2026-11-24:
+
+| Runtime                                   | Server size    | Notes                                                                                                                                                                                                                                                         |
+| ----------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node 24 binary + esbuild bundle (current) | 121 MB         | The reference runtime; every test runs on it                                                                                                                                                                                                                  |
+| Node single executable application        | 120 MB or more | Embeds the same `node` binary, so it cannot be smaller                                                                                                                                                                                                        |
+| `bun build --compile` (Bun 1.3)           | 60 MB          | Uploads, checksums, the speed probes and stdin shutdown worked in a smoke test, with flat memory (about 118 MB RSS through a 1 GB probe). `process.resourceUsage().maxRSS` is reported in bytes instead of KiB, and the e2e suite has not been run against it |
+
+Switching to Bun would roughly halve the app and the dmg. It stays on Node until the e2e suite runs against the Bun binary in CI.
