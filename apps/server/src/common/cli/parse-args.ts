@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { parseArgs as parseNodeArgs } from 'node:util';
 
 export interface CliArgs {
@@ -55,7 +56,10 @@ export const parseArgs = (argv: readonly string[]): CliArgs => {
     return {
       help: values.help,
       control: values.control,
-      webRoot: values['web-root'],
+      webRoot:
+        values['web-root'] === undefined
+          ? undefined
+          : resolve(values['web-root']),
       port: positiveInteger('port', values.port, { allowZero: true }),
       directory: values.dir,
       inviteTtlMinutes: positiveInteger('ttl', values.ttl, {

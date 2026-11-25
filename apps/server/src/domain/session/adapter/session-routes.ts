@@ -68,7 +68,7 @@ export const registerSessionRoutes = (
       .setCookie(SESSION_COOKIE, grant.id, {
         path: '/',
         httpOnly: true,
-        sameSite: 'strict',
+        sameSite: 'lax',
       })
       .redirect('/');
   });

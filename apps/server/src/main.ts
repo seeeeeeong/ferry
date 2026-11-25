@@ -140,6 +140,16 @@ const registerSession = (app: FastifyInstance, core: Core): void => {
   });
 };
 
+const registerDownloads = (app: FastifyInstance, core: Core): void => {
+  registerTransferRoutes(app, {
+    listOutbox: new ListOutbox(core.outbox),
+    openDownload: new OpenDownload(core.outbox),
+    finishDownload: new FinishDownload(core.transferEvents),
+    receiveDirectory: core.config.receiveDirectory,
+    idleTimeoutMs: core.config.downloadIdleTimeoutMs,
+  });
+};
+
 const registerTransfer = async (
   app: FastifyInstance,
   core: Core,
@@ -173,12 +183,7 @@ const registerTransfer = async (
       events: core.transferEvents,
     }),
   });
-  registerTransferRoutes(app, {
-    listOutbox: new ListOutbox(core.outbox),
-    openDownload: new OpenDownload(core.outbox),
-    finishDownload: new FinishDownload(core.transferEvents),
-    receiveDirectory: core.config.receiveDirectory,
-  });
+  registerDownloads(app, core);
 };
 
 const registerClipboard = (app: FastifyInstance, core: Core): void => {
