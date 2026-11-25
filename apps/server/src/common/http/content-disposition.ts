@@ -6,5 +6,11 @@ const encodeRfc5987 = (value: string): string =>
     (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
   );
 
+const disposition = (kind: string, fileName: string): string =>
+  `${kind}; filename="${fileName.replaceAll(UNSAFE_ASCII, '_')}"; filename*=UTF-8''${encodeRfc5987(fileName)}`;
+
 export const attachmentDisposition = (fileName: string): string =>
-  `attachment; filename="${fileName.replaceAll(UNSAFE_ASCII, '_')}"; filename*=UTF-8''${encodeRfc5987(fileName)}`;
+  disposition('attachment', fileName);
+
+export const inlineDisposition = (fileName: string): string =>
+  disposition('inline', fileName);

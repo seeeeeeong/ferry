@@ -13,15 +13,15 @@ There is no dev server of its own. Build it and run the server (`pnpm build && p
 
 ## Layout
 
-| Path              | Responsibility                                                                                                                                                                                                 |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/main.ts`     | Entry of `index.html`: mounts the features, wires them to `api/` and subscribes to server events                                                                                                               |
-| `src/bench.ts`    | Entry of `bench.html`: mounts `features/bench`                                                                                                                                                                 |
-| `src/api/`        | Talks to the server. `http-client.ts` (JSON calls and `HttpError`), `server-events.ts` (SSE with reconnect and the `connecting`, `online`, `offline`, `expired` states), `upload-client.ts`, `bench-client.ts` |
-| `src/features/`   | One folder per screen section: `upload` (choose files, progress, speed, time left), `inbox` (files the Mac offers), `text` (text both ways, image paste), `bench`                                              |
-| `src/components/` | DOM pieces shared by features: `connection-badge.ts`, `file-row.ts`                                                                                                                                            |
-| `src/lib/`        | Plain helpers with no knowledge of the page: `dom.ts` (`el`, `section`), durations, error text, file badges, `SpeedMeter`                                                                                      |
-| `src/styles.css`  | Design tokens and styles. `apps/mac/Sources/FerryUI/Common/Tokens.swift` mirrors the tokens by name                                                                                                            |
+| Path              | Responsibility                                                                                                                                                                                                   |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.ts`     | Entry of `index.html`: mounts the features, wires them to `api/` and subscribes to server events                                                                                                                 |
+| `src/bench.ts`    | Entry of `bench.html`: mounts `features/bench`                                                                                                                                                                   |
+| `src/api/`        | Talks to the server. `http-client.ts` (JSON calls and `HttpError`), `server-events.ts` (SSE with reconnect and the `connecting`, `online`, `offline`, `expired` states), `upload-client.ts`, `bench-client.ts`   |
+| `src/features/`   | One folder per screen section: `upload` (choose files, progress, speed, time left), `inbox` (files the Mac offers, with **Open** for types `viewableType` allows), `text` (text both ways, image paste), `bench` |
+| `src/components/` | DOM pieces shared by features: `connection-badge.ts`, `file-row.ts`                                                                                                                                              |
+| `src/lib/`        | Plain helpers with no knowledge of the page: `dom.ts` (`el`, `section`), durations, error text, file badges, `SpeedMeter`                                                                                        |
+| `src/styles.css`  | Design tokens and styles. `apps/mac/Sources/FerryUI/Common/Tokens.swift` mirrors the tokens by name                                                                                                              |
 
 Imports go one way: entries use everything, features use `api/`, `components/` and `lib/`, `components/` use `api/` types and `lib/`, and `lib/` uses nothing of the page. Features never import each other. `eslint.config.mjs` enforces this; a new feature folder must be added to `WEB_FEATURES` there.
 

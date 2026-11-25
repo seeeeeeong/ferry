@@ -8,6 +8,7 @@ export const ROUTES = {
   outbox: '/api/outbox',
   receiveFolder: '/api/receive-folder',
   download: '/api/outbox/:id/download',
+  view: '/api/outbox/:id/view',
   text: '/api/text',
   clipboard: '/api/clipboard',
   events: '/api/events',
@@ -17,6 +18,9 @@ export const ROUTES = {
 
 export const downloadPath = (id: string): string =>
   ROUTES.download.replace(':id', encodeURIComponent(id));
+
+export const viewPath = (id: string): string =>
+  ROUTES.view.replace(':id', encodeURIComponent(id));
 
 export const uploadPath = (id: string): string =>
   ROUTES.upload.replace(':id', encodeURIComponent(id));

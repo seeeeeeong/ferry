@@ -1,6 +1,6 @@
 # Engineering notes
 
-Three problems found and fixed in ferry, each with how it was found, what changed and the evidence. Pull request numbers refer to `seeeeeeong/ferry`.
+Four problems found and fixed in ferry, each with how it was found, what changed and the evidence. Pull request numbers refer to `seeeeeeong/ferry`.
 
 ## 1. Two holes in "trust the Mac itself"
 
@@ -42,3 +42,26 @@ Three problems found and fixed in ferry, each with how it was found, what change
 ## 3. Halving the app
 
 The menu bar app bundled the 120 MB `node` binary to run a 1.4 MB server bundle, so the app weighed 117 MB. A Node single executable embeds the same binary and cannot be smaller. `bun build --compile` produced a 60 MB executable. Before switching, the process end-to-end test was rewritten to drive the server over HTTP and stdin (invite, download, resumable upload, session check, shutdown on stdin close) and run against Node and the Bun binary in CI. One difference surfaced: Bun reports `maxRSS` in bytes, not KiB. After the switch (#30) the app is 61 MB, and it still restarts a killed server and stops it when the app quits.
+
+## 4. A PDF that would not download
+
+**Starting point.** A PDF sent from the Mac to a Galaxy phone never arrived. Two symptoms: right after scanning the QR code the page said "Not connected" until the address was entered again, and tapping the file showed "Starting download..." and then nothing, with no entry in the download history.
+
+**First symptom.** A logging proxy showed `/` arriving without the session cookie. The camera app opens the invite, and a `SameSite=Strict` cookie is not sent on the redirect of a navigation started outside the browser. The cookie became `Lax`; cross-site writes are still refused by the `Origin` check (#34).
+
+**Second symptom, first hypothesis.** Desktop Chromium blocks downloads over plain HTTP by file type: media and text pass, documents, archives and executables are dropped, and passing a self-signed HTTPS warning lifts the block. That predicted HTTPS as the fix, so the phone was tested before building it. A throwaway server logged every request and whether the body was sent in full:
+
+| Case on Samsung Internet 30                       | Result     |
+| ------------------------------------------------- | ---------- |
+| zip, docx, heic, mp4 over HTTP                    | Downloaded |
+| Anything named `.pdf`, over HTTP or HTTPS         | Dropped    |
+| Random bytes named `.pdf`; a 193-byte valid PDF   | Dropped    |
+| The same PDF renamed `.bin`                       | Downloaded |
+| A PDF from w3.org, a trusted HTTPS site           | Dropped    |
+| The PDF served `inline`, then saved in the viewer | Saved      |
+
+Every file the test server sent was sent in full, including the dropped ones, so the browser discarded it after receiving it, by extension alone and on any site. The desktop result did not carry over to the phone, and HTTPS would not have helped. Chrome on the same phone also failed on the PDF over HTTPS; the server log showed the download being re-fetched by a component that rejected the self-signed certificate the user had accepted.
+
+**Fix.** Files a browser can show (PDF, common pictures, video, audio, plain text) get an **Open** button that serves them `inline` from `/api/outbox/:id/view` (#35). The type comes from an allowlist in `@ferry/contract`, never from sniffing, with `X-Content-Type-Options: nosniff`, so an offered HTML or SVG file cannot run script under ferry's origin; those get `415`.
+
+**Also found.** A blocked download left the connection open without reading, so the server held the file open. `closeWhenStalled` now destroys a download whose socket wrote nothing between two checks two minutes apart. The first version used `setTimeout` on the response, which works in Node, but a probe showed the Bun binary never fires socket timeouts, so it watches `bytesWritten` instead; a stalled 64 MB download against the binary released its file descriptor at the second check (#34).

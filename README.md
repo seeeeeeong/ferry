@@ -18,7 +18,7 @@ pnpm start -- ~/Movies/a.mov    # also offer a file to the phone
 ```
 
 - Phone to laptop: tap **Choose files**. Files land in `~/Downloads` (change with `--dir`). The page shows progress, live speed and time left.
-- Laptop to phone: pass files on the command line, or drag them into the terminal and press Enter. They appear on the phone instantly.
+- Laptop to phone: pass files on the command line, or drag them into the terminal and press Enter. They appear on the phone instantly. Tap a file to download it; PDFs, pictures, video and text also get **Open**, which shows them in the browser (some Android browsers drop every PDF download, but can save one from the viewer).
 - Text: **Send to Mac** puts text on the Mac clipboard, **Copy from Mac** brings the Mac clipboard to the phone.
 - The terminal logs the size and speed of every transfer, so you can compare it with AirDrop.
 

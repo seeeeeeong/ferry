@@ -10,6 +10,7 @@ import {
   ROUTES,
   type HostEvent,
   type ServerEvent,
+  viewPath,
 } from '@ferry/contract';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -203,6 +204,51 @@ describe('ferry over HTTP', () => {
       "filename*=UTF-8''%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf",
     );
     expect(await download.text()).toBe('pdf bytes');
+    expect(missing.status).toBe(404);
+  });
+
+  it('opens a PDF in the browser for phones that cannot download it', async () => {
+    const cookie = await joinWithInvite();
+    const source = join(harness.scratch, '보고서.pdf');
+    await writeFile(source, '%PDF-1.4 bytes');
+    const item = await harness.ferry.offerFile.execute(source);
+
+    const view = await fetch(`${harness.base}${viewPath(item.id)}`, {
+      headers: { cookie },
+    });
+    const part = await fetch(`${harness.base}${viewPath(item.id)}`, {
+      headers: { cookie, range: 'bytes=0-3' },
+    });
+    const outsider = await fetch(`${harness.base}${viewPath(item.id)}`);
+
+    expect(view.status).toBe(200);
+    expect(view.headers.get('content-type')).toBe('application/pdf');
+    expect(view.headers.get('content-disposition')).toMatch(/^inline; /);
+    expect(view.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(await view.text()).toBe('%PDF-1.4 bytes');
+    expect(part.status).toBe(206);
+    expect(await part.text()).toBe('%PDF');
+    expect(outsider.status).toBe(401);
+    expect(harness.hostEvents.map((event) => event.type)).not.toContain(
+      'download-finished',
+    );
+  });
+
+  it('refuses to open a file that could run script in the page', async () => {
+    const cookie = await joinWithInvite();
+    const source = join(harness.scratch, 'page.html');
+    await writeFile(source, '<script>alert(1)</script>');
+    const item = await harness.ferry.offerFile.execute(source);
+
+    const view = await fetch(`${harness.base}${viewPath(item.id)}`, {
+      headers: { cookie },
+    });
+    const missing = await fetch(`${harness.base}${viewPath('nope')}`, {
+      headers: { cookie },
+    });
+
+    expect(view.status).toBe(415);
+    expect(await view.text()).not.toContain('<script>');
     expect(missing.status).toBe(404);
   });
 

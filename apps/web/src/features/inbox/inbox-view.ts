@@ -1,4 +1,9 @@
-import { downloadPath, type OutboxItemDto } from '@ferry/contract';
+import {
+  downloadPath,
+  viewableType,
+  viewPath,
+  type OutboxItemDto,
+} from '@ferry/contract';
 
 import { fileRow } from '../../components/file-row';
 import { el, section } from '../../lib/dom';
@@ -8,8 +13,21 @@ export interface InboxView {
   render(items: readonly OutboxItemDto[]): void;
 }
 
-const itemRow = (item: OutboxItemDto): HTMLLIElement =>
-  fileRow(
+const openLink = (item: OutboxItemDto): HTMLAnchorElement[] =>
+  viewableType(item.name) === undefined
+    ? []
+    : [
+        el('a', {
+          className: 'file-open',
+          href: viewPath(item.id),
+          target: '_blank',
+          rel: 'noopener',
+          textContent: 'Open',
+        }),
+      ];
+
+const itemRow = (item: OutboxItemDto): HTMLLIElement => {
+  const row = fileRow(
     item.name,
     item.size,
     el('a', {
@@ -19,6 +37,9 @@ const itemRow = (item: OutboxItemDto): HTMLLIElement =>
       textContent: item.name,
     }),
   );
+  row.append(...openLink(item));
+  return row;
+};
 
 export const mountInbox = (): InboxView => {
   const empty = el('p', {
