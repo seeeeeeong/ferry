@@ -308,6 +308,17 @@ body {
   color: var(--accent);
 }
 
+.file-open {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-thumb);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .file-meta {
   flex-shrink: 0;
   font-size: 13px;
