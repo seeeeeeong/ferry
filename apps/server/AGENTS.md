@@ -40,7 +40,7 @@ The root of `src` holds only the composition root `main.ts`, `common/` and `doma
 
 | Route                                                      | Purpose                                                                                |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `GET /join?t=`                                             | Redeem the invite, set the `HttpOnly`, `SameSite=Strict` cookie, redirect              |
+| `GET /join?t=`                                             | Redeem the invite, set the `HttpOnly`, `SameSite=Lax` cookie, redirect                 |
 | `GET /api/events`                                          | Server-sent events for the phone (`outbox-changed`, `files-received`, `text-received`) |
 | `GET /api/outbox`, `GET /api/outbox/:id/download`          | Files the Mac offers                                                                   |
 | `POST /api/uploads`, `PATCH` and `DELETE /api/uploads/:id` | Resumable upload                                                                       |
@@ -49,6 +49,10 @@ The root of `src` holds only the composition root `main.ts`, `common/` and `doma
 | `POST /api/bench/sink`, `GET /api/bench/source?bytes=`     | `--bench` only                                                                         |
 
 `request-guard.ts` rejects a `Host` that is not an IP literal or `localhost` (DNS rebinding) and a state-changing request whose `Origin` differs from `Host`, both with `403`. There is no exception for loopback: the menu bar app talks over stdin.
+
+The cookie is `Lax` because the phone opens the invite from the camera app, and a `Strict` cookie is dropped on that redirect. Cross-site writes are still stopped by the `Origin` check.
+
+A download whose socket has sent nothing between two checks two minutes apart is destroyed (`common/http/close-when-stalled.ts`), so a browser that blocks or abandons a download without closing the connection does not keep the file open. It watches `bytesWritten` instead of using `setTimeout` on the socket because the Bun binary ignores socket timeouts.
 
 ## Uploads
 

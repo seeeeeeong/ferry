@@ -38,12 +38,12 @@ Measured numbers and the device checklist live in [docs/benchmarks](docs/benchma
 
 ## Security
 
-The invite link carries a random token that expires after `--ttl` minutes and is exchanged for an HttpOnly, `SameSite=Strict` cookie. Every page and API request needs that cookie, including requests from the Mac itself.
+The invite link carries a random token that expires after `--ttl` minutes and is exchanged for an HttpOnly, `SameSite=Lax` cookie. Every page and API request needs that cookie, including requests from the Mac itself. The cookie is `Lax` rather than `Strict` because the phone opens the invite from the camera app, and browsers drop a `Strict` cookie on that redirect.
 
 | Threat                                                                    | Defense                                                                                                                                                      |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Someone else on the same Wi-Fi opens the page                             | No cookie without the current QR code, so `401`                                                                                                              |
-| A website open in the Mac's browser posts a form to the local port (CSRF) | The cookie is never sent cross-site, and state-changing requests whose `Origin` differs from `Host` get `403`                                                |
+| A website open in the Mac's browser posts a form to the local port (CSRF) | The cookie is not sent with cross-site posts or fetches, and state-changing requests whose `Origin` differs from `Host` get `403`                            |
 | A website rebinds its own domain to the Mac's address (DNS rebinding)     | Only address literals and `localhost` are accepted as `Host`; any other name gets `403`                                                                      |
 | Someone sniffs the Wi-Fi                                                  | Not covered. The phone talks plain HTTP because a LAN address cannot get a certificate the phone trusts. Use a network you control, such as your own hotspot |
 

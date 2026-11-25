@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -29,6 +31,12 @@ describe('parseArgs', () => {
       benchLog: '/tmp/bench.csv',
       files: ['a.mov'],
     });
+  });
+
+  it('turns a relative web root into an absolute path', () => {
+    expect(parseArgs(['--web-root', 'web/dist']).webRoot).toBe(
+      resolve('web/dist'),
+    );
   });
 
   it('ignores the separator pnpm passes before the options', () => {

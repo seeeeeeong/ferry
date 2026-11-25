@@ -1,5 +1,6 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -44,6 +45,7 @@ beforeEach(async () => {
       port: 0,
       receiveDirectory: inbox,
       inviteTtlMs: 60_000,
+      downloadIdleTimeoutMs: 500,
       webRoot,
       benchLog: undefined,
       files: [],
@@ -92,6 +94,31 @@ const statusWithHost = (path: string, host: string): Promise<number> =>
     outgoing.end();
   });
 
+const stallDownload = (
+  path: string,
+  cookie: string,
+  pauseMs: number,
+): Promise<number> =>
+  new Promise((resolve, reject) => {
+    let received = 0;
+    const socket = connect(harness.ferry.port, '127.0.0.1', () => {
+      socket.write(
+        `GET ${path} HTTP/1.1\r\nhost: 127.0.0.1\r\ncookie: ${cookie}\r\n\r\n`,
+      );
+    });
+    socket.once('data', () => {
+      socket.pause();
+      setTimeout(() => socket.resume(), pauseMs);
+    });
+    socket.on('data', (chunk: Buffer) => {
+      received += chunk.byteLength;
+    });
+    socket.once('close', () => {
+      resolve(received);
+    });
+    socket.once('error', reject);
+  });
+
 const uploadFrom = (origin: string, cookie: string): Promise<Response> =>
   startUpload(
     { base: harness.base, cookie, origin },
@@ -107,6 +134,16 @@ describe('ferry over HTTP', () => {
     expect(page.status).toBe(401);
     expect(api.status).toBe(401);
     expect(forged.status).toBe(403);
+  });
+
+  it('sets a session cookie the browser keeps when the camera app opens the invite', async () => {
+    const view = await harness.ferry.presentInvite.execute();
+
+    const response = await fetch(view?.url ?? '', { redirect: 'manual' });
+
+    expect(response.headers.get('set-cookie')).toMatch(
+      /^ferry=[^;]+; Path=\/; HttpOnly; SameSite=Lax$/,
+    );
   });
 
   it('serves the page after the invite is redeemed', async () => {
@@ -167,6 +204,21 @@ describe('ferry over HTTP', () => {
     );
     expect(await download.text()).toBe('pdf bytes');
     expect(missing.status).toBe(404);
+  });
+
+  it('closes a download the phone stopped reading so the file is let go', async () => {
+    const cookie = await joinWithInvite();
+    const size = 64 * 1024 * 1024;
+    const source = join(harness.scratch, 'big.zip');
+    await writeFile(source, Buffer.alloc(size));
+    const item = await harness.ferry.offerFile.execute(source);
+
+    const received = await stallDownload(downloadPath(item.id), cookie, 2_000);
+
+    expect(received).toBeLessThan(size);
+    expect(harness.hostEvents.map((event) => event.type)).not.toContain(
+      'download-finished',
+    );
   });
 
   it('copies text both ways through the clipboard', async () => {

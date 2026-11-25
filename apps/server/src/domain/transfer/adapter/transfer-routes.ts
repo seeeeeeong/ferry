@@ -3,6 +3,7 @@ import { dirname, basename } from 'node:path';
 import { ROUTES, type OutboxDto, type ReceiveFolderDto } from '@ferry/contract';
 import type { FastifyInstance } from 'fastify';
 
+import { closeWhenStalled } from '../../../common/http/close-when-stalled.js';
 import { attachmentDisposition } from '../../../common/http/content-disposition.js';
 import { OutboxItemNotFoundError } from '../model/transfer-errors.js';
 import type { FinishDownload } from '../usecase/finish-download.js';
@@ -15,6 +16,7 @@ export interface TransferRoutesDeps {
   readonly openDownload: OpenDownload;
   readonly finishDownload: FinishDownload;
   readonly receiveDirectory: string;
+  readonly idleTimeoutMs: number;
 }
 
 const registerDownloadRoute = (
@@ -27,6 +29,7 @@ const registerDownloadRoute = (
       try {
         const item = deps.openDownload.execute(request.params.id);
         const startedAt = Date.now();
+        closeWhenStalled(reply.raw, deps.idleTimeoutMs);
         reply.raw.once('finish', () => {
           deps.finishDownload.execute(item, Date.now() - startedAt);
         });

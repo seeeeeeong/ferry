@@ -35,6 +35,7 @@ beforeEach(async () => {
       port: 0,
       receiveDirectory: inbox,
       inviteTtlMs: 60_000,
+      downloadIdleTimeoutMs: 60_000,
       webRoot: join(scratch, 'web'),
       benchLog: undefined,
       files: [],
