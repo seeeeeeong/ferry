@@ -19,7 +19,7 @@ export const section = (
   title: string,
   children: readonly Child[],
 ): HTMLElement =>
-  el('section', { className: 'card' }, [
-    el('h2', { className: 'card-title', textContent: title }),
-    ...children,
+  el('section', { className: 'group' }, [
+    el('h2', { className: 'group-title', textContent: title }),
+    el('div', { className: 'card' }, children),
   ]);
