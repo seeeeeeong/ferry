@@ -34,6 +34,15 @@ const makeFile = (
   };
 };
 
+const firstDifference = (actual: Uint8Array, expected: Uint8Array): number => {
+  if (actual.length !== expected.length) {
+    return Math.min(actual.length, expected.length);
+  }
+  return Buffer.compare(actual, expected) === 0
+    ? -1
+    : actual.findIndex((byte, index) => byte !== expected[index]);
+};
+
 const serve = (file: File, options?: FakeServerOptions): FakeUploadServer => {
   const server = new FakeUploadServer(
     { name: file.name, size: file.size },
@@ -80,7 +89,7 @@ describe('uploadFile', () => {
     expect(
       server.attempts.map((a) => a.offset).toSorted((a, b) => a - b),
     ).toEqual([0, CHUNK, 2 * CHUNK]);
-    expect(server.bytesFrom(0)).toEqual(bytes);
+    expect(firstDifference(server.bytesFrom(0), bytes)).toBe(-1);
     expect(sent.at(-1)).toBe(file.size);
     expect(server.starts).toEqual([
       {
@@ -150,7 +159,9 @@ describe('uploadFile', () => {
       server.attempts.map((a) => a.offset).toSorted((a, b) => a - b),
     ).toEqual([CHUNK, 2 * CHUNK]);
     expect(sent[0]).toBe(CHUNK);
-    expect(server.bytesFrom(CHUNK)).toEqual(bytes.slice(CHUNK));
+    expect(firstDifference(server.bytesFrom(CHUNK), bytes.slice(CHUNK))).toBe(
+      -1,
+    );
   });
 
   it('resends a rejected chunk after a one second wait', async () => {
