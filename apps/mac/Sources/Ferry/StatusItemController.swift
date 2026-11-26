@@ -1,11 +1,15 @@
 import AppKit
+import FerryAdapter
 import FerryUI
 import SwiftUI
 
 @MainActor
-final class StatusItemController: NSObject, NSWindowDelegate, NSDraggingDestination {
+final class StatusItemController: NSObject, NSWindowDelegate, NSDraggingDestination,
+  NSPopoverDelegate
+{
   private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
   private let popover = NSPopover()
+  private let anchor = PopoverAnchorWindow()
   private let model: PopoverViewModel
 
   init(popover model: PopoverViewModel, settings: SettingsViewModel) {
@@ -23,6 +27,10 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSDraggingDestinat
 
   func draggingExited(_ sender: NSDraggingInfo?) {
     statusItem.button?.highlight(false)
+  }
+
+  func popoverDidClose(_ notification: Notification) {
+    anchor.hide()
   }
 
   func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
@@ -52,6 +60,7 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSDraggingDestinat
   private func configurePopover(_ root: RootView) {
     popover.behavior = .transient
     popover.animates = true
+    popover.delegate = self
     let host = NSHostingController(rootView: root)
     host.sizingOptions = .preferredContentSize
     popover.contentViewController = host
@@ -66,12 +75,22 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSDraggingDestinat
   }
 
   private func showPopover() {
-    guard !popover.isShown, let button = statusItem.button else {
+    guard !popover.isShown, let button = statusItem.button, let target = anchorView(for: button)
+    else {
       return
     }
     model.showMain()
     NSApp.activate(ignoringOtherApps: true)
-    popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+    popover.show(relativeTo: target.bounds, of: target, preferredEdge: .minY)
+  }
+
+  private func anchorView(for button: NSStatusBarButton) -> NSView? {
+    guard let window = button.window, let screen = window.screen ?? NSScreen.screens.first else {
+      return nil
+    }
+    let icon = window.convertToScreen(button.convert(button.bounds, to: nil))
+    anchor.place(at: PopoverAnchorPlacement.rect(icon: icon, screen: screen.frame))
+    return anchor.view
   }
 
   private func fileURLs(from info: NSDraggingInfo) -> [URL] {
