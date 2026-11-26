@@ -7,21 +7,24 @@ struct SentRow: View {
   @State private var hovering = false
 
   var body: some View {
-    TransferRow(name: file.name, note: note, hovering: hovering) {
-      if hovering {
-        Button(action: onWithdraw) {
-          Image(systemName: "xmark.circle.fill").foregroundStyle(Tokens.muted)
-        }
-        .buttonStyle(.plain)
-        .help("Stop offering this file")
+    TransferRow(
+      name: file.name, note: note, hovering: hovering,
+      noteColor: file.lastDownloadMs == nil ? Tokens.muted : Tokens.success
+    ) {
+      Button(action: onWithdraw) {
+        Image(systemName: "xmark.circle.fill").foregroundStyle(Tokens.muted)
       }
+      .buttonStyle(.plain)
+      .help("Stop offering this file")
+      .opacity(hovering ? 1 : 0)
+      .allowsHitTesting(hovering)
     }
     .onHover { hovering = $0 }
   }
 
   private var note: String {
     guard let elapsedMs = file.lastDownloadMs else {
-      return "Waiting"
+      return "\(TransferFormat.bytes(Double(file.size))) · Waiting"
     }
     return "Downloaded · \(TransferFormat.rate(bytes: file.size, elapsedMs: elapsedMs))"
   }
@@ -31,20 +34,15 @@ struct ReceivingRow: View {
   let upload: IncomingUpload
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      TransferRow(name: upload.name, note: note, hovering: false) {
-        EmptyView()
-      }
-      ProgressView(value: upload.fraction)
-        .progressViewStyle(.linear)
-        .tint(Tokens.accent)
+    TransferRow(name: upload.name, note: note, hovering: false, fraction: upload.fraction) {
+      EmptyView()
     }
   }
 
   private var note: String {
     let received = TransferFormat.bytes(Double(upload.receivedBytes))
     let total = TransferFormat.bytes(Double(upload.totalBytes))
-    return "\(received) of \(total)"
+    return "\(received) of \(total) · \(Int(upload.fraction * 100))%"
   }
 }
 
@@ -56,7 +54,10 @@ struct ReceivedRow: View {
   var body: some View {
     TimelineView(.periodic(from: .now, by: 30)) { context in
       TransferRow(name: file.name, note: note(at: context.date), hovering: hovering) {
-        EmptyView()
+        Image(systemName: "magnifyingglass")
+          .font(.system(size: 12, weight: .semibold))
+          .foregroundStyle(Tokens.muted)
+          .opacity(hovering ? 1 : 0)
       }
     }
     .onHover { hovering = $0 }
@@ -74,23 +75,28 @@ private struct TransferRow<Accessory: View>: View {
   let name: String
   let note: String
   let hovering: Bool
+  var fraction: Double?
+  var noteColor = Tokens.muted
   @ViewBuilder let accessory: Accessory
 
   var body: some View {
-    HStack(spacing: 10) {
-      Text(TransferFormat.badge(for: name))
-        .font(.system(size: 9, weight: .bold))
-        .foregroundStyle(Tokens.accent)
-        .frame(width: 30, height: 30)
-        .background(Tokens.accentSoft, in: RoundedRectangle(cornerRadius: Tokens.radiusThumb))
-      Text(name).font(.system(size: 12.5)).lineLimit(1).truncationMode(.middle)
+    HStack(spacing: 9) {
+      FileTile(name: name)
+      VStack(alignment: .leading, spacing: 1) {
+        Text(name).font(.system(size: 13)).lineLimit(1).truncationMode(.middle)
+        Text(note).font(Tokens.numbers).foregroundStyle(noteColor).lineLimit(1)
+        if let fraction {
+          ProgressLine(fraction: fraction).padding(.top, 3)
+        }
+      }
       Spacer(minLength: 4)
-      Text(note).font(Tokens.numbers).foregroundStyle(Tokens.muted).lineLimit(1)
       accessory
     }
-    .padding(6)
+    .padding(.vertical, 5)
+    .padding(.horizontal, 6)
     .background(
-      hovering ? Tokens.rowHover : .clear, in: RoundedRectangle(cornerRadius: Tokens.radiusRow)
+      hovering ? Tokens.rowHover : .clear,
+      in: RoundedRectangle(cornerRadius: Tokens.radiusRow, style: .continuous)
     )
     .padding(.horizontal, -6)
     .contentShape(Rectangle())

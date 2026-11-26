@@ -6,26 +6,26 @@ struct DropZone: View {
   @State private var targeted = false
 
   var body: some View {
-    VStack(spacing: 2) {
-      FileStack().padding(.bottom, 4)
-      Text("Drop files to send to your phone")
-        .font(.system(size: 13, weight: .semibold))
-        .foregroundStyle(Tokens.accent)
-      Text("or drag them onto the menu bar icon")
-        .font(.system(size: 11))
-        .foregroundStyle(Tokens.muted)
+    HStack(spacing: 12) {
+      PulseTarget(fast: targeted)
+      VStack(alignment: .leading, spacing: 2) {
+        Text("Drop files to send to your phone")
+          .font(.system(size: 13, weight: .semibold))
+          .foregroundStyle(Tokens.accent)
+        Text("or drag them onto the menu bar icon")
+          .font(.system(size: 11))
+          .foregroundStyle(Tokens.muted)
+      }
+      Spacer(minLength: 0)
     }
-    .padding(14)
+    .padding(12)
     .frame(maxWidth: .infinity)
-    .background(Tokens.accentSoft, in: RoundedRectangle(cornerRadius: Tokens.radiusInner))
+    .glassCard(fill: targeted ? Tokens.accent.opacity(0.22) : Tokens.accentSoft)
     .overlay(
-      RoundedRectangle(cornerRadius: Tokens.radiusInner).strokeBorder(Tokens.accent, lineWidth: 3)
+      RoundedRectangle(cornerRadius: Tokens.radiusInner, style: .continuous)
+        .strokeBorder(Tokens.accent, lineWidth: targeted ? 2 : 0)
     )
-    .overlay(
-      RoundedRectangle(cornerRadius: Tokens.radiusInner + 4)
-        .strokeBorder(Tokens.accent.opacity(targeted ? 0.3 : 0.12), lineWidth: 4)
-        .padding(-4)
-    )
+    .animation(.easeOut(duration: 0.2), value: targeted)
     .contentShape(Rectangle())
     .onTapGesture(perform: onChoose)
     .dropDestination(for: URL.self) { urls, _ in
@@ -37,40 +37,41 @@ struct DropZone: View {
   }
 }
 
-private struct FileCard {
-  let angle: Double
-  let offset: CGFloat
-  let colors: [Color]
-}
-
-private struct FileStack: View {
-  private let cards = [
-    FileCard(
-      angle: -9, offset: -6,
-      colors: [Color(red: 1, green: 0.83, blue: 0.56), Color(red: 0.88, green: 0.54, blue: 0.16)]),
-    FileCard(
-      angle: 6, offset: 6,
-      colors: [
-        Color(red: 0.72, green: 0.94, blue: 0.76), Color(red: 0.18, green: 0.65, blue: 0.35),
-      ]),
-    FileCard(
-      angle: 0, offset: 0,
-      colors: [Color(red: 0.56, green: 0.77, blue: 1), Color(red: 0.16, green: 0.44, blue: 0.86)]),
-  ]
+private struct PulseTarget: View {
+  let fast: Bool
 
   var body: some View {
-    ZStack {
-      ForEach(cards.indices, id: \.self) { index in
-        let card = cards[index]
-        RoundedRectangle(cornerRadius: 6)
-          .fill(LinearGradient(colors: card.colors, startPoint: .topLeading, endPoint: .bottom))
-          .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.white, lineWidth: 2))
-          .frame(width: 40, height: 30)
-          .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
-          .rotationEffect(.degrees(card.angle))
-          .offset(x: card.offset)
+    TimelineView(.animation) { context in
+      ZStack {
+        PulseRing(phase: phase(at: context.date, offset: 0))
+        PulseRing(phase: phase(at: context.date, offset: 0.5))
+        Circle()
+          .fill(Tokens.accent)
+          .frame(width: 34, height: 34)
+          .shadow(color: Tokens.accent.opacity(0.45), radius: 6, y: 3)
+        Image(systemName: "arrow.up")
+          .font(.system(size: 15, weight: .bold))
+          .foregroundStyle(.white)
       }
     }
-    .frame(width: 56, height: 36)
+    .frame(width: 44, height: 44)
+    .accessibilityHidden(true)
+  }
+
+  private func phase(at date: Date, offset: Double) -> Double {
+    let period = fast ? 1.2 : 2.8
+    let progress = date.timeIntervalSinceReferenceDate / period + offset
+    return progress - progress.rounded(.down)
+  }
+}
+
+private struct PulseRing: View {
+  let phase: Double
+
+  var body: some View {
+    Circle()
+      .strokeBorder(Tokens.accent, lineWidth: 1)
+      .scaleEffect(0.7 + 0.65 * phase)
+      .opacity(0.6 * (1 - phase))
   }
 }

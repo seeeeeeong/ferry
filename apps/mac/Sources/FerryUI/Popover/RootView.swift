@@ -21,6 +21,5 @@ public struct RootView: View {
     .padding(12)
     .frame(width: Tokens.popoverWidth)
     .foregroundStyle(Tokens.text)
-    .background(Tokens.popoverBackground)
   }
 }

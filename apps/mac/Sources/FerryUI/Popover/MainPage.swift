@@ -44,7 +44,8 @@ private struct Header: View {
   let dashboard: Dashboard
 
   var body: some View {
-    HStack {
+    HStack(spacing: 8) {
+      AppIcon(side: 24)
       Text("ferry").font(.system(size: 15, weight: .bold)).tracking(-0.3)
       Spacer()
       Text(subtitle).font(Tokens.numbers).foregroundStyle(Tokens.muted)
@@ -69,7 +70,10 @@ private struct TransferSection<Content: View>: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
-      Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(Tokens.muted)
+      Text(title)
+        .font(.system(size: 11, weight: .semibold))
+        .foregroundStyle(Tokens.muted)
+        .padding(.leading, 2)
       content
     }
   }
@@ -80,19 +84,34 @@ private struct Footer: View {
 
   var body: some View {
     VStack(spacing: 8) {
-      Divider()
-      HStack {
-        Button("Open Downloads", action: model.openReceiveFolder)
-          .keyboardShortcut("o")
+      Rectangle().fill(Tokens.separator).frame(height: 0.5)
+      HStack(spacing: 14) {
+        FooterButton(title: "Open Downloads", key: "o", action: model.openReceiveFolder)
         Spacer()
-        Button("Settings", action: model.showSettings)
-          .keyboardShortcut(",")
-        Button("Quit", action: model.quit)
-          .keyboardShortcut("q")
+        FooterButton(title: "Settings", key: ",", action: model.showSettings)
+        FooterButton(title: "Quit", key: "q", action: model.quit)
       }
-      .buttonStyle(.plain)
-      .font(.system(size: 12))
-      .foregroundStyle(Tokens.muted)
     }
+  }
+}
+
+private struct FooterButton: View {
+  let title: String
+  let key: Character
+  let action: () -> Void
+  @State private var hovering = false
+
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: 3) {
+        Text(title)
+        Text("⌘\(String(key).uppercased())").opacity(0.55)
+      }
+    }
+    .buttonStyle(.plain)
+    .keyboardShortcut(KeyEquivalent(key))
+    .font(.system(size: 12))
+    .foregroundStyle(hovering ? Tokens.text : Tokens.muted)
+    .onHover { hovering = $0 }
   }
 }
