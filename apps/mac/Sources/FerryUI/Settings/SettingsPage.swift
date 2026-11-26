@@ -6,31 +6,33 @@ struct SettingsPage: View {
   let onBack: () -> Void
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
+    VStack(alignment: .leading, spacing: 12) {
       SettingsHeader(onBack: onBack)
-      SettingRow(title: "Save files to") {
-        HStack {
-          Text(model.overview.settings.receiveDirectory.path)
-            .font(.system(size: 11))
-            .foregroundStyle(Tokens.muted)
-            .lineLimit(1)
-            .truncationMode(.head)
-          Spacer()
-          Button("Change…", action: model.chooseReceiveFolder)
+      VStack(spacing: 0) {
+        SettingRow(title: "Save files to") {
+          Button("Change…", action: model.chooseReceiveFolder).controlSize(.small)
+        } detail: {
+          Text(model.overview.settings.receiveDirectory.path).lineLimit(1).truncationMode(.head)
         }
-      }
-      SettingRow(title: "Links stay valid for") {
-        Picker("", selection: inviteTtl) {
-          ForEach(InviteTtl.choices, id: \.self) { ttl in
-            Text("\(ttl.minutes) minutes").tag(ttl)
+        SettingDivider()
+        SettingRow(title: "Links stay valid for") {
+          Picker("", selection: inviteTtl) {
+            ForEach(InviteTtl.choices, id: \.self) { ttl in
+              Text("\(ttl.minutes) minutes").tag(ttl)
+            }
           }
+          .labelsHidden()
+          .controlSize(.small)
+          .fixedSize()
         }
-        .labelsHidden()
+        SettingDivider()
+        SettingRow(title: "Open at login") {
+          Toggle("", isOn: launchAtLogin).labelsHidden().toggleStyle(.switch).controlSize(.small)
+        }
+        SettingDivider()
+        MeasurementsRow(isOn: recordsMeasurements)
       }
-      Toggle("Open at login", isOn: launchAtLogin)
-        .toggleStyle(.switch)
-        .font(.system(size: 13))
-      MeasurementsToggle(isOn: recordsMeasurements)
+      .glassCard()
     }
     .onAppear(perform: model.refresh)
   }
@@ -49,17 +51,14 @@ struct SettingsPage: View {
   }
 }
 
-private struct MeasurementsToggle: View {
+private struct MeasurementsRow: View {
   let isOn: Binding<Bool>
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Toggle("Record speed measurements", isOn: isOn)
-        .toggleStyle(.switch)
-        .font(.system(size: 13))
+    SettingRow(title: "Record speed measurements") {
+      Toggle("", isOn: isOn).labelsHidden().toggleStyle(.switch).controlSize(.small)
+    } detail: {
       Text("Open /bench.html on the phone. Results go to Application Support/ferry/bench.")
-        .font(.system(size: 11))
-        .foregroundStyle(Tokens.muted)
         .fixedSize(horizontal: false, vertical: true)
     }
   }
@@ -69,26 +68,48 @@ private struct SettingsHeader: View {
   let onBack: () -> Void
 
   var body: some View {
-    HStack {
+    HStack(spacing: 4) {
       Button(action: onBack) {
-        Label("Back", systemImage: "chevron.left")
+        Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold))
       }
       .buttonStyle(.plain)
       .foregroundStyle(Tokens.accent)
-      Spacer()
+      .accessibilityLabel("Back")
       Text("Settings").font(.system(size: 15, weight: .bold))
+      Spacer()
     }
   }
 }
 
-private struct SettingRow<Content: View>: View {
+private struct SettingDivider: View {
+  var body: some View {
+    Rectangle().fill(Tokens.separator).frame(height: 0.5).padding(.leading, 12)
+  }
+}
+
+private struct SettingRow<Control: View, Detail: View>: View {
   let title: String
-  @ViewBuilder let content: Content
+  @ViewBuilder let control: Control
+  @ViewBuilder var detail: Detail
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(Tokens.muted)
-      content
+    VStack(alignment: .leading, spacing: 3) {
+      HStack(spacing: 10) {
+        Text(title).font(.system(size: 13))
+        Spacer(minLength: 8)
+        control
+      }
+      detail
+        .font(.system(size: 11))
+        .foregroundStyle(Tokens.muted)
     }
+    .padding(.horizontal, 12)
+    .padding(.vertical, 9)
+  }
+}
+
+extension SettingRow where Detail == EmptyView {
+  init(title: String, @ViewBuilder control: () -> Control) {
+    self.init(title: title, control: control, detail: { EmptyView() })
   }
 }

@@ -9,9 +9,7 @@ struct InviteCard: View {
     content
       .padding(10)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .background(Tokens.field, in: RoundedRectangle(cornerRadius: Tokens.radiusInner))
-      .overlay(
-        RoundedRectangle(cornerRadius: Tokens.radiusInner).strokeBorder(Tokens.line))
+      .glassCard()
   }
 
   @ViewBuilder private var content: some View {
@@ -71,7 +69,8 @@ private struct QRCodeView: View {
     }
     .padding(7)
     .frame(width: Tokens.qrSide, height: Tokens.qrSide)
-    .background(Color.white, in: RoundedRectangle(cornerRadius: Tokens.radiusQR))
+    .background(
+      Color.white, in: RoundedRectangle(cornerRadius: Tokens.radiusQR, style: .continuous))
   }
 }
 

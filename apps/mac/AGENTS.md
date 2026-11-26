@@ -22,6 +22,8 @@ The app starts `ferry-server --control` from its `Resources/server` folder and t
 - `AppComposition` in the `Ferry` target is the only place that picks adapters. A new port goes in `FerryCore`, its implementation in `FerryAdapter`.
 - `swift format lint --strict` checks formatting and `swiftlint lint --strict` (`.swiftlint.yml`) checks the same limits as TypeScript: functions up to 40 lines, cyclomatic complexity 8 (enum switches excluded), at most 4 parameters (group the rest in a struct), no force unwrapping, no comments, and the import rules between targets.
 - Design tokens in `FerryUI/Common/Tokens.swift` mirror `apps/web/src/styles.css` by name.
+- The popover keeps `NSPopover`'s own material, so views never paint an opaque background; cards use the translucent `card` fill with a `cardLine` hairline (`glassCard()`).
+- File tiles get their colour from `FileKind` (Core, by extension) through `Tokens.fileGradient`. The header icon is `AppIcon`, drawn in SwiftUI from the same glyph as `scripts/render-icon.swift`, so the app ships no extra image assets.
 - `Tests/FerryAdapterTests/HostProtocolFixtureTests.swift` decodes every line of `packages/contract/fixtures/host-events.jsonl` and encodes every command to the lines of `host-commands.jsonl`, so a protocol change updates the fixtures, the TypeScript contract and the DTOs here together.
 
 ## Commands
