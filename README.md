@@ -4,6 +4,28 @@ Send files and text between your laptop and your phone on the same Wi-Fi or hots
 
 How the security holes, the upload bottlenecks and the app size were found and fixed, with numbers: [docs/engineering-notes.md](docs/engineering-notes.md).
 
+## Requirements
+
+A fresh clone builds on a Mac with these tools. No secrets or `.env` file are needed.
+
+| Tool                            | Version                               | Needed for                                          |
+| ------------------------------- | ------------------------------------- | --------------------------------------------------- |
+| macOS on Apple Silicon          | macOS 13 or later                     | The app bundles an arm64 server binary              |
+| Node.js                         | 24 or later (`.nvmrc`)                | Server, phone page and tooling                      |
+| pnpm                            | 11 (`packageManager`), via `corepack` | The workspace                                       |
+| Xcode or the Command Line Tools | Swift 5.9 or later                    | `pnpm build` also builds the menu bar app           |
+| Bun                             | `.bun-version`                        | The server executable inside the app (`app`, `dmg`) |
+| SwiftLint                       | any recent (`brew install swiftlint`) | `pnpm lint` and `pnpm verify`                       |
+
+```bash
+corepack enable
+pnpm install
+pnpm verify                     # format, lint, typecheck, tests, build
+pnpm --filter @ferry/mac app    # apps/mac/build/ferry.app
+```
+
+Signing and notarizing a dmg also needs the Developer ID certificate and notary credentials; see [apps/mac/AGENTS.md](apps/mac/AGENTS.md#distribution).
+
 ## Mac app
 
 `apps/mac` is a menu bar app that bundles everything: click the icon for the QR code, drop files on the icon to offer them, get a notification when the phone sends something. Build it with `pnpm --filter @ferry/mac app` (or `dmg`). Details in [apps/mac/AGENTS.md](apps/mac/AGENTS.md).
