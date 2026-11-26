@@ -6,6 +6,7 @@ import {
 } from '@ferry/contract';
 
 import { fileRow } from '../../components/file-row';
+import { DOWNLOAD_ICON } from '../../components/icons';
 import { el, section } from '../../lib/dom';
 
 export interface InboxView {
@@ -18,7 +19,7 @@ const openLink = (item: OutboxItemDto): HTMLAnchorElement[] =>
     ? []
     : [
         el('a', {
-          className: 'file-open',
+          className: 'chip',
           href: viewPath(item.id),
           target: '_blank',
           rel: 'noopener',
@@ -37,7 +38,16 @@ const itemRow = (item: OutboxItemDto): HTMLLIElement => {
       textContent: item.name,
     }),
   );
-  row.append(...openLink(item));
+  row.append(
+    ...openLink(item),
+    el('a', {
+      className: 'icon-button',
+      href: downloadPath(item.id),
+      download: item.name,
+      ariaLabel: `Download ${item.name}`,
+      innerHTML: DOWNLOAD_ICON,
+    }),
+  );
   return row;
 };
 

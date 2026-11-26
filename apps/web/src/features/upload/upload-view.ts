@@ -1,7 +1,8 @@
 import type { UploadResultDto } from '@ferry/contract';
 
 import type { UploadProgress } from '../../api/upload-client';
-import { el, section } from '../../lib/dom';
+import { createProgressDial } from '../../components/progress-dial';
+import { el } from '../../lib/dom';
 import { errorMessage } from '../../lib/errors';
 import { SpeedMeter } from '../../lib/speed-meter';
 import {
@@ -59,18 +60,14 @@ export const mountUpload = (deps: UploadDeps): HTMLElement => {
     id: 'upload-input',
     className: 'visually-hidden',
   });
-  const destination = el('span', { textContent: 'Saved to your Mac' });
-  const picker = el('label', { className: 'picker', htmlFor: 'upload-input' }, [
-    el('strong', { textContent: 'Choose files' }),
-    destination,
-  ]);
+  const dial = createProgressDial('upload-input');
+  const progress = createUploadProgress(dial);
   void deps
     .receiveFolder()
     .then((name) => {
-      destination.textContent = `Saved to ${name} on your Mac`;
+      progress.rest(`Saved to ${name} on your Mac`);
     })
     .catch(() => undefined);
-  const progress = createUploadProgress();
   input.addEventListener('change', () => {
     const files = [...(input.files ?? [])];
     input.value = '';
@@ -78,5 +75,9 @@ export const mountUpload = (deps: UploadDeps): HTMLElement => {
       void runUpload(files, deps, progress);
     }
   });
-  return section('Send to Mac', [input, picker, progress.element]);
+  return el('div', { className: 'upload' }, [
+    input,
+    dial.element,
+    progress.element,
+  ]);
 };
