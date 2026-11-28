@@ -43,11 +43,8 @@ const firstDifference = (actual: Uint8Array, expected: Uint8Array): number => {
     : actual.findIndex((byte, index) => byte !== expected[index]);
 };
 
-const serve = (file: File, options?: FakeServerOptions): FakeUploadServer => {
-  const server = new FakeUploadServer(
-    { name: file.name, size: file.size },
-    options,
-  );
+const serve = (options?: FakeServerOptions): FakeUploadServer => {
+  const server = new FakeUploadServer(options);
   vi.stubGlobal('fetch', server.fetch);
   vi.stubGlobal('XMLHttpRequest', server.xhrClass());
   return server;
@@ -80,7 +77,7 @@ afterEach(() => {
 describe('uploadFile', () => {
   it('sends every chunk with its checksum and the server reassembles the file', async () => {
     const { file, bytes } = makeFile(2 * CHUNK + MIB);
-    const server = serve(file);
+    const server = serve();
     const sent: number[] = [];
 
     const saved = await start(file, sent);
@@ -103,7 +100,7 @@ describe('uploadFile', () => {
 
   it('keeps two chunks in flight at once', async () => {
     const { file } = makeFile(3 * CHUNK);
-    const server = serve(file, { hold: true });
+    const server = serve({ hold: true });
     const upload = start(file);
 
     const first = await server.nextHeld();
@@ -125,7 +122,7 @@ describe('uploadFile', () => {
 
   it('never moves the progress backwards while chunks finish', async () => {
     const { file } = makeFile(2 * CHUNK + MIB);
-    const server = serve(file, { hold: true });
+    const server = serve({ hold: true });
     const sent: number[] = [];
     const upload = start(file, sent);
 
@@ -150,7 +147,7 @@ describe('uploadFile', () => {
 
   it('resumes from the offset the server already has', async () => {
     const { file, bytes } = makeFile(2 * CHUNK + MIB);
-    const server = serve(file, { startOffset: CHUNK });
+    const server = serve({ startOffset: CHUNK });
     const sent: number[] = [];
 
     await start(file, sent);
@@ -167,7 +164,7 @@ describe('uploadFile', () => {
   it('resends a rejected chunk after a one second wait', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const { file } = makeFile(MIB);
-    const server = serve(file, {
+    const server = serve({
       decide: (_request, attempt) =>
         attempt === 0
           ? { status: 422, body: { message: 'Checksum mismatch.', offset: 0 } }
@@ -187,7 +184,7 @@ describe('uploadFile', () => {
   it('gives up after six failures in a row with backoff of 1, 2, 4, 8, 8 and 8 seconds', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const { file } = makeFile(MIB);
-    const server = serve(file, { decide: () => 'drop' });
+    const server = serve({ decide: () => 'drop' });
     const outcome = start(file).catch((error: unknown) => error);
 
     for (const delay of [1000, 2000, 4000, 8000, 8000, 8000]) {
@@ -203,7 +200,7 @@ describe('uploadFile', () => {
 
   it('fails at once on a status that retrying cannot fix', async () => {
     const { file } = makeFile(MIB);
-    const server = serve(file, {
+    const server = serve({
       decide: () => ({
         status: 413,
         body: { message: 'Bytes past the end.', offset: 0 },
@@ -222,7 +219,7 @@ describe('uploadFile', () => {
 
   it('aborts the chunks in flight and deletes the session when cancelled', async () => {
     const { file } = makeFile(2 * CHUNK);
-    const server = serve(file, { hold: true });
+    const server = serve({ hold: true });
     const controller = new AbortController();
     const upload = start(file, [], controller.signal);
 
@@ -235,7 +232,7 @@ describe('uploadFile', () => {
 
   it('sends nothing once the upload is cancelled', async () => {
     const { file } = makeFile(MIB);
-    const server = serve(file);
+    const server = serve();
     const controller = new AbortController();
     controller.abort();
 
@@ -248,7 +245,7 @@ describe('uploadFile', () => {
 
   it('stops the other chunks when one fails for good', async () => {
     const { file } = makeFile(3 * CHUNK);
-    const server = serve(file, {
+    const server = serve({
       hold: true,
       decide: (request) =>
         request.offset === 0
@@ -270,7 +267,7 @@ describe('uploadFile', () => {
 
   it('sends an empty file as one empty chunk', async () => {
     const { file } = makeFile(0, 'empty.txt');
-    const server = serve(file);
+    const server = serve();
 
     await expect(start(file)).resolves.toEqual({ name: 'empty.txt', size: 0 });
     expect(server.attempts.map((a) => a.bytes.byteLength)).toEqual([0]);
@@ -278,7 +275,7 @@ describe('uploadFile', () => {
 
   it('marks a pasted image as a clipboard upload', async () => {
     const { file } = makeFile(MIB, 'Pasted image.png');
-    const server = serve(file);
+    const server = serve();
 
     await uploadFile({
       file,
@@ -291,10 +288,28 @@ describe('uploadFile', () => {
   });
 });
 
+const settle = async (): Promise<void> => {
+  for (let turn = 0; turn < 20; turn += 1) {
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+};
+
+const replyAll = async (
+  server: FakeUploadServer,
+  count: number,
+): Promise<void> => {
+  for (let index = 0; index < count; index += 1) {
+    (await server.nextHeld()).reply();
+  }
+};
+
+const sendAll = (files: File[], signal = new AbortController().signal) =>
+  uploadFiles(files, () => undefined, signal);
+
 describe('uploadFiles', () => {
   it('reports progress across all files against the total size', async () => {
     const { file } = makeFile(MIB);
-    serve(file);
+    serve();
     const progress: { loaded: number; total: number }[] = [];
 
     const result = await uploadFiles(
@@ -307,6 +322,99 @@ describe('uploadFiles', () => {
 
     expect(result.saved).toHaveLength(2);
     expect(progress.at(-1)).toEqual({ loaded: 2 * MIB, total: 2 * MIB });
-    expect(progress.some((value) => value.loaded === MIB)).toBe(true);
+    const backwards = progress.filter(
+      (value, index) =>
+        index > 0 && value.loaded < (progress[index - 1]?.loaded ?? 0),
+    );
+    expect(backwards).toEqual([]);
+  });
+
+  it('sends four small files at once instead of one after another', async () => {
+    const files = Array.from(
+      { length: 6 },
+      (_, index) => makeFile(MIB, `photo-${String(index)}.jpg`).file,
+    );
+    const server = serve({ hold: true });
+    const upload = sendAll(files);
+
+    const held = [
+      await server.nextHeld(),
+      await server.nextHeld(),
+      await server.nextHeld(),
+      await server.nextHeld(),
+    ];
+    await settle();
+    expect(server.attempts).toHaveLength(4);
+    expect(new Set(held.map((chunk) => chunk.request.session)).size).toBe(4);
+
+    for (const chunk of held) {
+      chunk.reply();
+    }
+    await replyAll(server, 2);
+
+    await expect(upload).resolves.toMatchObject({
+      saved: files.map((file) => ({ name: file.name })),
+    });
+    expect(server.maxInFlight).toBe(4);
+  });
+
+  it('keeps the chunks in flight within 16 MiB across files', async () => {
+    const files = Array.from(
+      { length: 3 },
+      (_, index) => makeFile(6 * MIB, `scan-${String(index)}.pdf`).file,
+    );
+    const server = serve({ hold: true });
+    const upload = sendAll(files);
+
+    const first = await server.nextHeld();
+    const second = await server.nextHeld();
+    await settle();
+    expect(server.attempts).toHaveLength(2);
+
+    first.reply();
+    const third = await server.nextHeld();
+    second.reply();
+    third.reply();
+
+    await expect(upload).resolves.toMatchObject({
+      saved: files.map(() => ({})),
+    });
+    expect(server.maxInFlight).toBe(2);
+  });
+
+  it('returns the saved files in the order they were picked', async () => {
+    const files = [makeFile(MIB, 'a.txt').file, makeFile(MIB, 'b.txt').file];
+    const server = serve({ hold: true });
+    const upload = sendAll(files);
+
+    const first = await server.nextHeld();
+    const second = await server.nextHeld();
+    second.reply();
+    await settle();
+    first.reply();
+
+    await expect(upload).resolves.toEqual({
+      saved: [
+        { name: 'a.txt', size: MIB },
+        { name: 'b.txt', size: MIB },
+      ],
+    });
+  });
+
+  it('deletes every unfinished session when cancelled', async () => {
+    const files = [makeFile(MIB, 'a.txt').file, makeFile(MIB, 'b.txt').file];
+    const server = serve({ hold: true });
+    const controller = new AbortController();
+    const upload = sendAll(files, controller.signal);
+
+    await server.nextHeld();
+    await server.nextHeld();
+    controller.abort();
+
+    await expect(upload).rejects.toBeInstanceOf(UploadCancelledError);
+    expect(server.deletes.toSorted((a, b) => a.localeCompare(b))).toEqual([
+      '/api/uploads/upload-1',
+      '/api/uploads/upload-2',
+    ]);
   });
 });

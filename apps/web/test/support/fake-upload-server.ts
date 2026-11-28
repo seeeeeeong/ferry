@@ -7,6 +7,7 @@ import {
 } from '@ferry/contract';
 
 export interface ChunkRequest {
+  readonly session: string;
   readonly offset: number;
   readonly checksum: string;
   readonly bytes: Uint8Array;
@@ -40,30 +41,32 @@ interface Exchange {
   readonly finish: (reply: { status: number; body: unknown }) => void;
 }
 
-const UPLOAD_ID = 'upload-1';
+interface Session {
+  readonly name: string;
+  readonly size: number;
+  readonly received: Uint8Array;
+  readonly accepted: Set<number>;
+  acceptedBytes: number;
+}
+
+const sessionId = (path: string): string => path.split('/').at(-1) ?? '';
 
 export class FakeUploadServer {
   readonly attempts: ChunkRequest[] = [];
   readonly starts: unknown[] = [];
   readonly deletes: string[] = [];
   maxInFlight = 0;
-  private readonly received: Uint8Array;
-  private readonly accepted = new Set<number>();
-  private acceptedBytes = 0;
+  private readonly sessions = new Map<string, Session>();
   private inFlight = 0;
   private readonly held: HeldChunk[] = [];
   private readonly waiting: ((chunk: HeldChunk) => void)[] = [];
 
-  constructor(
-    private readonly file: { readonly name: string; readonly size: number },
-    private readonly options: FakeServerOptions = {},
-  ) {
-    this.received = new Uint8Array(file.size);
-    this.acceptedBytes = options.startOffset ?? 0;
-  }
+  constructor(private readonly options: FakeServerOptions = {}) {}
 
-  bytesFrom(offset: number): Uint8Array {
-    return this.received.slice(offset);
+  bytesFrom(offset: number, session = 'upload-1'): Uint8Array {
+    return (
+      this.sessions.get(session)?.received.slice(offset) ?? new Uint8Array()
+    );
   }
 
   nextHeld(): Promise<HeldChunk> {
@@ -81,10 +84,18 @@ export class FakeUploadServer {
       init?.method === 'POST' &&
       typeof init.body === 'string'
     ) {
-      this.starts.push(JSON.parse(init.body));
-      return Promise.resolve(
-        Response.json({ id: UPLOAD_ID, offset: this.options.startOffset ?? 0 }),
-      );
+      const start = JSON.parse(init.body) as { name: string; size: number };
+      this.starts.push(start);
+      const id = `upload-${String(this.starts.length)}`;
+      const offset = this.options.startOffset ?? 0;
+      this.sessions.set(id, {
+        name: start.name,
+        size: start.size,
+        received: new Uint8Array(start.size),
+        accepted: new Set(),
+        acceptedBytes: offset,
+      });
+      return Promise.resolve(Response.json({ id, offset }));
     }
     if (init?.method === 'DELETE') {
       this.deletes.push(input);
@@ -102,11 +113,12 @@ export class FakeUploadServer {
       response: unknown = null;
       responseType = '';
       readonly upload = { addEventListener: this.on('progress') };
+      private path = '';
       private readonly headers = new Map<string, string>();
       private readonly listeners = new Map<string, Listener[]>();
 
-      open(): void {
-        return undefined;
+      open(_method: string, path: string): void {
+        this.path = path;
       }
 
       setRequestHeader(name: string, value: string): void {
@@ -120,6 +132,7 @@ export class FakeUploadServer {
       send(body: Uint8Array): void {
         receive({
           request: {
+            session: sessionId(this.path),
             offset: Number(this.headers.get(UPLOAD_OFFSET_HEADER)),
             checksum: this.headers.get(UPLOAD_CHECKSUM_HEADER) ?? '',
             bytes: body,
@@ -156,7 +169,7 @@ export class FakeUploadServer {
   private receive(exchange: Exchange): void {
     const { request, emit, finish } = exchange;
     const attempt = this.attempts.filter(
-      (a) => a.offset === request.offset,
+      (a) => a.session === request.session && a.offset === request.offset,
     ).length;
     this.attempts.push(request);
     this.inFlight += 1;
@@ -200,19 +213,21 @@ export class FakeUploadServer {
         body: { message: 'Checksum mismatch.', offset: 0 },
       };
     }
-    this.received.set(request.bytes, request.offset);
-    if (!this.accepted.has(request.offset)) {
-      this.accepted.add(request.offset);
-      this.acceptedBytes += request.bytes.byteLength;
+    const session = this.sessions.get(request.session);
+    if (!session) {
+      return { status: 404, body: { message: 'No such upload.', offset: 0 } };
     }
-    const done = this.acceptedBytes >= this.file.size;
+    session.received.set(request.bytes, request.offset);
+    if (!session.accepted.has(request.offset)) {
+      session.accepted.add(request.offset);
+      session.acceptedBytes += request.bytes.byteLength;
+    }
+    const done = session.acceptedBytes >= session.size;
     return {
       status: 200,
       body: {
-        offset: this.acceptedBytes,
-        ...(done
-          ? { saved: { name: this.file.name, size: this.file.size } }
-          : {}),
+        offset: session.acceptedBytes,
+        ...(done ? { saved: { name: session.name, size: session.size } } : {}),
       },
     };
   }
