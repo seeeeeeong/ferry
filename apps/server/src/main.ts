@@ -25,7 +25,14 @@ import { EventStream } from './common/events/event-stream.js';
 import { createHttpServer } from './common/http/http-server.js';
 import { registerRequestGuard } from './common/http/request-guard.js';
 import { registerEventRoute } from './common/http/server-sent-events.js';
+import { trackActivity } from './common/http/track-activity.js';
 import { RandomIds } from './common/id/random-ids.js';
+import { CaffeinateBlocker } from './common/power/caffeinate-blocker.js';
+import { KeepAwake } from './common/power/keep-awake.js';
+import {
+  noSleepBlocker,
+  type SleepBlocker,
+} from './common/power/sleep-blocker.js';
 import { SystemClock } from './common/time/system-clock.js';
 import { registerBenchRoutes } from './domain/bench/adapter/bench-routes.js';
 import { CsvMeasurementLog } from './domain/bench/adapter/csv-measurement-log.js';
@@ -67,11 +74,18 @@ import { StartUpload } from './domain/transfer/usecase/start-upload.js';
 import { WithdrawOffer } from './domain/transfer/usecase/withdraw-offer.js';
 
 const INVITE_REFRESH_MS = 3_000;
+const AWAKE_LINGER_MS = 30_000;
+const TRANSFER_ROUTES = [
+  { method: 'PATCH', url: ROUTES.upload },
+  { method: 'GET', url: ROUTES.download },
+  { method: 'GET', url: ROUTES.view },
+];
 
 export interface FerryOverrides {
   readonly clipboard?: Clipboard;
   readonly interfaces?: InterfaceSource;
   readonly host?: EventStream<HostEvent>;
+  readonly sleepBlocker?: SleepBlocker;
 }
 
 export interface Ferry {
@@ -110,6 +124,21 @@ const messageOf = (error: unknown): string =>
 
 const reportFailure = (host: EventStream<HostEvent>, error: unknown): void => {
   host.publish({ type: 'error', message: messageOf(error) });
+};
+
+const defaultSleepBlocker = (): SleepBlocker =>
+  process.platform === 'darwin' ? new CaffeinateBlocker() : noSleepBlocker;
+
+const keepAwakeDuringTransfers = (
+  app: FastifyInstance,
+  overrides: FerryOverrides,
+): KeepAwake => {
+  const keepAwake = new KeepAwake({
+    blocker: overrides.sleepBlocker ?? defaultSleepBlocker(),
+    lingerMs: AWAKE_LINGER_MS,
+  });
+  trackActivity(app, TRANSFER_ROUTES, keepAwake);
+  return keepAwake;
 };
 
 const createCore = (config: Config, overrides: FerryOverrides): Core => {
@@ -236,6 +265,21 @@ const createPresentInvite = (
     joinPath,
   });
 
+const registerRoutes = async (
+  app: FastifyInstance,
+  core: Core,
+  overrides: FerryOverrides,
+): Promise<KeepAwake> => {
+  registerRequestGuard(app);
+  const keepAwake = keepAwakeDuringTransfers(app, overrides);
+  registerSession(app, core);
+  await registerTransfer(app, core);
+  registerClipboard(app, core);
+  registerBench(app, core);
+  registerEventRoute(app, ROUTES.events, core.phone);
+  return keepAwake;
+};
+
 export const startFerry = async (
   config: Config,
   overrides: FerryOverrides = {},
@@ -245,13 +289,7 @@ export const startFerry = async (
     webRoot: config.webRoot,
     fallbackRoot: tmpdir(),
   });
-  registerRequestGuard(app);
-  registerSession(app, core);
-  await registerTransfer(app, core);
-  registerClipboard(app, core);
-  registerBench(app, core);
-  registerEventRoute(app, ROUTES.events, core.phone);
-
+  const keepAwake = await registerRoutes(app, core, overrides);
   await app.listen({ host: config.host, port: config.port });
   const port = listeningPort(app);
   core.host.publish({
@@ -273,7 +311,10 @@ export const startFerry = async (
       outbox: core.outbox,
       events: core.transferEvents,
     }),
-    close: () => app.close(),
+    close: () => {
+      keepAwake.close();
+      return app.close();
+    },
   };
 };
 
