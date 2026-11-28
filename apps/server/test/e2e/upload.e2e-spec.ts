@@ -20,6 +20,7 @@ let scratch: string;
 let inbox: string;
 let target: UploadTarget;
 let clipboard: MemoryClipboard;
+let sleep: { starts: number; stops: number };
 
 const bytesOf = (text: string): Uint8Array<ArrayBuffer> =>
   new TextEncoder().encode(text);
@@ -28,6 +29,7 @@ beforeEach(async () => {
   scratch = await mkdtemp(join(tmpdir(), 'ferry-upload-'));
   inbox = join(scratch, 'inbox');
   clipboard = new MemoryClipboard('');
+  sleep = { starts: 0, stops: 0 };
   await mkdir(join(scratch, 'web'));
   ferry = await startFerry(
     {
@@ -43,6 +45,14 @@ beforeEach(async () => {
     {
       clipboard,
       interfaces: new StaticInterfaces([lan('en0', '127.0.0.1')]),
+      sleepBlocker: {
+        start: () => {
+          sleep.starts += 1;
+        },
+        stop: () => {
+          sleep.stops += 1;
+        },
+      },
     },
   );
   const view = await ferry.presentInvite.execute();
@@ -197,5 +207,17 @@ describe('resumable upload', () => {
       /^The Mac has .+ free and this file needs 10.0 TB\.$/,
     );
     expect(await readdir(inbox)).toEqual([]);
+  });
+
+  it('keeps the Mac awake while chunks arrive and lets it go on close', async () => {
+    const { id } = await begin(11);
+    expect(sleep.starts).toBe(0);
+
+    await sendChunk(target, { id, offset: 0, bytes: bytesOf('hello') });
+    await sendChunk(target, { id, offset: 5, bytes: bytesOf(' world') });
+    expect(sleep).toEqual({ starts: 1, stops: 0 });
+
+    await ferry.close();
+    expect(sleep).toEqual({ starts: 1, stops: 1 });
   });
 });

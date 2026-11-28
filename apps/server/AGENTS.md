@@ -28,6 +28,7 @@ The root of `src` holds only the composition root `main.ts`, `common/` and `doma
 | `src/common/cli/`       | Argument parsing (`parse-args.ts` drops a leading `--` from `pnpm start --`), usage text, the terminal reporter with the QR code, the JSON line reporter and `HostCommand` reader for `--control`, dropped paths |
 | `src/common/config/`    | Turns arguments into `Config` with defaults: port, receive folder, invite TTL, web root, bench log                                                                                                               |
 | `src/common/http/`      | Fastify setup, `request-guard.ts` (runs before every route), server-sent events, `Content-Disposition`, the plain message page                                                                                   |
+| `src/common/power/`     | `KeepAwake` counts transfer requests and holds a `SleepBlocker` while any is open and for 30 seconds after the last; on macOS that is `/usr/bin/caffeinate -i -w <server pid>`, which also exits with the server |
 | `src/common/events/`    | `EventStream`, the in-process publish and subscribe used for host and phone events                                                                                                                               |
 | `src/domain/network/`   | Picks the share address from the OS interfaces (`lan-address-policy.ts` skips loopback, virtual and VPN interfaces)                                                                                              |
 | `src/domain/invite/`    | Builds the invite URL and hands it to a presenter, which turns it into a `HostEvent`                                                                                                                             |
@@ -54,6 +55,8 @@ The root of `src` holds only the composition root `main.ts`, `common/` and `doma
 The cookie is `Lax` because the phone opens the invite from the camera app, and a `Strict` cookie is dropped on that redirect. Cross-site writes are still stopped by the `Origin` check.
 
 `/view` sets the type from the allowlist with `nosniff`, so an offered HTML or SVG file never renders under ferry's origin.
+
+While a chunk `PATCH`, a download or a `/view` is open, and for 30 seconds after the last one, the server keeps the Mac from idle sleep (`common/http/track-activity.ts` feeding `common/power/keep-awake.ts`). The 30 seconds bridge the gaps between chunks and retries. Closing the lid still sleeps the Mac.
 
 A download whose socket has sent nothing between two checks two minutes apart is destroyed (`common/http/close-when-stalled.ts`), so a browser that blocks or abandons a download without closing the connection does not keep the file open. It watches `bytesWritten` instead of using `setTimeout` on the socket because the Bun binary ignores socket timeouts.
 
