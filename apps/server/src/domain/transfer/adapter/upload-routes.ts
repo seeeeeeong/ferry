@@ -7,10 +7,12 @@ import {
   UPLOAD_OFFSET_HEADER,
   uploadStartSchema,
   type ChunkResultDto,
+  type UnfinishedUploadsDto,
   type UploadStateDto,
 } from '@ferry/contract';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
+import { totalBytes } from '../model/byte-ranges.js';
 import {
   NotEnoughSpaceError,
   UploadChecksumError,
@@ -21,6 +23,7 @@ import {
 import { resumeOffset } from '../model/upload-session.js';
 import type { AppendChunk } from '../usecase/append-chunk.js';
 import type { CancelUpload } from '../usecase/cancel-upload.js';
+import type { ListUnfinishedUploads } from '../usecase/list-unfinished-uploads.js';
 import type { StartUpload } from '../usecase/start-upload.js';
 import { toReceivedFileDto } from './transfer-dto.js';
 
@@ -28,6 +31,7 @@ export interface UploadRoutesDeps {
   readonly startUpload: StartUpload;
   readonly appendChunk: AppendChunk;
   readonly cancelUpload: CancelUpload;
+  readonly listUnfinished: ListUnfinishedUploads;
 }
 
 type UploadRequest = FastifyRequest<{
@@ -131,6 +135,16 @@ export const registerUploadRoutes = (
   app: FastifyInstance,
   deps: UploadRoutesDeps,
 ): void => {
+  app.get(ROUTES.uploads, (): Promise<UnfinishedUploadsDto> =>
+    Promise.resolve({
+      items: deps.listUnfinished.execute().map((session) => ({
+        name: session.name,
+        size: session.size,
+        receivedBytes: totalBytes(session.received),
+      })),
+    }),
+  );
+
   app.post(ROUTES.uploads, (request, reply) =>
     startUpload(deps, request, reply),
   );

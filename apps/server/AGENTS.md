@@ -39,16 +39,17 @@ The root of `src` holds only the composition root `main.ts`, `common/` and `doma
 
 ## HTTP
 
-| Route                                                      | Purpose                                                                                  |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `GET /join?t=`                                             | Redeem the invite, set the `HttpOnly`, `SameSite=Lax` cookie, redirect                   |
-| `GET /api/events`                                          | Server-sent events for the phone (`outbox-changed`, `files-received`, `text-received`)   |
-| `GET /api/outbox`, `GET /api/outbox/:id/download`          | Files the Mac offers                                                                     |
-| `GET /api/outbox/:id/view`                                 | The same file `inline`, only for types in `viewableType` (`@ferry/contract`), else `415` |
-| `POST /api/uploads`, `PATCH` and `DELETE /api/uploads/:id` | Resumable upload                                                                         |
-| `GET /api/receive-folder`                                  | Where uploads land, shown on the phone                                                   |
-| `POST /api/text`, `GET /api/clipboard`                     | Text to the Mac clipboard, Mac clipboard to the phone                                    |
-| `POST /api/bench/sink`, `GET /api/bench/source?bytes=`     | `--bench` only                                                                           |
+| Route                                                      | Purpose                                                                                              |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `GET /join?t=`                                             | Redeem the invite, set the `HttpOnly`, `SameSite=Lax` cookie, redirect                               |
+| `GET /api/events`                                          | Server-sent events for the phone (`outbox-changed`, `files-received`, `text-received`)               |
+| `GET /api/outbox`, `GET /api/outbox/:id/download`          | Files the Mac offers                                                                                 |
+| `GET /api/outbox/:id/view`                                 | The same file `inline`, only for types in `viewableType` (`@ferry/contract`), else `415`             |
+| `POST /api/uploads`, `PATCH` and `DELETE /api/uploads/:id` | Resumable upload                                                                                     |
+| `GET /api/uploads`                                         | Unfinished files (name, size, bytes received), newest first, so the phone can offer to continue them |
+| `GET /api/receive-folder`                                  | Where uploads land, shown on the phone                                                               |
+| `POST /api/text`, `GET /api/clipboard`                     | Text to the Mac clipboard, Mac clipboard to the phone                                                |
+| `POST /api/bench/sink`, `GET /api/bench/source?bytes=`     | `--bench` only                                                                                       |
 
 `request-guard.ts` rejects a `Host` that is not an IP literal or `localhost` (DNS rebinding) and a state-changing request whose `Origin` differs from `Host`, both with `403`. There is no exception for loopback: the menu bar app talks over stdin.
 

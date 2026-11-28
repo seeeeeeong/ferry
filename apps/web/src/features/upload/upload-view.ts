@@ -1,10 +1,14 @@
-import type { UploadResultDto } from '@ferry/contract';
+import type { UnfinishedUploadDto, UploadResultDto } from '@ferry/contract';
 
 import type { UploadProgress } from '../../api/upload-client';
 import { createProgressDial } from '../../components/progress-dial';
 import { el } from '../../lib/dom';
 import { errorMessage } from '../../lib/errors';
 import { SpeedMeter } from '../../lib/speed-meter';
+import {
+  createUnfinishedList,
+  type UnfinishedListView,
+} from './unfinished-list';
 import {
   createUploadProgress,
   type UploadProgressView,
@@ -18,7 +22,19 @@ export interface UploadDeps {
   ) => Promise<UploadResultDto>;
   readonly now: () => number;
   readonly receiveFolder: () => Promise<string>;
+  readonly unfinished: () => Promise<readonly UnfinishedUploadDto[]>;
 }
+
+const refreshUnfinished = (
+  deps: UploadDeps,
+  view: UnfinishedListView,
+): Promise<void> =>
+  deps
+    .unfinished()
+    .then((items) => {
+      view.render(items);
+    })
+    .catch(() => undefined);
 
 const uploadLabel = (files: readonly File[]): string =>
   files.length === 1 ? (files[0]?.name ?? '1 file') : `${files.length} files`;
@@ -62,6 +78,8 @@ export const mountUpload = (deps: UploadDeps): HTMLElement => {
   });
   const dial = createProgressDial('upload-input');
   const progress = createUploadProgress(dial);
+  const unfinished = createUnfinishedList();
+  void refreshUnfinished(deps, unfinished);
   void deps
     .receiveFolder()
     .then((name) => {
@@ -72,12 +90,15 @@ export const mountUpload = (deps: UploadDeps): HTMLElement => {
     const files = [...(input.files ?? [])];
     input.value = '';
     if (files.length > 0) {
-      void runUpload(files, deps, progress);
+      void runUpload(files, deps, progress).then(() =>
+        refreshUnfinished(deps, unfinished),
+      );
     }
   });
   return el('div', { className: 'upload' }, [
     input,
     dial.element,
     progress.element,
+    unfinished.element,
   ]);
 };

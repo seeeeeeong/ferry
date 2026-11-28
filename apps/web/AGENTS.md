@@ -31,6 +31,8 @@ Imports go one way: entries use everything, features use `api/`, `components/` a
 
 Each chunk is checksummed with the slicing-by-8 CRC32 from `@ferry/contract` and sent over `XMLHttpRequest` (for upload progress) by `api/upload-transport.ts`. A chunk that hit a dropped connection, a `409` or a `422` is resent after 1, 2, 4, 8, 8 and 8 seconds; the wait is counted per file and resets after each accepted chunk of that file, and after six failures in a row the whole batch stops. Any other status fails the batch at once. A failure aborts the other chunks in flight, and the call settles only after every worker has stopped. A cancelled batch sends nothing more and deletes the sessions of files that were not saved yet. Picking the same files again resumes each from the offset `POST /api/uploads` returns. Saved files come back in the order they were picked. `test/api/upload-client.spec.ts` covers all of this against `test/support/fake-upload-server.ts`, a fake `fetch` and `XMLHttpRequest` that open one session per `POST`, speak the protocol and can hold chunks to control their order. The checksum must stay fast: the byte-at-a-time version capped real uploads on a phone (see `docs/engineering-notes.md`).
 
+`features/upload/unfinished-list.ts` shows the files the Mac still holds part of (`GET /api/uploads`), fetched when the page opens and after every upload, with a line saying to pick the same file again. The page itself remembers nothing, so after ferry restarts and the phone scans the new code, this list is how the person learns that a file can continue.
+
 Image paste in the text box uploads the image with purpose `clipboard`, so it lands on the Mac clipboard as well as in the receive folder.
 
 ## Rules

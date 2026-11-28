@@ -68,6 +68,7 @@ import { AppendChunk } from './domain/transfer/usecase/append-chunk.js';
 import { CancelUpload } from './domain/transfer/usecase/cancel-upload.js';
 import { FinishDownload } from './domain/transfer/usecase/finish-download.js';
 import { ListOutbox } from './domain/transfer/usecase/list-outbox.js';
+import { ListUnfinishedUploads } from './domain/transfer/usecase/list-unfinished-uploads.js';
 import { OfferFile } from './domain/transfer/usecase/offer-file.js';
 import { OpenDownload } from './domain/transfer/usecase/open-download.js';
 import { StartUpload } from './domain/transfer/usecase/start-upload.js';
@@ -220,6 +221,7 @@ const registerTransfer = async (
       parts,
       events: core.transferEvents,
     }),
+    listUnfinished: new ListUnfinishedUploads(store),
   });
   registerDownloads(app, core);
   return store;

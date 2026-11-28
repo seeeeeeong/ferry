@@ -4,6 +4,7 @@ import {
   fetchMacClipboard,
   fetchOutbox,
   fetchReceiveFolder,
+  fetchUnfinishedUploads,
   sendText,
 } from './api/http-client';
 import { subscribeServerEvents } from './api/server-events';
@@ -49,6 +50,7 @@ const start = (root: HTMLElement): void => {
       upload: uploadFiles,
       now: () => performance.now(),
       receiveFolder: fetchReceiveFolder,
+      unfinished: fetchUnfinishedUploads,
     }),
     inbox.element,
     mountText({

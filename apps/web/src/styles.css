@@ -467,6 +467,13 @@ body::before {
   font-variant-numeric: tabular-nums;
 }
 
+.unfinished-hint {
+  margin: 0;
+  padding: 6px 4px 2px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
 .file-done {
   flex-shrink: 0;
   width: 22px;

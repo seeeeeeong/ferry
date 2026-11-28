@@ -4,7 +4,9 @@ import {
   receiveFolderSchema,
   ROUTES,
   textMessageSchema,
+  unfinishedUploadsSchema,
   type OutboxDto,
+  type UnfinishedUploadDto,
 } from '@ferry/contract';
 
 export class HttpError extends Error {
@@ -30,6 +32,12 @@ export const readJson = async (response: Response): Promise<unknown> => {
 
 export const fetchOutbox = async (): Promise<OutboxDto> =>
   outboxSchema.parse(await readJson(await fetch(ROUTES.outbox)));
+
+export const fetchUnfinishedUploads = async (): Promise<
+  readonly UnfinishedUploadDto[]
+> =>
+  unfinishedUploadsSchema.parse(await readJson(await fetch(ROUTES.uploads)))
+    .items;
 
 export const fetchReceiveFolder = async (): Promise<string> =>
   receiveFolderSchema.parse(await readJson(await fetch(ROUTES.receiveFolder)))
