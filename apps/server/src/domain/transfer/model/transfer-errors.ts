@@ -19,6 +19,16 @@ export class NoAvailableNameError extends Error {
   }
 }
 
+export class NotEnoughSpaceError extends Error {
+  constructor(
+    readonly needed: number,
+    readonly available: number,
+  ) {
+    super('The Mac does not have enough free space for this file.');
+    this.name = 'NotEnoughSpaceError';
+  }
+}
+
 export class UploadNotFoundError extends Error {
   constructor(readonly id: string) {
     super('This upload is gone. Pick the file again.');

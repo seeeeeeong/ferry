@@ -2,9 +2,11 @@ import {
   FALLBACK_FILE_NAME,
   sanitizeFileName,
 } from '../model/file-name-policy.js';
+import { NotEnoughSpaceError } from '../model/transfer-errors.js';
 import {
   fingerprintOf,
   isAbandoned,
+  missingBytes,
   type UploadRequest,
   type UploadSession,
 } from '../model/upload-session.js';
@@ -30,6 +32,7 @@ export class StartUpload {
     await this.dropAbandoned(now);
     const fingerprint = fingerprintOf(request);
     const existing = this.deps.store.findByFingerprint(fingerprint);
+    await this.ensureSpace(existing ? missingBytes(existing) : request.size);
     if (existing) {
       this.deps.events.uploadProgressed(existing);
       return existing;
@@ -48,6 +51,13 @@ export class StartUpload {
     this.deps.store.save(session);
     this.deps.events.uploadProgressed(session);
     return session;
+  }
+
+  private async ensureSpace(needed: number): Promise<void> {
+    const available = await this.deps.parts.availableBytes();
+    if (needed > available) {
+      throw new NotEnoughSpaceError(needed, available);
+    }
   }
 
   private async dropAbandoned(now: Date): Promise<void> {

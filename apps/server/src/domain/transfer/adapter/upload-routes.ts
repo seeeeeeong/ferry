@@ -1,5 +1,6 @@
 import {
   CHUNK_CONTENT_TYPE,
+  formatBytes,
   parseChecksum,
   ROUTES,
   UPLOAD_CHECKSUM_HEADER,
@@ -11,6 +12,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import {
+  NotEnoughSpaceError,
   UploadChecksumError,
   UploadNotFoundError,
   UploadOverflowError,
@@ -41,6 +43,33 @@ const rejectionStatus = (error: UploadRejectedError): number => {
     return 422;
   }
   return error instanceof UploadOverflowError ? 413 : 409;
+};
+
+const spaceMessage = (error: NotEnoughSpaceError): string =>
+  `The Mac has ${formatBytes(error.available)} free and this file needs ${formatBytes(error.needed)}.`;
+
+const startUpload = async (
+  deps: UploadRoutesDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) => {
+  const parsed = uploadStartSchema.safeParse(request.body);
+  if (!parsed.success) {
+    return reply.code(400).send({ message: BAD_START });
+  }
+  try {
+    const session = await deps.startUpload.execute(parsed.data);
+    const state: UploadStateDto = {
+      id: session.id,
+      offset: resumeOffset(session),
+    };
+    return await reply.send(state);
+  } catch (error) {
+    if (error instanceof NotEnoughSpaceError) {
+      return reply.code(507).send({ message: spaceMessage(error) });
+    }
+    throw error;
+  }
 };
 
 const offsetOf = (request: FastifyRequest): number | undefined => {
@@ -102,18 +131,9 @@ export const registerUploadRoutes = (
   app: FastifyInstance,
   deps: UploadRoutesDeps,
 ): void => {
-  app.post(ROUTES.uploads, async (request, reply) => {
-    const parsed = uploadStartSchema.safeParse(request.body);
-    if (!parsed.success) {
-      return reply.code(400).send({ message: BAD_START });
-    }
-    const session = await deps.startUpload.execute(parsed.data);
-    const state: UploadStateDto = {
-      id: session.id,
-      offset: resumeOffset(session),
-    };
-    return reply.send(state);
-  });
+  app.post(ROUTES.uploads, (request, reply) =>
+    startUpload(deps, request, reply),
+  );
 
   void app.register((scope, _options, ready) => {
     scope.addContentTypeParser(
