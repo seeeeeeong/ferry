@@ -71,6 +71,16 @@ final class DashboardTests: XCTestCase {
     XCTAssertEqual(arrivals.map(\.name), ["new.jpg"])
   }
 
+  func testHasEntriesOnceAnyTransferIsListed() {
+    var dashboard = Dashboard()
+    dashboard.apply(.ready(port: 1, receiveDirectory: Samples.downloads), at: now)
+    XCTAssertFalse(dashboard.transfers.hasEntries)
+
+    dashboard.apply(.filesReceived([Samples.file("a.jpg")]), at: now)
+
+    XCTAssertTrue(dashboard.transfers.hasEntries)
+  }
+
   func testRemembersTheLastErrorUntilReady() {
     var dashboard = Dashboard()
 
