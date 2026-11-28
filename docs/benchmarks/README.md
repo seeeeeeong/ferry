@@ -47,20 +47,23 @@ Send each item from the phone to the Mac, then compare with the same item sent b
 scripts/bench/compare-originals.sh ~/Desktop/reference ~/Downloads
 ```
 
-| Check                                                                                 | iPhone (Safari) | Galaxy (Samsung Internet)                                | Galaxy (Chrome) |
-| ------------------------------------------------------------------------------------- | --------------- | -------------------------------------------------------- | --------------- |
-| Photo picked from the photo library arrives identical (HEIC stays HEIC)               |                 | Pass                                                     |                 |
-| Video picked from the photo library arrives identical (not recompressed)              |                 | Pass                                                     |                 |
-| The same photo and video picked from the Files app arrive identical                   |                 | Pass                                                     |                 |
-| Korean file name survives both directions                                             |                 | Pass                                                     |                 |
-| 20 files picked at once all arrive                                                    |                 | Pass                                                     |                 |
-| Download from the Mac lands where the phone expects (Files, Download folder, gallery) |                 | Pass                                                     |                 |
-| The QR code opens a working page from the camera app on the first try (no reload)     |                 | Pass (rechecked on 0.2.1 with the `SameSite=Lax` cookie) |                 |
-| Locking the screen mid-upload: what happens                                           |                 | Resumed and finished, SHA-256 identical (1 GB)           |                 |
-| Mac firewall on: the phone can still connect                                          |                 | Not tested                                               |                 |
-| Copy an image, long-press the Text box, Paste: the image lands on the Mac clipboard   |                 | Pass                                                     |                 |
-| Open a PDF from the Mac, then save it from the browser's viewer                       |                 | Pass                                                     |                 |
-| Turn the screen off mid-download: within 4 minutes the Mac closes the file (`lsof`)   |                 | Pass                                                     |                 |
+| Check                                                                                          | iPhone (Safari) | Galaxy (Samsung Internet)                                                                              | Galaxy (Chrome) |
+| ---------------------------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------ | --------------- |
+| Photo picked from the photo library arrives identical (HEIC stays HEIC)                        |                 | Pass                                                                                                   |                 |
+| Video picked from the photo library arrives identical (not recompressed)                       |                 | Pass                                                                                                   |                 |
+| The same photo and video picked from the Files app arrive identical                            |                 | Pass                                                                                                   |                 |
+| Korean file name survives both directions                                                      |                 | Pass                                                                                                   |                 |
+| 20 files picked at once all arrive                                                             |                 | Pass                                                                                                   |                 |
+| 100 photos picked at once all arrive (0.2.2 chunk queue)                                       |                 | Pass                                                                                                   |                 |
+| Download from the Mac lands where the phone expects (Files, Download folder, gallery)          |                 | Pass                                                                                                   |                 |
+| The QR code opens a working page from the camera app on the first try (no reload)              |                 | Pass (rechecked on 0.2.1 with the `SameSite=Lax` cookie)                                               |                 |
+| Locking the screen mid-upload: what happens                                                    |                 | Resumed and finished, SHA-256 identical (1 GB)                                                         |                 |
+| Mac firewall on: the phone can still connect                                                   |                 | Pass on 0.2.2 (ferry-server allowed once)                                                              |                 |
+| Quit ferry mid-upload, relaunch, pick the same file: resumes                                   |                 | Not finished: the Mac journaled 201 of 1,000 MB on quit and restored it, the file was not picked again |                 |
+| The Mac stays awake during a transfer (`caffeinate` while chunks arrive, gone with the server) |                 | Pass on 0.2.2                                                                                          |                 |
+| Copy an image, long-press the Text box, Paste: the image lands on the Mac clipboard            |                 | Pass                                                                                                   |                 |
+| Open a PDF from the Mac, then save it from the browser's viewer                                |                 | Pass                                                                                                   |                 |
+| Turn the screen off mid-download: within 4 minutes the Mac closes the file (`lsof`)            |                 | Pass                                                                                                   |                 |
 
 ## Results
 
