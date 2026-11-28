@@ -57,17 +57,6 @@ describe('FsPartStorage', () => {
       expect(await readFile(join(directory, 'a.txt'), 'utf8')).toBe('keep');
     }));
 
-  it('clears partial files left by an earlier run', () =>
-    withTempDir(async (directory) => {
-      await writeFile(join(directory, '.ferry-old.part'), 'stale');
-      await writeFile(join(directory, 'photo.jpg'), 'mine');
-
-      const parts = await FsPartStorage.at(directory);
-      await parts.removeLeftovers();
-
-      expect(await readdir(directory)).toEqual(['photo.jpg']);
-    }));
-
   it('reports the free space of its folder', () =>
     withTempDir(async (directory) => {
       const parts = await FsPartStorage.at(directory);

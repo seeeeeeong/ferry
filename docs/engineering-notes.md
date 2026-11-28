@@ -1,6 +1,6 @@
 # Engineering notes
 
-Four problems found and fixed in ferry, each with how it was found, what changed and the evidence. Pull request numbers refer to `seeeeeeong/ferry`.
+Five problems found and fixed in ferry, each with how it was found, what changed and the evidence. Pull request numbers refer to `seeeeeeong/ferry`.
 
 ## 1. Two holes in "trust the Mac itself"
 
@@ -65,3 +65,18 @@ Every file the test server sent was sent in full, including the dropped ones, so
 **Fix.** Files a browser can show (PDF, common pictures, video, audio, plain text) get an **Open** button that serves them `inline` from `/api/outbox/:id/view` (#35). The type comes from an allowlist in `@ferry/contract`, never from sniffing, with `X-Content-Type-Options: nosniff`, so an offered HTML or SVG file cannot run script under ferry's origin; those get `415`.
 
 **Also found.** A blocked download left the connection open without reading, so the server held the file open. `closeWhenStalled` now destroys a download whose socket wrote nothing between two checks two minutes apart. The first version used `setTimeout` on the response, which works in Node, but a probe showed the Bun binary never fires socket timeouts, so it watches `bytesWritten` instead; a stalled 64 MB download against the binary released its file descriptor at the second check (#34).
+
+## 5. What a long transfer could lose
+
+Once large files filled the link, the remaining risks were about losing a transfer rather than slowing it. A 100 GB upload at the measured 630 Mbps takes about 21 minutes, long enough for each of these to happen.
+
+| Risk                                     | Before                                                             | Now                                                                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Power loss right after "saved"           | Rename without sync: the name could exist with missing bytes       | Part synced before the rename, folder after it (#46). 5 ms per 4 MB photo and 50 ms per 1 GB with Node's `F_FULLFSYNC`   |
+| Disk fills up                            | Failed at the first `ENOSPC`, possibly minutes in                  | `507` at `POST /api/uploads` with both sizes, before any byte is written (#47)                                           |
+| Mac idles into sleep                     | Nothing held it awake                                              | `caffeinate -i -w <pid>` while a transfer request is open and 30 s after (#48)                                           |
+| ferry restarts (app quit, update, crash) | Sessions lived in memory and the start-up sweep deleted every part | Sessions checkpointed next to their parts and restored on start; picking the same file resumes from the journaled offset |
+
+The checkpoint order is what makes the journal safe to trust: take the session, sync its part, then write the journal through a rename. Any range in a journal was written before the sync, so a crash can make the journal older than the part but never newer. The cost is one sync per active upload every 5 seconds.
+
+Still open: the phone pauses an upload when its screen turns off, because a Wake Lock needs HTTPS, and closing the lid sleeps the Mac whatever ferry asks.
