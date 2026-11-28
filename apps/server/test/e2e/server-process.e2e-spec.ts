@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -15,7 +15,13 @@ import {
 } from '@ferry/contract';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { uploadWhole } from '../support/upload-client.js';
+import {
+  readChunk,
+  readState,
+  sendChunk,
+  startUpload,
+  uploadWhole,
+} from '../support/upload-client.js';
 
 interface Entry {
   readonly command: string;
@@ -95,6 +101,21 @@ const joinLocally = async (
   return response.headers.get('set-cookie')?.split(';')[0] ?? '';
 };
 
+const connect = async (entry: Entry) => {
+  const server = startServer(entry);
+  const ready = await server.waitFor('ready');
+  const base = `http://127.0.0.1:${String(ready.port)}`;
+  const cookie = await joinLocally(base, (await server.waitFor('invite')).url);
+  const begin = async () =>
+    readState(
+      await startUpload(
+        { base, cookie },
+        { name: 'clip.mov', size: 11, lastModified: 42 },
+      ),
+    );
+  return { ...server, target: { base, cookie }, begin };
+};
+
 describe.each(ENTRIES)('ferry server process (%s)', (_label, entry) => {
   it('serves the phone over HTTP and obeys the app over stdin', async () => {
     const source = join(scratch, 'clip.mov');
@@ -127,5 +148,38 @@ describe.each(ENTRIES)('ferry server process (%s)', (_label, entry) => {
 
     child.stdin.end();
     expect(await exited).toBe(0);
+  });
+
+  it('keeps an unfinished upload across SIGTERM and a restart', async () => {
+    const first = await connect(entry);
+    const { id } = await first.begin();
+    await sendChunk(first.target, {
+      id,
+      offset: 0,
+      bytes: new TextEncoder().encode('hello'),
+    });
+    first.child.kill('SIGTERM');
+    expect(await first.exited).toBe(0);
+    expect(await readdir(join(scratch, 'inbox'))).toContain(
+      `.ferry-${id}.json`,
+    );
+
+    const second = await connect(entry);
+    const resumed = await second.begin();
+    const rest = await readChunk(
+      await sendChunk(second.target, {
+        id: resumed.id,
+        offset: resumed.offset,
+        bytes: new TextEncoder().encode(' world'),
+      }),
+    );
+
+    expect(resumed).toEqual({ id, offset: 5 });
+    expect(rest.saved).toMatchObject({ name: 'clip.mov', size: 11 });
+    expect(await readFile(join(scratch, 'inbox', 'clip.mov'), 'utf8')).toBe(
+      'hello world',
+    );
+    second.child.stdin.end();
+    expect(await second.exited).toBe(0);
   });
 });

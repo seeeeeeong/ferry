@@ -60,8 +60,8 @@ import { RedeemInvite } from './domain/session/usecase/redeem-invite.js';
 import { BroadcastTransferEvents } from './domain/transfer/adapter/broadcast-transfer-events.js';
 import { FsFileInspector } from './domain/transfer/adapter/fs-file-inspector.js';
 import { FsPartStorage } from './domain/transfer/adapter/fs-part-storage.js';
+import { FsUploadStore } from './domain/transfer/adapter/fs-upload-store.js';
 import { MemoryOutbox } from './domain/transfer/adapter/memory-outbox.js';
-import { MemoryUploadStore } from './domain/transfer/adapter/memory-upload-store.js';
 import { registerTransferRoutes } from './domain/transfer/adapter/transfer-routes.js';
 import { registerUploadRoutes } from './domain/transfer/adapter/upload-routes.js';
 import { AppendChunk } from './domain/transfer/usecase/append-chunk.js';
@@ -179,15 +179,24 @@ const registerDownloads = (app: FastifyInstance, core: Core): void => {
   });
 };
 
+const restoreUploads = async (core: Core): Promise<FsUploadStore> => {
+  const report = (error: unknown): void => {
+    reportFailure(core.host, error);
+  };
+  const store = new FsUploadStore({
+    directory: core.config.receiveDirectory,
+    onError: report,
+  });
+  await store.restore(core.clock.now()).catch(report);
+  return store;
+};
+
 const registerTransfer = async (
   app: FastifyInstance,
   core: Core,
-): Promise<void> => {
-  const store = new MemoryUploadStore();
+): Promise<FsUploadStore> => {
   const parts = await FsPartStorage.at(core.config.receiveDirectory);
-  void parts.removeLeftovers().catch((error: unknown) => {
-    reportFailure(core.host, error);
-  });
+  const store = await restoreUploads(core);
   registerUploadRoutes(app, {
     startUpload: new StartUpload({
       store,
@@ -213,6 +222,7 @@ const registerTransfer = async (
     }),
   });
   registerDownloads(app, core);
+  return store;
 };
 
 const registerClipboard = (app: FastifyInstance, core: Core): void => {
@@ -265,19 +275,33 @@ const createPresentInvite = (
     joinPath,
   });
 
+interface Lifecycle {
+  readonly keepAwake: KeepAwake;
+  readonly uploads: FsUploadStore;
+}
+
 const registerRoutes = async (
   app: FastifyInstance,
   core: Core,
   overrides: FerryOverrides,
-): Promise<KeepAwake> => {
+): Promise<Lifecycle> => {
   registerRequestGuard(app);
   const keepAwake = keepAwakeDuringTransfers(app, overrides);
   registerSession(app, core);
-  await registerTransfer(app, core);
+  const uploads = await registerTransfer(app, core);
   registerClipboard(app, core);
   registerBench(app, core);
   registerEventRoute(app, ROUTES.events, core.phone);
-  return keepAwake;
+  return { keepAwake, uploads };
+};
+
+const closeFerry = async (
+  app: FastifyInstance,
+  lifecycle: Lifecycle,
+): Promise<void> => {
+  lifecycle.keepAwake.close();
+  await app.close();
+  await lifecycle.uploads.close();
 };
 
 export const startFerry = async (
@@ -289,7 +313,7 @@ export const startFerry = async (
     webRoot: config.webRoot,
     fallbackRoot: tmpdir(),
   });
-  const keepAwake = await registerRoutes(app, core, overrides);
+  const lifecycle = await registerRoutes(app, core, overrides);
   await app.listen({ host: config.host, port: config.port });
   const port = listeningPort(app);
   core.host.publish({
@@ -311,10 +335,7 @@ export const startFerry = async (
       outbox: core.outbox,
       events: core.transferEvents,
     }),
-    close: () => {
-      keepAwake.close();
-      return app.close();
-    },
+    close: () => closeFerry(app, lifecycle),
   };
 };
 

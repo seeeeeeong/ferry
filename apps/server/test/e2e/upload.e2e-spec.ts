@@ -25,12 +25,7 @@ let sleep: { starts: number; stops: number };
 const bytesOf = (text: string): Uint8Array<ArrayBuffer> =>
   new TextEncoder().encode(text);
 
-beforeEach(async () => {
-  scratch = await mkdtemp(join(tmpdir(), 'ferry-upload-'));
-  inbox = join(scratch, 'inbox');
-  clipboard = new MemoryClipboard('');
-  sleep = { starts: 0, stops: 0 };
-  await mkdir(join(scratch, 'web'));
+const launch = async (): Promise<void> => {
   ferry = await startFerry(
     {
       host: '127.0.0.1',
@@ -61,6 +56,15 @@ beforeEach(async () => {
     base: `http://127.0.0.1:${String(ferry.port)}`,
     cookie: joined.headers.get('set-cookie')?.split(';')[0] ?? '',
   };
+};
+
+beforeEach(async () => {
+  scratch = await mkdtemp(join(tmpdir(), 'ferry-upload-'));
+  inbox = join(scratch, 'inbox');
+  clipboard = new MemoryClipboard('');
+  sleep = { starts: 0, stops: 0 };
+  await mkdir(join(scratch, 'web'));
+  await launch();
 });
 
 afterEach(async () => {
@@ -219,5 +223,26 @@ describe('resumable upload', () => {
 
     await ferry.close();
     expect(sleep).toEqual({ starts: 1, stops: 1 });
+  });
+
+  it('resumes after the Mac restarts ferry', async () => {
+    const { id } = await begin(11);
+    await sendChunk(target, { id, offset: 0, bytes: bytesOf('hello') });
+
+    await ferry.close();
+    await launch();
+    const resumed = await begin(11);
+    const rest = await readChunk(
+      await sendChunk(target, {
+        id: resumed.id,
+        offset: resumed.offset,
+        bytes: bytesOf(' world'),
+      }),
+    );
+
+    expect(resumed).toEqual({ id, offset: 5 });
+    expect(rest.saved).toMatchObject({ name: 'clip.mov', size: 11 });
+    expect(await readFile(join(inbox, 'clip.mov'), 'utf8')).toBe('hello world');
+    expect(await readdir(inbox)).toEqual(['clip.mov']);
   });
 });

@@ -1,4 +1,4 @@
-import { mkdir, open, readdir, rename, rm, statfs } from 'node:fs/promises';
+import { mkdir, open, rename, rm, statfs } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { crc32 } from 'node:zlib';
@@ -10,18 +10,7 @@ import type {
   PublishResult,
   WrittenChunk,
 } from '../port/part-storage.js';
-
-const PART_PREFIX = '.ferry-';
-const PART_SUFFIX = '.part';
-
-const syncPath = async (path: string, flags: string): Promise<void> => {
-  const handle = await open(path, flags);
-  try {
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
-};
+import { partPath, syncPath } from './part-files.js';
 
 const isErrorCode = (error: unknown, code: string): boolean =>
   typeof error === 'object' &&
@@ -35,15 +24,6 @@ export class FsPartStorage implements PartStorage {
   static async at(directory: string): Promise<FsPartStorage> {
     await mkdir(directory, { recursive: true });
     return new FsPartStorage(directory);
-  }
-
-  async removeLeftovers(): Promise<void> {
-    const leftovers = (await readdir(this.directory)).filter(
-      (name) => name.startsWith(PART_PREFIX) && name.endsWith(PART_SUFFIX),
-    );
-    await Promise.all(
-      leftovers.map((name) => rm(join(this.directory, name), { force: true })),
-    );
   }
 
   async create(id: string): Promise<void> {
@@ -99,6 +79,6 @@ export class FsPartStorage implements PartStorage {
   }
 
   private partPath(id: string): string {
-    return join(this.directory, `${PART_PREFIX}${id}${PART_SUFFIX}`);
+    return partPath(this.directory, id);
   }
 }
