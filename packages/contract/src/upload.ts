@@ -32,8 +32,20 @@ export const uploadRejectionSchema = z.object({
   offset: byteCount,
 });
 
+export const unfinishedUploadSchema = z.object({
+  name: z.string(),
+  size: byteCount,
+  receivedBytes: byteCount,
+});
+
+export const unfinishedUploadsSchema = z.object({
+  items: z.array(unfinishedUploadSchema),
+});
+
 export type UploadPurpose = z.infer<typeof uploadPurposeSchema>;
 export type UploadStartDto = z.infer<typeof uploadStartSchema>;
 export type UploadStateDto = z.infer<typeof uploadStateSchema>;
 export type ChunkResultDto = z.infer<typeof chunkResultSchema>;
 export type UploadRejectionDto = z.infer<typeof uploadRejectionSchema>;
+export type UnfinishedUploadDto = z.infer<typeof unfinishedUploadSchema>;
+export type UnfinishedUploadsDto = z.infer<typeof unfinishedUploadsSchema>;

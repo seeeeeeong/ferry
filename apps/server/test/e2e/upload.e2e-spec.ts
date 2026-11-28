@@ -245,4 +245,27 @@ describe('resumable upload', () => {
     expect(await readFile(join(inbox, 'clip.mov'), 'utf8')).toBe('hello world');
     expect(await readdir(inbox)).toEqual(['clip.mov']);
   });
+
+  it('lists unfinished files so the phone can offer to continue them', async () => {
+    const { id } = await begin(11);
+    await sendChunk(target, { id, offset: 0, bytes: bytesOf('hello') });
+    await readState(
+      await startUpload(target, { name: 'empty-yet.mov', size: 3 }),
+    );
+    await readState(
+      await startUpload(target, {
+        name: 'Pasted image.png',
+        size: 3,
+        purpose: 'clipboard',
+      }),
+    );
+
+    const response = await fetch(`${target.base}/api/uploads`, {
+      headers: { cookie: target.cookie },
+    });
+
+    expect(await response.json()).toEqual({
+      items: [{ name: 'clip.mov', size: 11, receivedBytes: 5 }],
+    });
+  });
 });
