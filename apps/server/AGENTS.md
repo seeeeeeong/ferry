@@ -63,7 +63,7 @@ Uploads stream straight to disk, never into memory.
 
 - `POST /api/uploads` opens or resumes a session keyed by name, size, modification time and purpose, and returns `{ id, offset }`.
 - Each `PATCH /api/uploads/:id` carries `upload-offset`, `content-length` and a CRC32 `upload-checksum` (8 hex digits) and is written at that offset into a hidden `.ferry-<id>.part` in the receive folder.
-- Chunks may arrive in any order (the phone keeps two in flight). The session records received byte ranges (`model/byte-ranges.ts`). A chunk it already has is acknowledged without writing. A chunk overlapping received or in-flight bytes gets `409`, a damaged chunk `422` (its range is not recorded), bytes past the end `413`. Every rejection returns the contiguous offset to resume from.
+- Chunks may arrive in any order (the phone keeps up to four in flight across files, at most 16 MiB in total). The session records received byte ranges (`model/byte-ranges.ts`). A chunk it already has is acknowledged without writing. A chunk overlapping received or in-flight bytes gets `409`, a damaged chunk `422` (its range is not recorded), bytes past the end `413`. Every rejection returns the contiguous offset to resume from.
 - The last chunk publishes the part under a free name with an exclusive placeholder and an atomic rename. With purpose `clipboard`, the image also goes onto the Mac clipboard.
 - `DELETE` cancels. Sessions idle for an hour and leftover parts from earlier runs are removed.
 

@@ -79,7 +79,7 @@ Wi-Fi tops out around 1 Gbps, so on a real link the radio, not ferry, should be 
 
 ### Galaxy hotspot, Samsung Internet (2026-11-24)
 
-One Galaxy phone (Android 10, Samsung Internet 30) with the Mac joined to the phone's own hotspot, a 1 GB random file, three rounds with a change between each. Every uploaded copy matched the original's SHA-256. Raw rows are in `runs/galaxy-*.csv`.
+A Galaxy Z Fold8 with Samsung Internet 30 (its user agent reports Android 10, a fixed value Chromium browsers send for privacy) and the Mac joined to the phone's own hotspot, a 1 GB random file, three rounds with a change between each. Every uploaded copy matched the original's SHA-256. Raw rows are in `runs/galaxy-1-baseline.csv` to `runs/galaxy-3-fast-crc.csv`.
 
 | Round | Change                             | Upload probe 256 MB    | Real 1 GB upload | Download 1 GB    |
 | ----- | ---------------------------------- | ---------------------- | ---------------- | ---------------- |
@@ -94,3 +94,19 @@ What each round showed:
 3. Slicing-by-8 CRC32 measured 389 MB/s (3,115 Mbps) on the phone itself, about five times the network rate. The real upload then matched the probe and the download: 31% less time than round 1.
 
 Peak server memory stayed between 94 and 154 MB in every round.
+
+### Galaxy hotspot, many small files (2026-11-28)
+
+The same phone and hotspot, measuring the chunk queue of PR #44 against the page before it. The link read 802.11ax, channel 161 (5 GHz, 80 MHz), transmit rate 864 Mbps, signal -49 dBm, yet carried only about 200 Mbps that day against 630 Mbps on 2026-11-24, so compare the rounds with each other, not with the table above. Test files are 12 MP JPEGs of about 4.0 MB each with distinct contents, and the same 1 GB random file. Only 64 of the 100 photos were picked, the same 64 in every round. The three rounds ran back to back within six minutes, each with its own web build passed through `--web-root`. Every received photo and the 1 GB file matched the originals' SHA-256. Raw rows are in `runs/galaxy-4-before.csv` to `runs/galaxy-6-queue-32.csv`.
+
+| Round | Page                                     | 64 photos (257 MB) | 1 GB upload      | Peak server memory |
+| ----- | ---------------------------------------- | ------------------ | ---------------- | ------------------ |
+| 4     | Before #44: one file at a time           | 17.0 s, 121 Mbps   | 40.4 s, 198 Mbps | 151 MB             |
+| 5     | Chunk queue, four workers, 16 MiB budget | 10.9 s, 188 Mbps   | 37.3 s, 214 Mbps | 125 MB             |
+| 6     | Chunk queue, four workers, 32 MiB budget | 11.4 s, 181 Mbps   | 39.9 s, 200 Mbps | 175 MB             |
+
+Photo time runs from the first photo's start to the last photo's end.
+
+1. One file at a time reached 61% of the 1 GB rate of the same round: each photo waited for its own session request and its last chunk's answer before the next began.
+2. The queue cut the batch by 36% and brought it to 88% of the 1 GB rate of its round. Each photo took longer on its own (median 325 ms against 244 ms) because four share the air, but they overlap.
+3. Doubling the budget to 32 MiB changed nothing beyond noise: with four workers and 4 MB photos, 16 MiB already lets all four run, and the 1 GB file was limited by the link. The budget stays at 16 MiB.
