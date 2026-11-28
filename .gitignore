@@ -9,3 +9,5 @@ bundle/
 .build/
 build/
 *.bun-build
+/docs/
+/scripts/

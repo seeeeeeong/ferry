@@ -10,10 +10,10 @@ A tool for sending files and text between a laptop and a phone on the same Wi-Fi
 | `apps/web`          | The phone's page, plain TypeScript built by Vite into static files that the server serves                                | `apps/web/AGENTS.md`    |
 | `apps/mac`          | Swift menu bar app. Runs the server, compiled into one Bun executable, in `--control` mode; signing and notarization     | `apps/mac/AGENTS.md`    |
 | `packages/contract` | Routes, zod schemas, types, CRC32 and host protocol fixtures shared by server, web and Mac. Knows nothing about the apps |                         |
-| `docs/`             | `engineering-notes.md` (problems found and fixed, with numbers), `benchmarks/` (procedure, results, run CSVs), `design/` |                         |
-| `scripts/bench/`    | Link info, original file comparison and CSV summary for device measurements                                              |                         |
 
 One upload: the phone page reads a file in 8 MB chunks and sends them with CRC32 checksums to `/api/uploads/:id`; the server writes each at its offset into a part file and renames it into the receive folder when the ranges cover the file. The server reports progress as `HostEvent`s, which the terminal prints and the menu bar app reads as JSON lines.
+
+`docs/` (engineering notes, benchmarks, design mockups) and `scripts/` (device measurement helpers) are kept locally and ignored by git.
 
 ## Commands
 

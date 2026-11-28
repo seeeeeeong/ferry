@@ -2,8 +2,6 @@
 
 Send files and text between your laptop and your phone on the same Wi-Fi or hotspot. The phone needs only a browser: scan the QR code the laptop shows and the page opens. Nothing goes over the internet.
 
-How the security holes, the upload bottlenecks and the app size were found and fixed, with numbers: [docs/engineering-notes.md](docs/engineering-notes.md).
-
 ## Requirements
 
 A fresh clone builds on a Mac with these tools. No secrets or `.env` file are needed.
@@ -55,8 +53,6 @@ Options: `--port`, `--dir`, `--ttl` (minutes an invite link stays valid). Run `p
 Paste an image into the Text box on the phone and it goes straight onto the Mac clipboard, ready for `⌘V`. The image is also saved in the receive folder.
 
 If the connection drops mid-upload (a locked screen, a Wi-Fi blip), the page retries and continues from the last chunk the Mac confirmed; picking the same file again also resumes it. Every 8 MB chunk carries a CRC32 checksum, so a damaged chunk is resent instead of saved.
-
-Measured numbers and the device checklist live in [docs/benchmarks](docs/benchmarks/README.md).
 
 ## Security
 
