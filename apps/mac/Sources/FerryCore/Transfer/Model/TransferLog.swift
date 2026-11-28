@@ -9,6 +9,10 @@ public struct TransferLog: Equatable {
 
   public init() {}
 
+  public var hasEntries: Bool {
+    !receiving.isEmpty || !sent.isEmpty || !received.isEmpty
+  }
+
   public mutating func replaceSent(with items: [OutboxItem]) {
     let previous = Dictionary(
       uniqueKeysWithValues: sent.compactMap { file in file.lastDownloadMs.map { (file.id, $0) } })

@@ -26,6 +26,8 @@ enum Tokens {
   static let qrSide: CGFloat = 112
   static let tileSide: CGFloat = 28
   static let gap: CGFloat = 10
+  static let rowBleed: CGFloat = 6
+  static let transferListMaxHeight: CGFloat = 320
 
   static let numbers = Font.system(size: 11, design: .rounded).monospacedDigit()
   static let english = Locale(identifier: "en_US")

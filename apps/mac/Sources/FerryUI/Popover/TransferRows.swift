@@ -93,12 +93,12 @@ private struct TransferRow<Accessory: View>: View {
       accessory
     }
     .padding(.vertical, 5)
-    .padding(.horizontal, 6)
+    .padding(.horizontal, Tokens.rowBleed)
     .background(
       hovering ? Tokens.rowHover : .clear,
       in: RoundedRectangle(cornerRadius: Tokens.radiusRow, style: .continuous)
     )
-    .padding(.horizontal, -6)
+    .padding(.horizontal, -Tokens.rowBleed)
     .contentShape(Rectangle())
   }
 }

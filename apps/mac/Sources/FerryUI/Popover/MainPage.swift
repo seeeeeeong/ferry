@@ -11,26 +11,8 @@ struct MainPage: View {
       Header(dashboard: model.dashboard)
       InviteCard(dashboard: model.dashboard, onRestart: model.restartServer)
       DropZone(onDrop: model.offer, onChoose: model.chooseFilesToOffer)
-      if !transfers.receiving.isEmpty {
-        TransferSection(title: "Receiving") {
-          ForEach(transfers.receiving) { upload in
-            ReceivingRow(upload: upload)
-          }
-        }
-      }
-      if !transfers.sent.isEmpty {
-        TransferSection(title: "Sent") {
-          ForEach(transfers.sent) { file in
-            SentRow(file: file) { model.withdraw(file) }
-          }
-        }
-      }
-      if !transfers.received.isEmpty {
-        TransferSection(title: "Received") {
-          ForEach(transfers.received) { file in
-            ReceivedRow(file: file) { model.reveal(file) }
-          }
-        }
+      if transfers.hasEntries {
+        TransferList(model: model)
       }
       if let error = model.dashboard.lastError {
         Text(error).font(.system(size: 11)).foregroundStyle(Tokens.danger)
@@ -61,6 +43,43 @@ private struct Header: View {
     case .running: return "No network"
     case .stopped: return "Stopped"
     }
+  }
+}
+
+private struct TransferList: View {
+  @ObservedObject var model: PopoverViewModel
+
+  private var transfers: TransferLog { model.dashboard.transfers }
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: Tokens.gap) {
+        if !transfers.receiving.isEmpty {
+          TransferSection(title: "Receiving") {
+            ForEach(transfers.receiving) { upload in
+              ReceivingRow(upload: upload)
+            }
+          }
+        }
+        if !transfers.sent.isEmpty {
+          TransferSection(title: "Sent") {
+            ForEach(transfers.sent) { file in
+              SentRow(file: file) { model.withdraw(file) }
+            }
+          }
+        }
+        if !transfers.received.isEmpty {
+          TransferSection(title: "Received") {
+            ForEach(transfers.received) { file in
+              ReceivedRow(file: file) { model.reveal(file) }
+            }
+          }
+        }
+      }
+      .padding(.horizontal, Tokens.rowBleed)
+    }
+    .frame(maxHeight: Tokens.transferListMaxHeight)
+    .padding(.horizontal, -Tokens.rowBleed)
   }
 }
 
