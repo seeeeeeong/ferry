@@ -4,9 +4,9 @@ const svg = (body: string, attributes: string): string =>
 const STROKE =
   'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
 
-export const LOGO_ICON = svg(
-  '<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M6 20h12"/>',
-  `${STROKE} stroke-width="2.6"`,
+export const QR_ICON = svg(
+  '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2M20 14v6h-6"/>',
+  `${STROKE} stroke-width="1.8"`,
 );
 
 export const SEND_ICON = svg(

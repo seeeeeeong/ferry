@@ -71,6 +71,23 @@ final class DashboardTests: XCTestCase {
     XCTAssertEqual(arrivals.map(\.name), ["new.jpg"])
   }
 
+  func testIsReadyOnlyWhileAnInviteIsShown() {
+    var dashboard = Dashboard()
+    XCTAssertEqual(dashboard.readiness, .preparing)
+
+    dashboard.apply(.ready(port: 1, receiveDirectory: Samples.downloads), at: now)
+    XCTAssertEqual(dashboard.readiness, .preparing)
+
+    dashboard.apply(.invite(Samples.invite), at: now)
+    XCTAssertEqual(dashboard.readiness, .ready)
+
+    dashboard.apply(.inviteUnavailable(reason: "No network"), at: now)
+    XCTAssertEqual(dashboard.readiness, .unavailable)
+
+    dashboard.update(.stopped(reason: "Quit"))
+    XCTAssertEqual(dashboard.readiness, .unavailable)
+  }
+
   func testHasEntriesOnceAnyTransferIsListed() {
     var dashboard = Dashboard()
     dashboard.apply(.ready(port: 1, receiveDirectory: Samples.downloads), at: now)
