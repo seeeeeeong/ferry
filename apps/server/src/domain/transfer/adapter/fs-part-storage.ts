@@ -14,6 +14,15 @@ import type {
 const PART_PREFIX = '.ferry-';
 const PART_SUFFIX = '.part';
 
+const syncPath = async (path: string, flags: string): Promise<void> => {
+  const handle = await open(path, flags);
+  try {
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
+};
+
 const isErrorCode = (error: unknown, code: string): boolean =>
   typeof error === 'object' &&
   error !== null &&
@@ -63,6 +72,7 @@ export class FsPartStorage implements PartStorage {
   }
 
   async publish(id: string, name: string): Promise<PublishResult> {
+    await syncPath(this.partPath(id), 'r+');
     const target = join(this.directory, name);
     const placeholder = await open(target, 'wx').catch((error: unknown) => {
       if (isErrorCode(error, 'EEXIST')) {
@@ -75,6 +85,7 @@ export class FsPartStorage implements PartStorage {
     }
     await placeholder.close();
     await rename(this.partPath(id), target);
+    await syncPath(this.directory, 'r');
     return { status: 'published', path: target };
   }
 
