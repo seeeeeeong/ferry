@@ -1,4 +1,4 @@
-import { mkdir, open, readdir, rename, rm } from 'node:fs/promises';
+import { mkdir, open, readdir, rename, rm, statfs } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { crc32 } from 'node:zlib';
@@ -91,6 +91,11 @@ export class FsPartStorage implements PartStorage {
 
   async remove(id: string): Promise<void> {
     await rm(this.partPath(id), { force: true });
+  }
+
+  async availableBytes(): Promise<number> {
+    const stats = await statfs(this.directory);
+    return stats.bavail * stats.bsize;
   }
 
   private partPath(id: string): string {

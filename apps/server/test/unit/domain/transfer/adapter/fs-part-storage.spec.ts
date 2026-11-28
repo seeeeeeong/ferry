@@ -67,4 +67,11 @@ describe('FsPartStorage', () => {
 
       expect(await readdir(directory)).toEqual(['photo.jpg']);
     }));
+
+  it('reports the free space of its folder', () =>
+    withTempDir(async (directory) => {
+      const parts = await FsPartStorage.at(directory);
+
+      expect(await parts.availableBytes()).toBeGreaterThan(0);
+    }));
 });

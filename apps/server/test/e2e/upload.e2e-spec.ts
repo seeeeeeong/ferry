@@ -184,4 +184,18 @@ describe('resumable upload', () => {
 
     expect(clipboard.image).toBe(join(inbox, 'Pasted image.png'));
   });
+
+  it('refuses a file larger than the free space before writing anything', async () => {
+    const response = await startUpload(target, {
+      name: 'huge.bin',
+      size: 10 ** 13,
+    });
+
+    expect(response.status).toBe(507);
+    const body = (await response.json()) as { message: string };
+    expect(body.message).toMatch(
+      /^The Mac has .+ free and this file needs 10.0 TB\.$/,
+    );
+    expect(await readdir(inbox)).toEqual([]);
+  });
 });

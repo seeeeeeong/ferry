@@ -1,4 +1,9 @@
-import { contiguousEnd, coversRange, type ByteRange } from './byte-ranges.js';
+import {
+  contiguousEnd,
+  coversRange,
+  totalBytes,
+  type ByteRange,
+} from './byte-ranges.js';
 
 export type UploadPurpose = 'file' | 'clipboard';
 
@@ -46,3 +51,6 @@ export const isComplete = (session: UploadSession): boolean =>
 
 export const resumeOffset = (session: UploadSession): number =>
   contiguousEnd(session.received);
+
+export const missingBytes = (session: UploadSession): number =>
+  session.size - totalBytes(session.received);

@@ -4,6 +4,7 @@ import { CopyImage } from '../../../../../src/domain/clipboard/usecase/copy-imag
 import { MemoryUploadStore } from '../../../../../src/domain/transfer/adapter/memory-upload-store.js';
 import { totalBytes } from '../../../../../src/domain/transfer/model/byte-ranges.js';
 import {
+  NotEnoughSpaceError,
   UploadBusyError,
   UploadNotFoundError,
   UploadOffsetError,
@@ -29,6 +30,7 @@ class MemoryParts implements PartStorage {
   readonly parts = new Map<string, number>();
   readonly published = new Map<string, string>();
   hold: Promise<void> = Promise.resolve();
+  free = Number.POSITIVE_INFINITY;
 
   constructor(private readonly taken = new Set<string>()) {}
 
@@ -57,6 +59,10 @@ class MemoryParts implements PartStorage {
 
   async remove(id: string): Promise<void> {
     this.parts.delete(id);
+  }
+
+  async availableBytes(): Promise<number> {
+    return this.free;
   }
 }
 
@@ -144,6 +150,39 @@ describe('StartUpload', () => {
     await start.execute({ name: 'b', size: 3, lastModified: 1 });
 
     expect(parts.parts.has(stale.id)).toBe(false);
+  });
+});
+
+describe('StartUpload free space', () => {
+  it('refuses a file larger than the free space and creates no part', async () => {
+    const { start, parts } = setup();
+    parts.free = 4;
+
+    await expect(
+      start.execute({ name: 'a', size: 5, lastModified: 1 }),
+    ).rejects.toMatchObject(
+      Object.assign(new NotEnoughSpaceError(5, 4), { needed: 5, available: 4 }),
+    );
+    expect(parts.parts.size).toBe(0);
+  });
+
+  it('asks only for the bytes still missing when resuming', async () => {
+    const { start, append, parts } = setup();
+    const session = await start.execute({
+      name: 'a',
+      size: 6,
+      lastModified: 1,
+    });
+    await append.execute(piece(session.id, 0, 'abc'));
+    parts.free = 3;
+
+    const resumed = await start.execute({
+      name: 'a',
+      size: 6,
+      lastModified: 1,
+    });
+
+    expect(resumed.id).toBe(session.id);
   });
 });
 

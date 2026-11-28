@@ -19,4 +19,5 @@ export interface PartStorage {
   write(chunk: ChunkWrite): Promise<WrittenChunk>;
   publish(id: string, name: string): Promise<PublishResult>;
   remove(id: string): Promise<void>;
+  availableBytes(): Promise<number>;
 }
