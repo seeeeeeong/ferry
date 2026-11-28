@@ -4,6 +4,7 @@ import SwiftUI
 
 enum Tokens {
   static let accent = dynamic(light: 0x007AFF, dark: 0x0A84FF)
+  static let accentTide = dynamic(light: 0x18C4C8, dark: 0x3FD9D6)
   static let accentSoft = dynamic(light: 0x007AFF, dark: 0x0A84FF, lightAlpha: 0.12, darkAlpha: 0.2)
   static let card = dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0.66, darkAlpha: 0.06)
   static let cardLine = dynamic(light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.1, darkAlpha: 0.12)
@@ -14,14 +15,11 @@ enum Tokens {
   static let success = dynamic(light: 0x34C759, dark: 0x30D158)
   static let danger = dynamic(light: 0xFF3B30, dark: 0xFF453A)
   static let rowHover = dynamic(light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.05, darkAlpha: 0.07)
-  static let iconTop = Color(nsColor: NSColor(hex: 0x3A93FF, alpha: 1))
-  static let iconBottom = Color(nsColor: NSColor(hex: 0x006BF0, alpha: 1))
 
   static let radiusInner: CGFloat = 12
   static let radiusRow: CGFloat = 8
   static let radiusTile: CGFloat = 7
   static let radiusQR: CGFloat = 12
-  static let iconCornerRatio: CGFloat = 0.225
   static let popoverWidth: CGFloat = 340
   static let qrSide: CGFloat = 112
   static let tileSide: CGFloat = 28

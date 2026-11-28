@@ -7,10 +7,12 @@
   --text: #1d1d1f;
   --muted: #6e6e73;
   --accent: #007aff;
+  --accent-2: #18c4c8;
   --accent-soft: rgba(0, 122, 255, 0.12);
   --accent-ring: rgba(0, 122, 255, 0.18);
   --on-accent: #ffffff;
   --success: #34c759;
+  --warning: #ff9f0a;
   --danger: #ff3b30;
   --track: rgba(120, 120, 128, 0.16);
   --glass: rgba(255, 255, 255, 0.62);
@@ -20,8 +22,6 @@
   --wall-a: #8ec5ff;
   --wall-b: #b8f0e0;
   --wall-c: #ffd6e8;
-  --icon-top: #3a93ff;
-  --icon-bottom: #006bf0;
   --kind-image: linear-gradient(160deg, #ffd60a, #ff9f0a);
   --kind-video: linear-gradient(160deg, #5ac8fa, #007aff);
   --kind-audio: linear-gradient(160deg, #ff7eb3, #ff2d55);
@@ -57,9 +57,11 @@
     --text: #f5f5f7;
     --muted: #98989d;
     --accent: #0a84ff;
+    --accent-2: #3fd9d6;
     --accent-soft: rgba(10, 132, 255, 0.2);
     --accent-ring: rgba(10, 132, 255, 0.3);
     --success: #30d158;
+    --warning: #ffb340;
     --danger: #ff453a;
     --track: rgba(120, 120, 128, 0.3);
     --glass: rgba(30, 30, 34, 0.55);
@@ -70,6 +72,13 @@
     --wall-c: #4a1838;
     --shadow-card: 0 18px 40px -24px rgba(0, 0, 0, 0.9);
   }
+}
+
+@font-face {
+  font-family: 'Ferry Wordmark';
+  src: url('./assets/fonts/ferry-wordmark.woff2') format('woff2');
+  font-weight: 900;
+  font-display: block;
 }
 
 * {
@@ -120,67 +129,99 @@ body::before {
 .top {
   display: flex;
   align-items: center;
-  gap: 11px;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
 }
 
-.app-icon {
-  flex-shrink: 0;
-  width: 42px;
-  height: 42px;
-  border-radius: var(--radius-icon);
-  display: grid;
-  place-items: center;
-  color: #ffffff;
-  background: linear-gradient(180deg, var(--icon-top), var(--icon-bottom));
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -0.5px 0 rgba(0, 0, 0, 0.15),
-    0 4px 10px -4px rgba(0, 90, 220, 0.55);
-}
-
-.app-icon svg {
-  width: 56%;
-  height: 56%;
-}
-
-.lockup {
-  display: grid;
-  gap: 1px;
-}
-
-.brand {
+.wordmark {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 21px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  padding-bottom: 0.08em;
+  font-family: 'Ferry Wordmark', ui-rounded, var(--font-display);
+  font-size: 32px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  color: transparent;
+  background: linear-gradient(
+      100deg,
+      var(--accent) 0%,
+      var(--accent-2) 25%,
+      var(--accent) 50%,
+      var(--accent-2) 75%,
+      var(--accent) 100%
+    )
+    0 0 / 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
 }
 
-.badge {
+.top[data-state='online'] .wordmark {
+  animation: tide 6s linear infinite;
+}
+
+.top[data-state='offline'] .wordmark,
+.top[data-state='expired'] .wordmark {
+  background-image: linear-gradient(var(--muted), var(--muted));
+  opacity: 0.75;
+}
+
+@keyframes tide {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.status-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 6px 11px 6px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-strong);
+  border: 0.5px solid var(--glass-line);
   font-size: 13px;
-  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--warning);
 }
 
-.badge::before {
+.status-pill::before {
   content: '';
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--muted);
+  background: currentColor;
 }
 
-.badge[data-state='online']::before {
-  background: var(--success);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 22%, transparent);
+.status-pill[hidden],
+.status-icon[hidden] {
+  display: none;
 }
 
-.badge[data-state='offline']::before,
-.badge[data-state='expired']::before {
-  background: var(--danger);
+.top[data-state='expired'] .status-pill {
+  color: var(--danger);
+}
+
+.top[data-state='expired'] .status-pill::before {
+  display: none;
+}
+
+.status-icon {
+  display: grid;
+  width: 15px;
+  height: 15px;
+}
+
+.status-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top[data-state='online'] .wordmark {
+    animation: none;
+  }
 }
 
 .group {

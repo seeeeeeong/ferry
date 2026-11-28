@@ -9,12 +9,10 @@ import {
 } from './api/http-client';
 import { subscribeServerEvents } from './api/server-events';
 import { uploadFiles, uploadFile } from './api/upload-client';
-import { createConnectionBadge } from './components/connection-badge';
-import { LOGO_ICON } from './components/icons';
+import { createAppHeader } from './components/app-header';
 import { mountInbox, type InboxView } from './features/inbox/inbox-view';
 import { mountText } from './features/text/text-view';
 import { mountUpload } from './features/upload/upload-view';
-import { el } from './lib/dom';
 
 const refreshInbox = async (inbox: InboxView): Promise<void> => {
   const outbox = await fetchOutbox().catch(() => undefined);
@@ -36,16 +34,10 @@ const sendPastedImage = async (image: File): Promise<void> => {
 };
 
 const start = (root: HTMLElement): void => {
-  const badge = createConnectionBadge();
+  const header = createAppHeader();
   const inbox = mountInbox();
   root.append(
-    el('header', { className: 'top' }, [
-      el('span', { className: 'app-icon', innerHTML: LOGO_ICON }),
-      el('div', { className: 'lockup' }, [
-        el('h1', { className: 'brand', textContent: 'ferry' }),
-        badge.element,
-      ]),
-    ]),
+    header.element,
     mountUpload({
       upload: uploadFiles,
       now: () => performance.now(),
@@ -66,7 +58,7 @@ const start = (root: HTMLElement): void => {
       }
     },
     onState: (state) => {
-      badge.set(state);
+      header.set(state);
       if (state === 'online') {
         void refreshInbox(inbox);
       }

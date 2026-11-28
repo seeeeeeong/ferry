@@ -27,8 +27,7 @@ private struct Header: View {
 
   var body: some View {
     HStack(spacing: 8) {
-      AppIcon(side: 24)
-      Text("ferry").font(.system(size: 15, weight: .bold)).tracking(-0.3)
+      Wordmark(readiness: dashboard.readiness, size: 22)
       Spacer()
       Text(subtitle).font(Tokens.numbers).foregroundStyle(Tokens.muted)
     }
