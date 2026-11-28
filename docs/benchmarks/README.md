@@ -77,6 +77,17 @@ Measured on the Mac itself over `127.0.0.1` with curl on 2026-11-24 (Apple silic
 
 Wi-Fi tops out around 1 Gbps, so on a real link the radio, not ferry, should be the bottleneck.
 
+#### Why the Galaxy download ran 7% under its probe
+
+On the Galaxy hotspot the 1 GB file download reached 662 Mbps against 710 Mbps for the download probe. Both are timed the same way by the server, from the request to the last byte handed to the socket, so the gap is either the server reading a real file or something on the phone. On 2026-11-28 the same server served the same 1 GB random file and the 1 GB zero probe back to back over `127.0.0.1`, three rounds each, with `fetch` reading every byte:
+
+| Server               | File download     | Zero probe        | Peak RSS      |
+| -------------------- | ----------------- | ----------------- | ------------- |
+| Node (`dist/`)       | 18.1 to 22.0 Gbps | 48.4 to 54.2 Gbps | 172 MB        |
+| Bun binary (the app) | 23.1 to 24.6 Gbps | 52.5 to 56.8 Gbps | 106 to 122 MB |
+
+Reading the file costs the server about half its loopback rate, but that rate is still more than 25 times the 0.66 Gbps the radio carried, so the server is not where the 7% goes. The remaining difference sits on the phone, which discards the probe in memory but hands the file to the browser's download manager to write to storage, or in run-to-run variance between a 256 MB probe and a 1 GB file. It was not chased further.
+
 ### Galaxy hotspot, Samsung Internet (2026-11-24)
 
 A Galaxy Z Fold8 with Samsung Internet 30 (its user agent reports Android 10, a fixed value Chromium browsers send for privacy) and the Mac joined to the phone's own hotspot, a 1 GB random file, three rounds with a change between each. Every uploaded copy matched the original's SHA-256. Raw rows are in `runs/galaxy-1-baseline.csv` to `runs/galaxy-3-fast-crc.csv`.
