@@ -5,7 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
+  accessStateSchema,
   downloadPath,
+  handoffSchema,
+  helloSchema,
   outboxSchema,
   ROUTES,
   type HostEvent,
@@ -16,7 +19,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { EventStream } from '../../src/common/events/event-stream.js';
 import { startFerry, type Ferry } from '../../src/main.js';
-import { lan, MemoryClipboard, StaticInterfaces } from '../support/fakes.js';
+import {
+  lan,
+  MemoryClipboard,
+  RecordingAnnouncer,
+  StaticInterfaces,
+} from '../support/fakes.js';
 import { startUpload, uploadWhole } from '../support/upload-client.js';
 
 interface Harness {
@@ -43,7 +51,8 @@ beforeEach(async () => {
   const ferry = await startFerry(
     {
       host: '127.0.0.1',
-      port: 0,
+      ports: [0],
+      announceName: false,
       receiveDirectory: inbox,
       stateDirectory: join(scratch, 'state'),
       inviteTtlMs: 60_000,
@@ -57,6 +66,7 @@ beforeEach(async () => {
       clipboard,
       host,
       interfaces: new StaticInterfaces([lan('en0', '127.0.0.1')]),
+      announcer: new RecordingAnnouncer(),
     },
   );
   harness = {
@@ -91,6 +101,26 @@ const statusWithHost = (path: string, host: string): Promise<number> =>
       (response) => {
         response.resume();
         resolve(response.statusCode ?? 0);
+      },
+    );
+    outgoing.on('error', reject);
+    outgoing.end();
+  });
+
+const getWithHost = (
+  url: URL,
+  host: string,
+): Promise<{ status: number; cookie: string }> =>
+  new Promise((resolve, reject) => {
+    const outgoing = httpRequest(
+      `${harness.base}${url.pathname}${url.search}`,
+      { headers: { host } },
+      (response) => {
+        response.resume();
+        resolve({
+          status: response.statusCode ?? 0,
+          cookie: response.headers['set-cookie']?.[0]?.split(';')[0] ?? '',
+        });
       },
     );
     outgoing.on('error', reject);
@@ -133,10 +163,12 @@ describe('ferry over HTTP', () => {
     const page = await fetch(`${harness.base}/`);
     const api = await fetch(`${harness.base}${ROUTES.outbox}`);
     const forged = await fetch(`${harness.base}/join?t=guess`);
+    const access = await fetch(`${harness.base}${ROUTES.access}`);
 
-    expect(page.status).toBe(401);
+    expect(page.status).toBe(200);
     expect(api.status).toBe(401);
     expect(forged.status).toBe(403);
+    expect(await access.json()).toEqual({ state: 'none' });
   });
 
   it('sets a session cookie the browser keeps when the camera app opens the invite', async () => {
@@ -439,6 +471,95 @@ describe('remembered devices', () => {
   });
 });
 
+describe('asking the Mac for access without a QR code', () => {
+  const askForAccess = async () => {
+    const response = await fetch(`${harness.base}${ROUTES.access}`, {
+      method: 'POST',
+      headers: { origin: harness.base },
+    });
+    return {
+      body: accessStateSchema.parse(await response.json()),
+      cookie: response.headers.get('set-cookie')?.split(';')[0] ?? '',
+    };
+  };
+
+  const pendingDevice = () => {
+    const event = harness.hostEvents.findLast(
+      (candidate) => candidate.type === 'devices-changed',
+    );
+    return event?.type === 'devices-changed'
+      ? event.devices.find((device) => device.state === 'pending')
+      : undefined;
+  };
+
+  it('waits with a code until the Mac approves the device', async () => {
+    const { body, cookie } = await askForAccess();
+    const waiting = pendingDevice();
+    const blocked = await fetch(`${harness.base}${ROUTES.outbox}`, {
+      headers: { cookie },
+    });
+
+    harness.ferry.answerAccessRequest.approve(waiting?.id ?? '');
+    const state = await fetch(`${harness.base}${ROUTES.access}`, {
+      headers: { cookie },
+    });
+    const allowed = await fetch(`${harness.base}${ROUTES.outbox}`, {
+      headers: { cookie },
+    });
+
+    expect(body).toEqual({ state: 'pending', code: waiting?.code });
+    expect(waiting?.code).toMatch(/^\d{4}$/);
+    expect(blocked.status).toBe(401);
+    expect(await state.json()).toEqual({ state: 'approved' });
+    expect(allowed.status).toBe(200);
+  });
+
+  it('turns a declined device away', async () => {
+    const { cookie } = await askForAccess();
+
+    harness.ferry.answerAccessRequest.decline(pendingDevice()?.id ?? '');
+    const state = await fetch(`${harness.base}${ROUTES.access}`, {
+      headers: { cookie },
+    });
+
+    expect(await state.json()).toEqual({ state: 'declined' });
+  });
+
+  it('moves a phone from the IP address to ferry.local', async () => {
+    const cookie = await joinWithInvite();
+    const authority = `ferry.local:${String(harness.ferry.port)}`;
+    const hello = helloSchema.parse(
+      await (
+        await fetch(`${harness.base}${ROUTES.hello}`, { headers: { cookie } })
+      ).json(),
+    );
+    const handoff = handoffSchema.parse(
+      await (
+        await fetch(`${harness.base}${ROUTES.handoff}`, {
+          method: 'POST',
+          headers: { cookie, origin: harness.base },
+        })
+      ).json(),
+    );
+
+    const moved = await getWithHost(new URL(handoff.url), authority);
+    const old = await fetch(`${harness.base}${ROUTES.outbox}`, {
+      headers: { cookie },
+    });
+    const fresh = await fetch(`${harness.base}${ROUTES.outbox}`, {
+      headers: { cookie: moved.cookie },
+    });
+
+    expect(hello).toMatchObject({
+      deviceName: 'Browser',
+      localUrl: `http://${authority}`,
+    });
+    expect(moved.status).toBe(302);
+    expect(old.status).toBe(401);
+    expect(fresh.status).toBe(200);
+  });
+});
+
 describe('ferry against other sites', () => {
   it('needs the invite even for requests from the Mac itself', async () => {
     const response = await fetch(`${harness.base}${ROUTES.clipboard}`);
@@ -458,6 +579,12 @@ describe('ferry against other sites', () => {
     expect(await statusWithHost(ROUTES.clipboard, `127.0.0.1:${port}`)).toBe(
       401,
     );
+    expect(await statusWithHost(ROUTES.clipboard, `ferry.local:${port}`)).toBe(
+      401,
+    );
+    expect(
+      await statusWithHost(ROUTES.clipboard, `ferry.local.evil:${port}`),
+    ).toBe(403);
   });
 
   it('refuses uploads sent from another origin', async () => {
@@ -468,5 +595,30 @@ describe('ferry against other sites', () => {
 
     expect(foreign.status).toBe(403);
     expect(own.status).toBe(200);
+  });
+});
+
+describe('choosing a port', () => {
+  it('falls back to a free port when the preferred one is taken', async () => {
+    const taken = harness.ferry.port;
+    const second = await startFerry(
+      {
+        host: '127.0.0.1',
+        ports: [taken, 0],
+        announceName: false,
+        receiveDirectory: join(harness.scratch, 'second-inbox'),
+        stateDirectory: join(harness.scratch, 'second-state'),
+        inviteTtlMs: 60_000,
+        downloadIdleTimeoutMs: 500,
+        presenceGraceMs: 50,
+        webRoot: undefined,
+        benchLog: undefined,
+        files: [],
+      },
+      { clipboard: new MemoryClipboard('') },
+    );
+
+    expect(second.port).not.toBe(taken);
+    await second.close();
   });
 });

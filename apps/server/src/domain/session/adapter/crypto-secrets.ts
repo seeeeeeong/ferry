@@ -1,4 +1,9 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import {
+  createHash,
+  randomBytes,
+  randomInt,
+  timingSafeEqual,
+} from 'node:crypto';
 
 import type { Secrets } from '../port/secrets.js';
 
@@ -16,6 +21,10 @@ export class CryptoSecrets implements Secrets {
 
   digest(secret: string): string {
     return createHash('sha256').update(secret).digest('hex');
+  }
+
+  confirmationCode(): string {
+    return String(randomInt(0, 10_000)).padStart(4, '0');
   }
 
   matches(expected: string, actual: string): boolean {

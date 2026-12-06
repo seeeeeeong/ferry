@@ -68,6 +68,9 @@ const startServer = (entry: Entry) => {
       scratch,
       '--state-dir',
       join(scratch, 'state'),
+      '--port',
+      '0',
+      '--no-local-name',
     ],
     { stdio: ['pipe', 'pipe', 'inherit'] },
   );

@@ -31,6 +31,8 @@ final class HostProtocolFixtureTests: XCTestCase {
     let commands: [ServerCommand] = [
       .offer(path: "/Users/me/Movies/a.mov", target: "d1"),
       .withdraw(id: "a1"),
+      .approve(id: "d2"),
+      .decline(id: "d2"),
       .forget(id: "d1"),
       .rename(id: "d1", name: "Lee's iPhone"),
     ]

@@ -26,6 +26,7 @@ export const hostEventSchema = z.discriminatedUnion('type', [
     interfaceName: z.string(),
     alternatives: z.array(z.string()),
     expiresAt: z.iso.datetime(),
+    localName: z.string().optional(),
   }),
   z.object({ type: z.literal('invite-unavailable'), reason: z.string() }),
   z.object({
@@ -72,6 +73,8 @@ export const hostCommandSchema = z.discriminatedUnion('command', [
     target: nonEmpty.optional(),
   }),
   z.object({ command: z.literal('withdraw'), id: nonEmpty }),
+  z.object({ command: z.literal('approve'), id: nonEmpty }),
+  z.object({ command: z.literal('decline'), id: nonEmpty }),
   z.object({ command: z.literal('forget'), id: nonEmpty }),
   z.object({
     command: z.literal('rename'),

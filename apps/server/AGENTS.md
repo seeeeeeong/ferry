@@ -11,7 +11,7 @@ pnpm --filter @ferry/server compile   # bundle/ferry-server, one Bun executable 
 pnpm build && pnpm start -- ~/Movies/a.mov   # from the root: start and offer a file
 ```
 
-Options are in `src/common/cli/usage.ts`: `--port`, `--dir`, `--state-dir`, `--ttl`, `--control` (JSON lines for the menu bar app), `--web-root`, `--bench <csv>`.
+Options are in `src/common/cli/usage.ts`: `--port`, `--dir`, `--state-dir`, `--no-local-name`, `--ttl`, `--control` (JSON lines for the menu bar app), `--web-root`, `--bench <csv>`.
 
 ## Layout
 
@@ -43,6 +43,9 @@ The root of `src` holds only the CLI entry `main.ts`, the composition root `app/
 | Route                                                      | Purpose                                                                                              |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `GET /join?t=`                                             | Redeem the invite once, remember the device, set the `HttpOnly`, `SameSite=Lax` cookie, redirect     |
+| `GET /join?h=`                                             | Redeem a hand-off token from `POST /api/handoff`: the same device gets a new cookie on this address  |
+| `GET`, `POST /api/access`                                  | Without a QR code: ask the Mac to approve this browser, then poll until approved or declined         |
+| `GET /api/hello`, `POST /api/handoff`, `GET /api/ping`     | The Mac and device names and `ferry.local`, a one-minute hand-off token, a reachability check        |
 | `GET /api/events`                                          | Server-sent events for the phone (`outbox-changed`, `files-received`, `text-received`)               |
 | `GET /api/outbox`, `GET /api/outbox/:id/download`          | Files the Mac offers to this device (to every device, or to this one)                                |
 | `GET /api/outbox/:id/view`                                 | The same file `inline`, only for types in `viewableType` (`@ferry/contract`), else `415`             |
@@ -52,17 +55,25 @@ The root of `src` holds only the CLI entry `main.ts`, the composition root `app/
 | `POST /api/text`, `GET /api/clipboard`                     | Text to the Mac clipboard, Mac clipboard to the phone                                                |
 | `POST /api/bench/sink`, `GET /api/bench/source?bytes=`     | `--bench` only                                                                                       |
 
-`request-guard.ts` rejects a `Host` that is not an IP literal or `localhost` (DNS rebinding) and a state-changing request whose `Origin` differs from `Host`, both with `403`. There is no exception for loopback: the menu bar app talks over stdin.
+`request-guard.ts` rejects a `Host` that is not an IP literal, `localhost` or exactly `ferry.local` (DNS rebinding) and a state-changing request whose `Origin` differs from `Host`, both with `403`. There is no exception for loopback: the menu bar app talks over stdin.
 
 The cookie is `Lax` because the phone opens the invite from the camera app, and a `Strict` cookie is dropped on that redirect. Cross-site writes are still stopped by the `Origin` check.
 
 The phone's `outbox-changed` event carries no items; the phone reads `GET /api/outbox` again, which lists only what is offered to it, so one phone never learns what another was sent.
+
+## Address
+
+Without `--port` the server tries port 80 and falls back to any free port when 80 is taken or refused (`EADDRINUSE`, `EACCES`; Linux refuses ports under 1024). On macOS it announces `ferry.local` at the share address with `dns-sd -P` (`domain/network/adapter/dns-sd-announcer.ts`) and announces again when the address changes, so the phone can open `http://ferry.local` (with the port when it is not 80). `dns-sd` runs under `/bin/sh`, which kills it when the server's pipe closes, so a crashed server does not leave the name behind. `--no-local-name` turns this off; the tests pass it, and in-process tests leave `announceName` false.
+
+The QR code keeps the IP address because it always works. The phone page then checks `GET /api/ping` on `ferry.local` with a `no-cors` request; when that answers it asks `POST /api/handoff` for a token and moves to `http://ferry.local/join?h=`, which gives the same device a new cookie there. Cookies belong to one address, so the move needs this extra step. A phone whose browser cannot resolve `.local` stays on the IP address.
 
 ## Devices
 
 Redeeming an invite remembers the phone as a `Device` in `devices.json` in the state folder (`~/Library/Application Support/ferry` on macOS, `$XDG_STATE_HOME/ferry` elsewhere, or `--state-dir`). The cookie holds a 32 byte secret with a `Max-Age` of 400 days, the most Chrome keeps; the file holds only its SHA-256, next to a public `id` that host events and commands use. An invite token works once: redeeming it clears the invite and the next refresh shows a new code. Devices not seen for 90 days are dropped at start.
 
 The name comes from the user agent and is only a guess (`iPhone`, `iPad`, `Android phone`, `Android tablet`): iPhones do not send a model, Chrome on Android hides it, and iPadOS Safari sends a Mac user agent. A second phone of the same kind becomes `iPhone 2`. The host renames it with the `rename` command.
+
+A browser without a cookie can ask to join instead of scanning: the page is public (the API is not), `POST /api/access` makes an access request with a 4 digit code and a cookie, the host sees it as a `pending` device with that code, and `approve` or `decline` answers it. Requests expire after two minutes (swept with the invite refresh) and at most three wait at a time, so a stranger on the network cannot flood the Mac. An approved request becomes a device with the cookie it already holds.
 
 A device is online while it has an open `/api/events` stream and for 5 seconds after the last one closes (`adapter/phone-presence.ts`), so a phone that reloads or briefly backgrounds the tab does not flicker. Every change goes to the host as `devices-changed` with the whole list. `forget` deletes the device and closes its streams, so its cookie stops working at once.
 

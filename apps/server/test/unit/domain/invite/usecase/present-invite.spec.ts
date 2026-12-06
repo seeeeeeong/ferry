@@ -2,12 +2,14 @@ import { joinPath } from '@ferry/contract';
 import { describe, expect, it } from 'vitest';
 
 import { PresentInvite } from '../../../../../src/domain/invite/usecase/present-invite.js';
+import { AnnounceName } from '../../../../../src/domain/network/usecase/announce-name.js';
 import { ResolveShareAddress } from '../../../../../src/domain/network/usecase/resolve-share-address.js';
 import { MemorySessionStore } from '../../../../../src/domain/session/adapter/memory-session-store.js';
 import { OpenSession } from '../../../../../src/domain/session/usecase/open-session.js';
 import {
   lan,
   ManualClock,
+  RecordingAnnouncer,
   RecordingPresenter,
   SequenceSecrets,
   StaticInterfaces,
@@ -16,6 +18,7 @@ import {
 const setup = () => {
   const interfaces = new StaticInterfaces([lan('en0', '172.20.10.3')]);
   const presenter = new RecordingPresenter();
+  const announcer = new RecordingAnnouncer();
   const presentInvite = new PresentInvite({
     openSession: new OpenSession({
       store: new MemorySessionStore(),
@@ -25,13 +28,32 @@ const setup = () => {
     }),
     resolveShareAddress: new ResolveShareAddress(interfaces),
     presenter,
+    announceName: new AnnounceName({ announcer, port: 5300 }),
     port: 5300,
     joinPath,
   });
-  return { interfaces, presenter, presentInvite };
+  return { interfaces, presenter, presentInvite, announcer };
 };
 
 describe('PresentInvite', () => {
+  it('announces ferry.local at the share address and follows it', async () => {
+    const { interfaces, presenter, presentInvite, announcer } = setup();
+
+    await presentInvite.execute();
+    await presentInvite.execute();
+    interfaces.interfaces = [lan('en0', '192.168.0.7')];
+    await presentInvite.execute();
+    interfaces.interfaces = [];
+    await presentInvite.execute();
+
+    expect(announcer.calls).toEqual([
+      '172.20.10.3:5300',
+      '192.168.0.7:5300',
+      'stop',
+    ]);
+    expect(presenter.shown[0]?.localName).toBe('ferry.local:5300');
+  });
+
   it('shows the invite link once while nothing changes', async () => {
     const { presenter, presentInvite } = setup();
 

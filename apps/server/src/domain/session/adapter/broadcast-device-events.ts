@@ -8,8 +8,9 @@ const toDeviceDto = (device: DeviceView): DeviceDto => ({
   id: device.id,
   name: device.name,
   kind: device.kind,
-  state: device.online ? 'online' : 'offline',
+  state: device.state,
   lastSeenAt: device.lastSeenAt.toISOString(),
+  ...(device.code === undefined ? {} : { code: device.code }),
 });
 
 export class BroadcastDeviceEvents implements DeviceEvents {

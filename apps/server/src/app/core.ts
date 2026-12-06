@@ -10,6 +10,7 @@ import { BroadcastClipboardEvents } from '../domain/clipboard/adapter/broadcast-
 import { MacClipboard } from '../domain/clipboard/adapter/mac-clipboard.js';
 import type { Clipboard } from '../domain/clipboard/port/clipboard.js';
 import type { InterfaceSource } from '../domain/network/port/interface-source.js';
+import type { NameAnnouncer } from '../domain/network/port/name-announcer.js';
 import { BroadcastDeviceEvents } from '../domain/session/adapter/broadcast-device-events.js';
 import { CryptoSecrets } from '../domain/session/adapter/crypto-secrets.js';
 import { FileDeviceStore } from '../domain/session/adapter/file-device-store.js';
@@ -25,6 +26,7 @@ export interface FerryOverrides {
   readonly interfaces?: InterfaceSource;
   readonly host?: EventStream<HostEvent>;
   readonly sleepBlocker?: SleepBlocker;
+  readonly announcer?: NameAnnouncer;
 }
 
 export interface Core {
@@ -78,8 +80,10 @@ export const createCore = async (
   const host = overrides.host ?? new EventStream<HostEvent>();
   const clock = new SystemClock();
   const devices = await openDevices(config, host, clock);
+  const sessions = new MemorySessionStore();
   const roster = new DeviceRoster({
     devices,
+    store: sessions,
     events: new BroadcastDeviceEvents(host),
     clock,
   });
@@ -87,7 +91,7 @@ export const createCore = async (
     config,
     clock,
     secrets: new CryptoSecrets(),
-    sessions: new MemorySessionStore(),
+    sessions,
     devices,
     roster,
     presence: new PhonePresence({ roster, graceMs: config.presenceGraceMs }),

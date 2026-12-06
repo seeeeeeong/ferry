@@ -4,4 +4,5 @@ export interface InviteView {
   readonly interfaceName: string;
   readonly alternatives: readonly string[];
   readonly expiresAt: Date;
+  readonly localName: string | undefined;
 }

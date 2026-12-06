@@ -4,3 +4,12 @@ export class DeviceNotFoundError extends Error {
     this.name = 'DeviceNotFoundError';
   }
 }
+
+export class TooManyAccessRequestsError extends Error {
+  constructor() {
+    super(
+      'Too many devices are waiting for the Mac to approve them. Try again in two minutes.',
+    );
+    this.name = 'TooManyAccessRequestsError';
+  }
+}

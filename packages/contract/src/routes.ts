@@ -1,8 +1,13 @@
 export const INVITE_TOKEN_PARAM = 't';
+export const HANDOFF_TOKEN_PARAM = 'h';
 export const BENCH_SIZE_PARAM = 'bytes';
 
 export const ROUTES = {
   join: '/join',
+  access: '/api/access',
+  hello: '/api/hello',
+  handoff: '/api/handoff',
+  ping: '/api/ping',
   uploads: '/api/uploads',
   upload: '/api/uploads/:id',
   outbox: '/api/outbox',
