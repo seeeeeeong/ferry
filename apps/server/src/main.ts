@@ -18,6 +18,7 @@ import { createTerminalReporter } from './common/cli/terminal-reporter.js';
 import { USAGE } from './common/cli/usage.js';
 import { loadConfig } from './common/config/load-config.js';
 import { EventStream } from './common/events/event-stream.js';
+import { openUrl } from './common/os/open-url.js';
 
 export {
   startFerry,
@@ -114,6 +115,9 @@ const runCli = async (): Promise<void> => {
   const ferry = await startFerry(config, { host });
   await ferry.presentInvite.execute();
   await offerAll(ferry, config.files);
+  if (!args.control && args.openHost) {
+    openUrl(ferry.hostUrl, process.platform);
+  }
   keepRunning(ferry, args.control);
 };
 

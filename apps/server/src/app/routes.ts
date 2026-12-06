@@ -1,6 +1,6 @@
 import { tmpdir } from 'node:os';
 
-import { ROUTES } from '@ferry/contract';
+import { ROUTES, type HostCommand } from '@ferry/contract';
 import type { FastifyInstance } from 'fastify';
 
 import { createHttpServer } from '../common/http/http-server.js';
@@ -24,6 +24,7 @@ import { registerClipboardRoutes } from '../domain/clipboard/adapter/clipboard-r
 import { CopyImage } from '../domain/clipboard/usecase/copy-image.js';
 import { ReceiveText } from '../domain/clipboard/usecase/receive-text.js';
 import { ShareText } from '../domain/clipboard/usecase/share-text.js';
+import { registerHostRoutes } from '../domain/host/adapter/host-routes.js';
 import { LOCAL_HOST_NAME } from '../domain/network/model/local-name.js';
 import { registerAccessRoutes } from '../domain/session/adapter/access-routes.js';
 import { registerSessionRoutes } from '../domain/session/adapter/session-routes.js';
@@ -205,7 +206,23 @@ export const createApp = (core: Core): FastifyInstance =>
 export interface RouteOptions {
   readonly overrides: FerryOverrides;
   readonly identity: HostIdentity;
+  readonly runCommand: (command: HostCommand) => Promise<void>;
 }
+
+const registerHost = (
+  app: FastifyInstance,
+  core: Core,
+  runCommand: (command: HostCommand) => Promise<void>,
+): void => {
+  registerHostRoutes(app, {
+    token: core.hostToken,
+    matches: (expected, actual) => core.secrets.matches(expected, actual),
+    state: core.hostState,
+    events: core.host,
+    run: runCommand,
+    staging: core.staging,
+  });
+};
 
 export const registerRoutes = async (
   app: FastifyInstance,
@@ -215,6 +232,7 @@ export const registerRoutes = async (
   registerRequestGuard(app, [LOCAL_HOST_NAME]);
   const keepAwake = keepAwakeDuringTransfers(app, options.overrides);
   registerSession(app, core, options.identity);
+  registerHost(app, core, options.runCommand);
   const uploads = await registerTransfer(app, core);
   registerClipboard(app, core);
   registerBench(app, core);

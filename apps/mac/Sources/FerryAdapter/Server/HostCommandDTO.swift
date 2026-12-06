@@ -30,6 +30,9 @@ struct HostCommandDTO: Encodable {
       try container.encode("rename", forKey: .command)
       try container.encode(id, forKey: .id)
       try container.encode(name, forKey: .name)
+    case .reveal(let name):
+      try container.encode("reveal", forKey: .command)
+      try container.encode(name, forKey: .name)
     }
   }
 }

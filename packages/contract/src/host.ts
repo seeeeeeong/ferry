@@ -18,6 +18,7 @@ export const hostEventSchema = z.discriminatedUnion('type', [
     type: z.literal('ready'),
     port: z.number().int().positive(),
     receiveDirectory: z.string(),
+    hostUrl: z.string().optional(),
   }),
   z.object({
     type: z.literal('invite'),
@@ -66,6 +67,8 @@ export const hostEventSchema = z.discriminatedUnion('type', [
 
 const nonEmpty = z.string().min(1);
 
+export const hostSessionSchema = z.object({ token: nonEmpty });
+
 export const hostCommandSchema = z.discriminatedUnion('command', [
   z.object({
     command: z.literal('offer'),
@@ -76,6 +79,7 @@ export const hostCommandSchema = z.discriminatedUnion('command', [
   z.object({ command: z.literal('approve'), id: nonEmpty }),
   z.object({ command: z.literal('decline'), id: nonEmpty }),
   z.object({ command: z.literal('forget'), id: nonEmpty }),
+  z.object({ command: z.literal('reveal'), name: nonEmpty }),
   z.object({
     command: z.literal('rename'),
     id: nonEmpty,

@@ -4,3 +4,4 @@
 {"command":"decline","id":"d2"}
 {"command":"forget","id":"d1"}
 {"command":"rename","id":"d1","name":"Lee's iPhone"}
+{"command":"reveal","name":"clip.mov"}
