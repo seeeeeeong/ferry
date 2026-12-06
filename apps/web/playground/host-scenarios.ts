@@ -39,7 +39,9 @@ const baseDevices = (options: HostOptions): DeviceDto[] => {
   const online = options.step !== 'waiting';
   const iphone = device({
     id: 'iphone',
-    name: options.longNames ? "Lee Sinseong's iPhone 15 Pro Max" : 'iPhone',
+    name: options.longNames
+      ? "Alexandra Whitfield's iPhone 15 Pro Max"
+      : 'iPhone',
     state: online ? 'online' : 'offline',
     lastSeenAt: ago(online ? 0 : 3 * MINUTE),
   });
@@ -142,7 +144,7 @@ export const hostScenario = (options: HostOptions): HostState => {
   const state: HostState = {
     ...initialHostState,
     port: 80,
-    receiveDirectory: '/Users/lee/Downloads/ferry',
+    receiveDirectory: '/Users/sam/Downloads',
     invite: {
       status: 'ready',
       url: 'http://192.168.35.163/join?t=demo',

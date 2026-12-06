@@ -30,8 +30,8 @@ const step: PhoneStep =
   PHONE_STEPS.find((candidate) => candidate === stepParam) ?? 'connected';
 const macName =
   params.get('long') === '1'
-    ? "Lee Sinseong's MacBook Pro 16-inch"
-    : "leesinseong's MacBook Pro";
+    ? "Alexandra Whitfield's MacBook Pro 16-inch"
+    : "Sam's MacBook Pro";
 const sessions = new Map<
   string,
   { name: string; size: number; received: number }
