@@ -43,6 +43,13 @@ public final class UserNotificationNotifier: NSObject, TransferNotifier,
     deliver(content, id: UUID().uuidString)
   }
 
+  public func notifySaved(file: String, by device: String) {
+    let content = UNMutableNotificationContent()
+    content.title = "\(device) saved \(file)"
+    content.body = "The phone downloaded the file you sent."
+    deliver(content, id: UUID().uuidString)
+  }
+
   public func userNotificationCenter(
     _ center: UNUserNotificationCenter,
     didReceive response: UNNotificationResponse,

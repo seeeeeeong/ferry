@@ -24,6 +24,12 @@ export interface ReceivedBatch {
   readonly at: string;
 }
 
+export interface SentBatch {
+  readonly target: string | undefined;
+  readonly items: readonly HostOutboxItemDto[];
+  readonly at: string;
+}
+
 export type SlotItem =
   | { readonly kind: 'problem'; readonly key: string; readonly message: string }
   | {
@@ -40,6 +46,17 @@ export type SlotItem =
       readonly kind: 'done';
       readonly key: string;
       readonly batch: ReceivedBatch;
+    }
+  | {
+      readonly kind: 'sent';
+      readonly key: string;
+      readonly batch: SentBatch;
+    }
+  | {
+      readonly kind: 'duplicate';
+      readonly key: string;
+      readonly fresh: DeviceDto;
+      readonly old: DeviceDto;
     };
 
 export type ActivityKind =
@@ -58,6 +75,7 @@ export interface ActivityEntry {
 export interface SlotContext {
   readonly dismissedAt: string | undefined;
   readonly problem: string | undefined;
+  readonly keptApart?: ReadonlySet<string>;
 }
 
 export const isPresent = (device: DeviceDto): boolean =>
@@ -130,11 +148,79 @@ export const latestBatch = (
   return { deviceId: first.deviceId, files, at: first.at };
 };
 
+const NUMBERED = /^(.+) \d+$/;
+
+export const duplicatePairs = (
+  state: HostState,
+  keptApart: ReadonlySet<string> = new Set(),
+): readonly SlotItem[] =>
+  state.devices.flatMap((fresh) => {
+    const base = NUMBERED.exec(fresh.name)?.[1];
+    const old = state.devices.find(
+      (candidate) =>
+        candidate.name === base &&
+        candidate.kind === fresh.kind &&
+        candidate.state === 'offline',
+    );
+    if (fresh.state !== 'online' || !old || keptApart.has(fresh.id)) {
+      return [];
+    }
+    return [
+      { kind: 'duplicate', key: `duplicate-${fresh.id}`, fresh, old } as const,
+    ];
+  });
+
+const isFresh = (at: string, dismissedAt: string | undefined): boolean =>
+  Date.now() - Date.parse(at) < FRESH_MS &&
+  (dismissedAt === undefined || dismissedAt < at);
+
+export const latestSent = (
+  state: HostState,
+  dismissedAt: string | undefined,
+): SentBatch | undefined => {
+  const [newest] = state.outbox.toSorted((a, b) =>
+    b.offeredAt.localeCompare(a.offeredAt),
+  );
+  if (!newest || !isFresh(newest.offeredAt, dismissedAt)) {
+    return undefined;
+  }
+  const start = Date.parse(newest.offeredAt) - BATCH_WINDOW_MS;
+  const items = state.outbox.filter(
+    (item) =>
+      item.target === newest.target && Date.parse(item.offeredAt) >= start,
+  );
+  return { target: newest.target, items, at: newest.offeredAt };
+};
+
+export const isSavedBy = (item: HostOutboxItemDto): boolean =>
+  item.target === undefined
+    ? item.receivedBy.length > 0
+    : item.receivedBy.includes(item.target);
+
+const resultTime = (item: SlotItem): string =>
+  item.kind === 'done' || item.kind === 'sent' ? item.batch.at : '';
+
+const resultItems = (
+  state: HostState,
+  dismissedAt: string | undefined,
+): SlotItem[] => {
+  const batch = latestBatch(state, dismissedAt);
+  const sent = latestSent(state, dismissedAt);
+  const items: SlotItem[] = [
+    ...(batch
+      ? [{ kind: 'done', key: `done-${batch.at}`, batch } as const]
+      : []),
+    ...(sent
+      ? [{ kind: 'sent', key: `sent-${sent.at}`, batch: sent } as const]
+      : []),
+  ];
+  return items.sort((a, b) => resultTime(b).localeCompare(resultTime(a)));
+};
+
 export const slotItems = (
   state: HostState,
   context: SlotContext,
 ): readonly SlotItem[] => {
-  const batch = latestBatch(state, context.dismissedAt);
   return [
     ...(context.problem === undefined
       ? []
@@ -157,9 +243,8 @@ export const slotItems = (
           group,
         }) as const,
     ),
-    ...(batch
-      ? [{ kind: 'done', key: `done-${batch.at}`, batch } as const]
-      : []),
+    ...duplicatePairs(state, context.keptApart),
+    ...resultItems(state, context.dismissedAt),
   ];
 };
 
@@ -215,6 +300,7 @@ const fromUpload = (upload: UploadProgressDto): ActivityEntry => ({
 
 export interface ActivityOptions {
   readonly hide: ReceivedBatch | undefined;
+  readonly hideSent?: SentBatch;
   readonly live: boolean;
 }
 
@@ -228,7 +314,9 @@ export const activityEntries = (
     .filter((entry) => !hidden.has(entry as ReceivedEntry))
     .filter((entry) => !(entry.kind === 'sent' && offered.has(entry.name)))
     .map(fromRecent);
-  const settled = [...state.outbox.map(fromOutbox), ...recent].sort((a, b) =>
+  const shownAsSent = new Set(options.hideSent?.items.map((item) => item.id));
+  const outbox = state.outbox.filter((item) => !shownAsSent.has(item.id));
+  const settled = [...outbox.map(fromOutbox), ...recent].sort((a, b) =>
     b.at.localeCompare(a.at),
   );
   return options.live

@@ -23,9 +23,15 @@ public final class TrackDashboard: ServerObserver {
       notifier.notifyText(length: length)
     case .imageCopied(let name):
       notifier.notifyImage(name: name)
+    case .downloadFinished(let download):
+      notifier.notifySaved(file: download.file.name, by: deviceName(download.deviceId))
     default:
       break
     }
     presenter?.present(dashboard)
+  }
+
+  private func deviceName(_ id: String?) -> String {
+    dashboard.devices.first { $0.id == id }?.name ?? "Your phone"
   }
 }

@@ -84,7 +84,7 @@ const registerSession = (
   identity: HostIdentity,
 ): void => {
   const { sessions: store, devices, roster, secrets, clock } = core;
-  const handOff = new HandOff({ store, devices, secrets, clock });
+  const handOff = new HandOff({ store, devices, secrets, clock, roster });
   const checkAccess = new CheckAccess({ store, devices, secrets, clock });
   registerSessionRoutes(app, {
     redeemInvite: new RedeemInvite({ store, devices, roster, secrets, clock }),

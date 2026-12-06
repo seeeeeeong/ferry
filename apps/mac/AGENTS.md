@@ -8,6 +8,8 @@ The popover shows the server's web host screen (`apps/web/host.html`) in a `WKWe
 
 The page talks to the app through the `ferry` script message handler (`HostBridge`): `resize` sets the popover height, `pick-files` opens `NSOpenPanel` and offers the chosen paths to the device the page named, `reveal` shows a received file in Finder. The receive folder is changed in Settings, and its path is the Open Folder tooltip. Files dropped on the popover never reach the page as `File` objects: `DropCatchingWebView` takes their paths and calls `window.ferryHost.dropPaths(paths, x, y)`, the page decides the target device as for any drop and answers `offer-paths`, and the app sends `offer` lines with that `target`, so nothing is copied. Files dropped on the menu bar icon go to the only online device, or to every device when there is not exactly one.
 
+The popover's behavior is `applicationDefined`: `OutsideClickCloser` closes it on a click in another app, on Escape, or from the icon, but not when the click in another app starts a drag, so a file can be dragged from Finder into the open popover, and the open panel from Choose files does not close it either. When a phone downloads a file the Mac offered (`download-finished`), `TrackDashboard` posts a "<phone> saved <file>" notification.
+
 ## Layout
 
 The package is split into SwiftPM targets so the compiler enforces the dependency direction. Inside each target, folders follow features, the same as `apps/server/src/domain`.

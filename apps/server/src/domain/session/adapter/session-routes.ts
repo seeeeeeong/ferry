@@ -8,7 +8,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { messagePage } from '../../../common/http/message-page.js';
 import { setRequestDevice } from '../../../common/http/request-device.js';
-import type { DeviceCredentials } from '../model/session.js';
+import type { Device } from '../model/session.js';
 import type { AuthorizeRequest } from '../usecase/authorize-request.js';
 import type { HandOff } from '../usecase/hand-off.js';
 import type { RedeemInvite } from '../usecase/redeem-invite.js';
@@ -25,6 +25,14 @@ export interface SessionRoutesDeps {
   readonly redeemInvite: RedeemInvite;
   readonly handOff: HandOff;
   readonly authorizeRequest: AuthorizeRequest;
+}
+
+const WELCOME_PATH = '/?welcome=1';
+
+interface Joined {
+  readonly device: Device;
+  readonly secret: string | undefined;
+  readonly landing: string;
 }
 
 const pathOf = (request: FastifyRequest): string =>
@@ -57,18 +65,24 @@ export const setSessionCookie = (
 const redeem = (
   deps: SessionRoutesDeps,
   request: FastifyRequest,
-): DeviceCredentials | undefined => {
+): Joined | undefined => {
   const handoff = queryValue(request, HANDOFF_TOKEN_PARAM);
   if (handoff !== undefined) {
-    return deps.handOff.redeem(handoff);
+    const result = deps.handOff.redeem(
+      handoff,
+      request.cookies[SESSION_COOKIE],
+    );
+    return result && { ...result, landing: WELCOME_PATH };
   }
   const token = queryValue(request, INVITE_TOKEN_PARAM);
-  return token === undefined
-    ? undefined
-    : deps.redeemInvite.execute({
-        token,
-        userAgent: request.headers['user-agent'],
-      });
+  const credentials =
+    token === undefined
+      ? undefined
+      : deps.redeemInvite.execute({
+          token,
+          userAgent: request.headers['user-agent'],
+        });
+  return credentials && { ...credentials, landing: '/' };
 };
 
 export const registerSessionRoutes = (
@@ -96,6 +110,10 @@ export const registerSessionRoutes = (
         .type('text/html')
         .send(messagePage('Link expired', LINK_EXPIRED));
     }
-    return setSessionCookie(reply, credentials.secret).redirect('/');
+    const withCookie =
+      credentials.secret === undefined
+        ? reply
+        : setSessionCookie(reply, credentials.secret);
+    return withCookie.redirect(credentials.landing);
   });
 };

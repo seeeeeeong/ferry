@@ -20,14 +20,33 @@ import { createAppHeader, type AppHeader } from './components/app-header';
 import { mountAccess } from './features/access/access-view';
 import { mountHomeHint } from './features/home-hint/home-hint-view';
 import { mountInbox, type InboxView } from './features/inbox/inbox-view';
+import {
+  createNewItemBanner,
+  type NewItemBanner,
+} from './features/inbox/new-item-banner';
 import { mountText } from './features/text/text-view';
 import { mountUpload } from './features/upload/upload-view';
 
-const refreshInbox = async (inbox: InboxView): Promise<void> => {
+const seen = new Set<string>();
+let inboxLoaded = false;
+
+const refreshInbox = async (
+  inbox: InboxView,
+  banner: NewItemBanner,
+): Promise<void> => {
   const outbox = await fetchOutbox().catch(() => undefined);
-  if (outbox) {
-    inbox.render(outbox.items);
+  if (!outbox) {
+    return;
   }
+  inbox.render(outbox.items);
+  const fresh = outbox.items.filter((item) => !seen.has(item.id));
+  for (const item of outbox.items) {
+    seen.add(item.id);
+  }
+  if (inboxLoaded && fresh.length > 0) {
+    banner.show(fresh.toReversed());
+  }
+  inboxLoaded = true;
 };
 
 const pastedName = (image: File): string =>
@@ -50,9 +69,18 @@ const greet = (header: AppHeader): void => {
     .catch(() => undefined);
 };
 
+const arrivedByHandoff = (): boolean => {
+  const params = new URLSearchParams(location.search);
+  if (!params.has('welcome')) {
+    return false;
+  }
+  history.replaceState(null, '', location.pathname);
+  return true;
+};
+
 const offerHomeTip = (after: HTMLElement): (() => void) => {
   let offered = isOnIpAddress(location.hostname);
-  return () => {
+  const offer = (): void => {
     if (offered) {
       return;
     }
@@ -62,37 +90,46 @@ const offerHomeTip = (after: HTMLElement): (() => void) => {
       after.after(tip);
     }
   };
+  return offer;
 };
 
-const uploadDeps = (sentAnchor: HTMLElement) => ({
+const uploadDeps = (onSent: () => void) => ({
   upload: uploadFiles,
   now: () => performance.now(),
   receiveFolder: fetchReceiveFolder,
   unfinished: fetchUnfinishedUploads,
-  onSent: offerHomeTip(sentAnchor),
+  onSent,
 });
+
+const TEXT_DEPS = {
+  send: sendText,
+  readMac: fetchMacClipboard,
+  sendImage: sendPastedImage,
+};
 
 const start = (root: HTMLElement): void => {
   const header = createAppHeader();
   const inbox = mountInbox();
+  const banner = createNewItemBanner();
   const sentAnchor = document.createElement('div');
-  const upload = mountUpload(uploadDeps(sentAnchor));
+  const offerTip = offerHomeTip(sentAnchor);
+  const upload = mountUpload(uploadDeps(offerTip));
   root.append(
     header.element,
+    banner.element,
     upload,
     sentAnchor,
     inbox.element,
-    mountText({
-      send: sendText,
-      readMac: fetchMacClipboard,
-      sendImage: sendPastedImage,
-    }),
+    mountText(TEXT_DEPS),
   );
+  if (arrivedByHandoff()) {
+    offerTip();
+  }
   greet(header);
   subscribeServerEvents({
     onEvent: (event) => {
       if (event.type === 'outbox-changed') {
-        void refreshInbox(inbox);
+        void refreshInbox(inbox, banner);
       }
     },
     onState: (state) => {
@@ -102,7 +139,7 @@ const start = (root: HTMLElement): void => {
       }
       header.set(state);
       if (state === 'online') {
-        void refreshInbox(inbox);
+        void refreshInbox(inbox, banner);
       }
     },
   });

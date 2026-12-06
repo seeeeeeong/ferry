@@ -7,8 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   activityEntries,
+  duplicatePairs,
+  isSavedBy,
   isWaiting,
   latestBatch,
+  latestSent,
   pendingDevices,
   receivingGroups,
   slotItems,
@@ -171,5 +174,68 @@ describe('activityEntries', () => {
         live: true,
       })[0]?.kind,
     ).toBe('live');
+  });
+});
+
+describe('latestSent', () => {
+  atFixedTime();
+
+  const offer = (id: string, offeredAt: string, receivedBy: string[] = []) => ({
+    id,
+    name: `${id}.pdf`,
+    size: 1,
+    offeredAt,
+    target: 'd1',
+    receivedBy,
+  });
+
+  it('groups what was just offered to one device and says when it is saved', () => {
+    const batch = latestSent(
+      state({
+        outbox: [
+          offer('a', '2026-12-06T10:00:20.000Z', ['d1']),
+          offer('b', '2026-12-06T10:00:40.000Z'),
+          offer('old', '2026-12-06T09:00:00.000Z'),
+        ],
+      }),
+      undefined,
+    );
+
+    expect(batch?.items.map((item) => item.id)).toEqual(['a', 'b']);
+    expect(batch?.items.map(isSavedBy)).toEqual([true, false]);
+  });
+
+  it('leaves offers older than five minutes or dismissed alone', () => {
+    const outbox = [offer('a', '2026-12-06T09:50:00.000Z')];
+
+    expect(latestSent(state({ outbox }), undefined)).toBeUndefined();
+    expect(
+      latestSent(
+        state({ outbox: [offer('b', '2026-12-06T10:00:40.000Z')] }),
+        '2026-12-06T10:00:40.000Z',
+      ),
+    ).toBeUndefined();
+  });
+});
+
+describe('duplicatePairs', () => {
+  it('asks about a numbered phone next to an offline one of the same kind', () => {
+    const old = {
+      ...device('a', 'offline'),
+      name: 'Android phone',
+      kind: 'android-phone' as const,
+    };
+    const fresh = {
+      ...device('b', 'online'),
+      name: 'Android phone 2',
+      kind: 'android-phone' as const,
+    };
+
+    expect(duplicatePairs(state({ devices: [old, fresh] }))).toMatchObject([
+      { kind: 'duplicate', fresh: { id: 'b' }, old: { id: 'a' } },
+    ]);
+    expect(
+      duplicatePairs(state({ devices: [old, fresh] }), new Set(['b'])),
+    ).toEqual([]);
   });
 });
