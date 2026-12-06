@@ -140,6 +140,7 @@ const COMMON = {
 
 const WEB_FEATURES = [
   'access',
+  'home-hint',
   'upload',
   'inbox',
   'text',
