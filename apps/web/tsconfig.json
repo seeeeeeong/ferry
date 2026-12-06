@@ -8,5 +8,5 @@
     "verbatimModuleSyntax": true,
     "noEmit": true
   },
-  "include": ["src", "test", "vite.config.ts", "vitest.config.ts"]
+  "include": ["src", "test", "playground", "vite.config.ts", "vitest.config.ts"]
 }

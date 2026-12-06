@@ -6,34 +6,53 @@ import {
   type HostState,
 } from '@ferry/contract';
 
-import type { HostConnection } from '../api/host-client';
-import { sendHostCommand } from '../api/host-client';
+import { sendHostCommand, type HostConnection } from '../api/host-client';
 import type { HostShell, Payload } from '../api/host-shell';
-import { otherDevicePanel } from '../features/invite/invite-view';
-import { openDeviceSheet } from '../features/radar/device-sheet';
-import { createRadar, type RadarView } from '../features/radar/radar-view';
+import { openDeviceSheet } from '../features/devices/device-sheet';
+import type { DeviceView } from '../features/devices/device-status';
 import { errorMessage } from '../lib/errors';
 import {
   deviceName,
+  isWaiting,
   onlineDevices,
-  radarMode,
+  slotItems,
   type ReceivingGroup,
+  type SlotItem,
 } from '../lib/host-view';
 import { SpeedMeter } from '../lib/speed-meter';
-import { renderBody } from './body';
-import { bubbleStatus, lastSeenText } from './device-status';
+import { deviceViews, lastSeenText } from './device-status';
 import type { HostPage } from './page';
+import { renderPage, type ViewActions, type ViewModel } from './render';
 
 const NOTICE_MS = 6000;
+const CLOSED = 'ferry has quit. Run it again in the terminal.';
+
+interface Ui {
+  dismissedAt: string | undefined;
+  picking: Payload | undefined;
+  dragging: boolean;
+  hot: string | undefined;
+  connectOpen: boolean;
+  promoted: number;
+  notice: string;
+  closed: boolean;
+}
 
 export class HostController {
   private state: HostState;
-  private dismissedAt: string | undefined;
-  private picking: Payload | undefined;
-  private otherOpen = false;
+  private readonly ui: Ui = {
+    dismissedAt: undefined,
+    picking: undefined,
+    dragging: false,
+    hot: undefined,
+    connectOpen: false,
+    promoted: 0,
+    notice: '',
+    closed: false,
+  };
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly meters = new Map<string, SpeedMeter>();
-  private readonly radar: RadarView;
+  private readonly wideQuery = matchMedia('(min-width: 760px)');
 
   constructor(
     private readonly page: HostPage,
@@ -41,25 +60,16 @@ export class HostController {
     initial: HostState,
   ) {
     this.state = initial;
-    this.radar = createRadar({
-      onDevice: (device) => {
-        this.tapDevice(device);
-      },
-      onMenu: (device) => {
-        this.openSheet(device);
-      },
-      onOverflow: (devices) => {
-        this.notify(devices.map((device) => device.name).join(', '));
-      },
+    this.wideQuery.addEventListener('change', () => {
+      this.render();
     });
-    page.radarSlot.append(this.radar.element);
   }
 
   apply(event: HostEvent): void {
     const before = this.state;
     this.state = reduceHostState(before, event, new Date().toISOString());
     this.track(event);
-    this.announceArrivals(before);
+    this.announce(before);
     this.render();
   }
 
@@ -70,18 +80,28 @@ export class HostController {
 
   connection(state: HostConnection): void {
     this.page.root.dataset.connection = state;
-    if (state === 'closed') {
-      this.notify('ferry has quit. Run it again in the terminal.', 0);
+    this.ui.closed = state === 'closed';
+    this.render();
+  }
+
+  dragging(active: boolean): void {
+    this.ui.dragging = active;
+    if (!active) {
+      this.ui.hot = undefined;
     }
+    this.render();
   }
 
   hover(deviceId: string | undefined): void {
-    this.radar.setHot(deviceId);
+    if (this.ui.hot !== deviceId) {
+      this.ui.hot = deviceId;
+      this.render();
+    }
   }
 
   dropped(payload: Payload, deviceId: string | undefined): void {
-    this.radar.setHot(undefined);
-    this.page.root.classList.remove('dragging');
+    this.ui.dragging = false;
+    this.ui.hot = undefined;
     const device = this.state.devices.find((entry) => entry.id === deviceId);
     if (device) {
       this.sendTo(payload, device);
@@ -89,99 +109,121 @@ export class HostController {
     }
     const online = onlineDevices(this.state);
     if (online.length >= 2) {
-      this.picking = payload;
+      this.ui.picking = payload;
       this.render();
       return;
     }
     void this.offer(payload, online[0]);
   }
 
-  toggleOther(): void {
-    this.otherOpen = !this.otherOpen;
+  chooseFiles(): void {
+    const online = onlineDevices(this.state);
+    this.shell.pickFiles(online.length === 1 ? online[0]?.id : undefined);
+  }
+
+  toggleConnect(): void {
+    this.ui.connectOpen = !this.ui.connectOpen;
     this.render();
   }
 
   cancel(): void {
-    this.picking = undefined;
-    this.otherOpen = false;
+    this.ui.picking = undefined;
+    this.ui.connectOpen = false;
     this.render();
   }
 
   render(): void {
-    const mode = radarMode(this.state);
-    const { page, state } = this;
-    page.root.dataset.mode = mode;
-    this.radar.render({
-      state,
-      mode,
-      picking: this.picking !== undefined,
-      statusOf: (device) =>
-        bubbleStatus(state, device, this.picking !== undefined),
-    });
-    page.body.replaceChildren(
-      ...renderBody(this.bodyModel(mode), this.actions()),
-    );
-    page.folderPath.textContent = state.receiveDirectory ?? '';
-    page.folderPath.title = state.receiveDirectory ?? '';
-    page.otherButton.hidden = mode === 'scan';
-    page.otherButton.setAttribute('aria-expanded', String(this.otherOpen));
-    page.otherSlot.replaceChildren(
-      ...(this.otherOpen ? [otherDevicePanel(state)] : []),
+    renderPage(this.page, this.model(), this.actions());
+    this.page.root.classList.toggle(
+      'dragging',
+      this.ui.dragging || this.ui.picking !== undefined,
     );
   }
 
-  private bodyModel(mode: ReturnType<typeof radarMode>) {
+  private model(): ViewModel {
+    const wide = this.shell.kind === 'browser' && this.wideQuery.matches;
     return {
       state: this.state,
-      mode,
-      dismissedAt: this.dismissedAt,
-      picking: this.picking !== undefined,
+      wide,
+      waiting: isWaiting(this.state),
+      slot: this.orderedSlot(),
+      connectOpen: this.ui.connectOpen,
+      devices: deviceViews(this.state, { hot: this.ui.hot }),
+      dismissedAt: this.ui.dismissedAt,
+      hint: this.hintText(),
       speedOf: (group: ReceivingGroup) =>
         this.meters.get(group.deviceId ?? '')?.bytesPerSecond() ?? 0,
     };
   }
 
-  private actions() {
+  private orderedSlot(): readonly SlotItem[] {
+    const items = slotItems(this.state, {
+      dismissedAt: this.ui.dismissedAt,
+      problem: this.ui.closed ? CLOSED : undefined,
+    });
+    const shift = items.length === 0 ? 0 : this.ui.promoted % items.length;
+    return [...items.slice(shift), ...items.slice(0, shift)];
+  }
+
+  private hintText(): string {
+    if (this.ui.notice !== '') {
+      return this.ui.notice;
+    }
+    if (this.ui.picking) {
+      return 'Choose a device to send to';
+    }
+    if (!this.ui.dragging) {
+      return '';
+    }
+    return onlineDevices(this.state).length === 0
+      ? 'No device is online'
+      : 'Drop on a device to send';
+  }
+
+  private actions(): ViewActions {
     return {
-      approve: (id: string) => {
+      onDevice: (view) => {
+        this.tapDevice(view);
+      },
+      onMenu: (view) => {
+        this.openSheet(view.device);
+      },
+      approve: (id) => {
         this.run({ command: 'approve', id });
       },
-      decline: (id: string) => {
+      decline: (id) => {
         this.run({ command: 'decline', id });
-        this.notify('Declined');
       },
-      reveal: (name: string) => {
+      reveal: (name) => {
         this.shell.reveal(name).catch((error: unknown) => {
           this.notify(errorMessage(error));
         });
       },
-      dismissBatch: (at: string) => {
-        this.dismissedAt = at;
-        this.render();
-      },
-      withdraw: (id: string) => {
+      withdraw: (id) => {
         this.run({ command: 'withdraw', id });
       },
-      chooseFiles: () => {
-        this.shell.pickFiles(this.soleTarget());
+      dismissBatch: (at) => {
+        this.ui.dismissedAt = at;
+        this.render();
+      },
+      closeConnect: () => {
+        this.ui.connectOpen = false;
+        this.render();
+      },
+      promote: () => {
+        this.ui.promoted++;
+        this.render();
       },
     };
   }
 
-  private soleTarget(): string | undefined {
-    const online = onlineDevices(this.state);
-    return online.length === 1 ? online[0]?.id : undefined;
-  }
-
-  private tapDevice(device: DeviceDto): void {
+  private tapDevice(view: DeviceView): void {
+    const { device } = view;
     if (device.state === 'pending') {
-      this.page.body
-        .querySelector('.ask')
-        ?.scrollIntoView({ block: 'nearest' });
       return;
     }
-    if (this.picking) {
-      this.sendTo(this.picking, device);
+    if (this.ui.picking) {
+      this.sendTo(this.ui.picking, device);
       return;
     }
     this.shell.pickFiles(device.id);
@@ -195,16 +237,16 @@ export class HostController {
     void this.offer(payload, device);
   }
 
-  private async offer(payload: Payload, device: DeviceDto | undefined) {
-    this.picking = undefined;
+  private async offer(
+    payload: Payload,
+    device: DeviceDto | undefined,
+  ): Promise<void> {
+    this.ui.picking = undefined;
     this.render();
     try {
       await this.shell.offer(payload, device?.id);
-      if (device) {
-        this.radar.celebrate(device.id);
-      }
       if (device?.state === 'offline') {
-        this.notify(`${device.name} can get it the next time it opens ferry.`);
+        this.notify(`${device.name} gets it the next time it opens ferry.`);
       }
     } catch (error) {
       this.notify(errorMessage(error));
@@ -245,7 +287,7 @@ export class HostController {
     meter.record(performance.now(), received);
   }
 
-  private announceArrivals(before: HostState): void {
+  private announce(before: HostState): void {
     for (const device of this.state.devices) {
       const previous = before.devices.find((entry) => entry.id === device.id);
       if (device.state === 'online' && previous?.state !== 'online') {
@@ -257,13 +299,13 @@ export class HostController {
     }
   }
 
-  private notify(text: string, ms = NOTICE_MS): void {
+  private notify(text: string): void {
     clearTimeout(this.noticeTimer);
-    this.page.notice.textContent = text;
-    if (ms > 0) {
-      this.noticeTimer = setTimeout(() => {
-        this.page.notice.textContent = '';
-      }, ms);
-    }
+    this.ui.notice = text;
+    this.render();
+    this.noticeTimer = setTimeout(() => {
+      this.ui.notice = '';
+      this.render();
+    }, NOTICE_MS);
   }
 }

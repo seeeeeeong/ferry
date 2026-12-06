@@ -19,15 +19,16 @@ class TextPanel {
   private readonly area = el('textarea', {
     className: 'text-area',
     rows: 4,
-    placeholder: 'Type or paste text or an image',
+    placeholder: 'Type or paste text',
+    ariaLabel: 'Text to send',
   });
   private readonly status = el('p', { className: 'hint', ariaLive: 'polite' });
 
   constructor(private readonly deps: TextDeps) {}
 
   render(): HTMLElement {
-    const send = button('Send to Mac', 'button primary');
-    const fetchMac = button('Copy from Mac', 'button');
+    const send = button('Send', 'pill primary');
+    const fetchMac = button('Copy from Mac', 'pill');
     send.addEventListener('click', () => void this.report(this.sendToMac()));
     this.area.addEventListener('paste', (event) => {
       const image = imageIn(event);
@@ -42,7 +43,7 @@ class TextPanel {
     );
     return section('Text', [
       this.area,
-      el('div', { className: 'button-row' }, [send, fetchMac]),
+      el('div', { className: 'pill-row' }, [fetchMac, send]),
       this.status,
     ]);
   }

@@ -1,74 +1,59 @@
-import { formatBytes, formatRate, type ReceivedFileDto } from '@ferry/contract';
+import { formatBytes, type ReceivedFileDto } from '@ferry/contract';
 
-import { fileRow, fileTile } from '../../components/file-row';
-import { DONE_ICON } from '../../components/icons';
-import type { ProgressDial } from '../../components/progress-dial';
-import { el, section } from '../../lib/dom';
+import { fileTile } from '../../components/file-row';
+import { CHECK_ICON } from '../../components/icons';
+import type { MacHero } from '../../components/mac-hero';
+import { el } from '../../lib/dom';
 import { formatDuration, remainingTime } from '../../lib/duration';
-import { percentOf, ratioOf } from '../../lib/ratio';
+import { ratioOf } from '../../lib/ratio';
 
 export interface UploadProgressView {
   readonly element: HTMLElement;
   rest(destination: string): void;
-  start(label: string, totalBytes: number): void;
+  start(files: readonly File[]): void;
   update(loaded: number, total: number, bytesPerSecond: number): void;
   finish(saved: readonly ReceivedFileDto[], elapsedMs: number): void;
   fail(message: string): void;
   onCancel(handler: () => void): void;
 }
 
-const CHOOSE_HINT = 'Tap to choose files';
+const CHOOSE = 'Tap to choose files';
 
-const totalSize = (files: readonly ReceivedFileDto[]): number =>
-  files.reduce((sum, file) => sum + file.size, 0);
+const count = (n: number): string =>
+  n === 1 ? '1 file' : `${String(n)} files`;
 
-const savedRow = (file: ReceivedFileDto): HTMLLIElement => {
-  const row = fileRow(
-    file.name,
-    file.size,
-    el('span', { className: 'file-name', textContent: file.name }),
-  );
-  row.append(el('span', { className: 'file-done', innerHTML: DONE_ICON }));
-  return row;
-};
-
-const summary = (
-  saved: readonly ReceivedFileDto[],
-  elapsedMs: number,
-): string => {
-  const files = saved.length === 1 ? '1 file' : `${saved.length} files`;
-  return `Sent ${files}, ${formatBytes(totalSize(saved))} in ${formatDuration(elapsedMs)}`;
-};
+const row = (name: string, done: boolean): HTMLLIElement =>
+  el('li', { className: 'send-row' }, [
+    fileTile(name),
+    el('span', { className: 'send-name', textContent: name, title: name }),
+    done
+      ? el('span', {
+          className: 'send-ok',
+          innerHTML: CHECK_ICON,
+          ariaLabel: 'Sent',
+        })
+      : el('span', { className: 'send-state', textContent: 'Sending' }),
+  ]);
 
 class UploadProgress implements UploadProgressView {
-  private readonly label = el('span', { className: 'file-name' });
-  private readonly status = el('span', {
-    className: 'file-meta progress-status',
-    ariaLive: 'polite',
-  });
-  private readonly fill = el('div', { className: 'progress-fill' });
+  private readonly rows = el('ul', { className: 'send-rows' });
   private readonly cancel = el('button', {
     type: 'button',
-    className: 'chip',
+    className: 'link',
     textContent: 'Cancel',
   });
-  private readonly current = el('li', { className: 'file-row progress' });
-  private readonly currentList = el('ul', { className: 'file-list' }, [
-    this.current,
-  ]);
-  private readonly saved = el('ul', { className: 'file-list' });
   private cancelHandler: () => void = () => undefined;
-  private destination = 'Saved to your Mac';
-  private started = false;
+  private destination = 'Saves to your Mac.';
+  private files: readonly File[] = [];
   private ratio = 0;
-  readonly element = section('Sending to Mac', [this.currentList, this.saved]);
+  readonly element = el('div', { className: 'send-stack' }, [this.rows]);
 
-  constructor(private readonly dial: ProgressDial) {
-    this.element.hidden = true;
+  constructor(private readonly hero: MacHero) {
+    this.rows.hidden = true;
     this.cancel.addEventListener('click', () => {
       this.cancelHandler();
     });
-    this.showIdle();
+    this.showRest();
   }
 
   onCancel(handler: () => void): void {
@@ -77,96 +62,79 @@ class UploadProgress implements UploadProgressView {
 
   rest(destination: string): void {
     this.destination = destination;
-    if (!this.started) {
-      this.showIdle();
+    if (this.files.length === 0) {
+      this.showRest();
     }
   }
 
-  start(label: string, totalBytes: number): void {
-    this.started = true;
-    this.element.hidden = false;
-    this.label.textContent = label;
-    this.currentList.hidden = false;
-    this.current.replaceChildren(fileTile(label), this.body(), this.cancel);
-    this.setState('running', 0);
-    this.cancel.hidden = false;
-    this.status.textContent = `Preparing ${formatBytes(totalBytes)}...`;
-    this.showDial('running', 0, this.destination);
+  start(files: readonly File[]): void {
+    this.files = files;
+    this.ratio = 0;
+    this.rows.hidden = false;
+    this.rows.replaceChildren(...files.map((file) => row(file.name, false)));
+    this.hero.extra.replaceChildren(this.cancel);
+    const total = files.reduce((sum, file) => sum + file.size, 0);
+    this.hero.show({
+      state: 'sending',
+      title: `Sending ${count(files.length)}`,
+      notes: [`0 B of ${formatBytes(total)}`],
+      ratio: 0,
+    });
   }
 
   update(loaded: number, total: number, bytesPerSecond: number): void {
-    const ratio = ratioOf(loaded, total);
-    const left = remainingTime(total - loaded, bytesPerSecond);
-    this.setState('running', ratio);
-    this.status.textContent = `${formatBytes(loaded)} of ${formatBytes(total)}`;
-    this.showDial(
-      'running',
-      ratio,
-      `${formatBytes(bytesPerSecond)}/s · ${left} left`,
-    );
+    this.ratio = ratioOf(loaded, total);
+    const speed =
+      bytesPerSecond > 0 ? `, ${formatBytes(bytesPerSecond)}/s` : '';
+    const left =
+      bytesPerSecond > 0
+        ? [`About ${remainingTime(total - loaded, bytesPerSecond)} left`]
+        : [];
+    this.hero.show({
+      state: 'sending',
+      title: `Sending ${count(this.files.length)}`,
+      notes: [
+        `${formatBytes(loaded)} of ${formatBytes(total)}${speed}`,
+        ...left,
+      ],
+      ratio: this.ratio,
+    });
   }
 
-  finish(files: readonly ReceivedFileDto[], elapsedMs: number): void {
-    this.currentList.hidden = true;
-    this.saved.prepend(...files.map(savedRow));
-    this.showDial(
-      'done',
-      1,
-      `${summary(files, elapsedMs)} · ${formatRate(totalSize(files), elapsedMs)}`,
-    );
+  finish(saved: readonly ReceivedFileDto[], elapsedMs: number): void {
+    const bytes = saved.reduce((sum, file) => sum + file.size, 0);
+    this.rows.replaceChildren(...saved.map((file) => row(file.name, true)));
+    const more = el('label', {
+      className: 'button secondary',
+      htmlFor: 'upload-input',
+      textContent: 'Send more',
+    });
+    this.hero.extra.replaceChildren(more);
+    this.hero.show({
+      state: 'sent',
+      title: `Sent ${count(saved.length)}`,
+      notes: [`${formatBytes(bytes)} in ${formatDuration(elapsedMs)}`],
+      ratio: 1,
+    });
+    this.files = [];
   }
 
   fail(message: string): void {
-    this.setState('failed', this.ratio);
-    this.cancel.hidden = true;
-    this.status.textContent = message;
-    this.dial.show({
+    this.hero.extra.replaceChildren();
+    this.hero.show({
       state: 'failed',
+      title: 'Not sent',
+      notes: [message, 'Tap to try again.'],
       ratio: this.ratio,
-      value: 'Failed',
-      hint: CHOOSE_HINT,
-      meta: message,
     });
+    this.files = [];
   }
 
-  private body(): HTMLElement {
-    return el('div', { className: 'file-text' }, [
-      this.label,
-      this.status,
-      el('div', { className: 'progress-track' }, [this.fill]),
-    ]);
-  }
-
-  private setState(state: string, ratio: number): void {
-    this.ratio = ratio;
-    this.current.dataset.state = state;
-    this.fill.style.transform = `scaleX(${ratio})`;
-  }
-
-  private showIdle(): void {
-    this.dial.show({
-      state: 'idle',
-      ratio: 0,
-      value: 'Choose files',
-      hint: '',
-      meta: this.destination,
-    });
-  }
-
-  private showDial(
-    state: 'running' | 'done',
-    ratio: number,
-    meta: string,
-  ): void {
-    this.dial.show({
-      state,
-      ratio,
-      value: percentOf(ratio),
-      hint: CHOOSE_HINT,
-      meta,
-    });
+  private showRest(): void {
+    this.hero.extra.replaceChildren();
+    this.hero.show({ state: 'rest', title: CHOOSE, notes: [this.destination] });
   }
 }
 
-export const createUploadProgress = (dial: ProgressDial): UploadProgressView =>
-  new UploadProgress(dial);
+export const createUploadProgress = (hero: MacHero): UploadProgressView =>
+  new UploadProgress(hero);

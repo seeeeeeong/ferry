@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
+    "playground": "vite --port 8430 --strictPort",
     "lint": "eslint .",
     "typecheck": "tsc",
     "test": "vitest run"

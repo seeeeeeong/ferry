@@ -1,7 +1,7 @@
 import { formatBytes, type UnfinishedUploadDto } from '@ferry/contract';
 
 import { fileTile } from '../../components/file-row';
-import { el, section } from '../../lib/dom';
+import { el } from '../../lib/dom';
 
 export interface UnfinishedListView {
   readonly element: HTMLElement;
@@ -24,7 +24,8 @@ const unfinishedRow = (item: UnfinishedUploadDto): HTMLLIElement =>
 
 export const createUnfinishedList = (): UnfinishedListView => {
   const list = el('ul', { className: 'file-list' });
-  const element = section('Unfinished', [
+  const element = el('aside', { className: 'banner' }, [
+    el('p', { className: 'banner-title', textContent: 'Unfinished files' }),
     list,
     el('p', { className: 'unfinished-hint', textContent: RESUME_HINT }),
   ]);

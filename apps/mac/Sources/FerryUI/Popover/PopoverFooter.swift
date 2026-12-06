@@ -8,6 +8,7 @@ struct PopoverFooter: View {
       Rectangle().fill(Tokens.separator).frame(height: 0.5)
       HStack(spacing: 14) {
         FooterButton(title: "Open Folder", key: "o", action: model.openReceiveFolder)
+          .help(model.receiveFolderPath)
         Spacer()
         FooterButton(title: "Settings", key: ",", action: model.showSettings)
         FooterButton(title: "Quit", key: "q", action: model.quit)
@@ -28,7 +29,7 @@ private struct FooterButton: View {
     Button(action: action) {
       HStack(spacing: 3) {
         Text(title)
-        Text("⌘\(String(key).uppercased())").opacity(0.55)
+        Text("⌘\(String(key).uppercased())")
       }
     }
     .buttonStyle(.plain)

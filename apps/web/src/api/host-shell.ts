@@ -14,15 +14,13 @@ export type ShellMessage =
       readonly paths: readonly string[];
       readonly target?: string;
     }
-  | { readonly type: 'reveal'; readonly name: string }
-  | { readonly type: 'change-folder' };
+  | { readonly type: 'reveal'; readonly name: string };
 
 export interface HostShell {
   readonly kind: ShellKind;
   pickFiles(target: string | undefined): void;
   offer(payload: Payload, target: string | undefined): Promise<void>;
   reveal(name: string): Promise<void>;
-  changeFolder(): void;
   resize(height: number): void;
 }
 
@@ -76,9 +74,6 @@ const macShell = (native: MessageHandler): HostShell => ({
     native.postMessage({ type: 'reveal', name });
     return Promise.resolve();
   },
-  changeFolder: () => {
-    native.postMessage({ type: 'change-folder' });
-  },
   resize: (height) => {
     native.postMessage({ type: 'resize', height });
   },
@@ -91,7 +86,6 @@ const browserShell = (
   pickFiles: choose,
   offer: stageAll,
   reveal: (name) => sendHostCommand({ command: 'reveal', name }),
-  changeFolder: () => undefined,
   resize: () => undefined,
 });
 

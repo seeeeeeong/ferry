@@ -1,6 +1,5 @@
 import type { ConnectionState } from '../api/server-events';
 import { el } from '../lib/dom';
-import { QR_ICON } from './icons';
 
 const PROBLEMS: Partial<Record<ConnectionState, string>> = {
   offline: 'Reconnecting',
@@ -11,29 +10,27 @@ export interface AppHeader {
   readonly element: HTMLElement;
   set(state: ConnectionState): void;
   setMac(name: string): void;
+  setNote(text: string, pending: boolean): void;
 }
 
 export const createAppHeader = (): AppHeader => {
-  const icon = el('span', { className: 'status-icon', innerHTML: QR_ICON });
-  const label = el('span');
-  const status = el('span', { className: 'status-pill', ariaLive: 'polite' }, [
-    icon,
+  const label = el('span', { className: 'who-name' });
+  const who = el('span', { className: 'who', ariaLive: 'polite' }, [
+    el('span', { className: 'who-dot' }),
     label,
   ]);
   const element = el('header', { className: 'top' }, [
     el('h1', { className: 'wordmark', textContent: 'ferry' }),
-    status,
+    who,
   ]);
   let macName = '';
   let current: ConnectionState = 'connecting';
   const show = (): void => {
     const problem = PROBLEMS[current];
-    const connected =
-      current === 'online' && macName !== '' ? `Connected to ${macName}` : '';
     element.dataset.state = current;
-    status.hidden = problem === undefined && connected === '';
-    icon.hidden = current !== 'expired';
-    label.textContent = problem ?? connected;
+    label.textContent = problem ?? macName;
+    label.title = problem ?? macName;
+    who.hidden = label.textContent === '';
   };
   show();
   return {
@@ -45,6 +42,11 @@ export const createAppHeader = (): AppHeader => {
     setMac(name) {
       macName = name;
       show();
+    },
+    setNote(text, pending) {
+      element.dataset.state = pending ? 'pending' : 'idle';
+      label.textContent = text;
+      who.hidden = text === '';
     },
   };
 };

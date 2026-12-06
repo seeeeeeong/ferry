@@ -6,7 +6,6 @@ import {
 } from '@ferry/contract';
 
 import { fileRow } from '../../components/file-row';
-import { DOWNLOAD_ICON } from '../../components/icons';
 import { el, section } from '../../lib/dom';
 
 export interface InboxView {
@@ -19,7 +18,7 @@ const openLink = (item: OutboxItemDto): HTMLAnchorElement[] =>
     ? []
     : [
         el('a', {
-          className: 'chip',
+          className: 'pill',
           href: viewPath(item.id),
           target: '_blank',
           rel: 'noopener',
@@ -41,11 +40,11 @@ const itemRow = (item: OutboxItemDto): HTMLLIElement => {
   row.append(
     ...openLink(item),
     el('a', {
-      className: 'icon-button',
+      className: 'pill',
       href: downloadPath(item.id),
       download: item.name,
-      ariaLabel: `Download ${item.name}`,
-      innerHTML: DOWNLOAD_ICON,
+      ariaLabel: `Save ${item.name}`,
+      textContent: 'Save',
     }),
   );
   return row;
@@ -54,7 +53,7 @@ const itemRow = (item: OutboxItemDto): HTMLLIElement => {
 export const mountInbox = (): InboxView => {
   const empty = el('p', {
     className: 'hint',
-    textContent: 'Nothing yet. Files you send from your Mac show up here.',
+    textContent: 'Files the Mac sends show up here.',
   });
   const list = el('ul', { className: 'file-list' });
   return {

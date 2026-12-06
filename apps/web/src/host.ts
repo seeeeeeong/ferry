@@ -5,7 +5,7 @@ import { HOST_TOKEN_FRAGMENT } from '@ferry/contract';
 
 import { fetchHostState, signIn, subscribeHostEvents } from './api/host-client';
 import { createHostShell } from './api/host-shell';
-import { attachDropZone } from './features/radar/drop-zone';
+import { attachDropZone } from './features/devices/drop-zone';
 import { HostController } from './host/controller';
 import { createHostPage, type HostPage } from './host/page';
 import { errorMessage } from './lib/errors';
@@ -36,17 +36,17 @@ const wire = (
       controller.hover(id);
     },
     onActive: (active) => {
-      page.root.classList.toggle('dragging', active);
+      controller.dragging(active);
     },
     onDrop: (files, id) => {
       controller.dropped({ kind: 'files', files }, id);
     },
   });
-  page.otherButton.addEventListener('click', () => {
-    controller.toggleOther();
+  page.connectButton.addEventListener('click', () => {
+    controller.toggleConnect();
   });
-  page.folderButton.addEventListener('click', () => {
-    shell.changeFolder();
+  page.chooseButton.addEventListener('click', () => {
+    controller.chooseFiles();
   });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
@@ -83,6 +83,7 @@ const start = async (): Promise<void> => {
     await signIn(token);
   }
   const controller = new HostController(page, shell, await fetchHostState());
+  controller.render();
   page.picker.addEventListener('change', () => {
     controller.dropped(
       { kind: 'files', files: [...(page.picker.files ?? [])] },

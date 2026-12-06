@@ -26,8 +26,7 @@ struct HostPage: View {
       onResize: { webHeight = $0 },
       onPickFiles: model.chooseFiles(for:),
       onOfferPaths: model.offer(_:to:),
-      onReveal: model.revealReceived(named:),
-      onChangeFolder: model.changeReceiveFolder)
+      onReveal: model.revealReceived(named:))
   }
 }
 

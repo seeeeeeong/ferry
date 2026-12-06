@@ -12,16 +12,11 @@ public final class PopoverViewModel: ObservableObject, DashboardPresenter {
     let offer: OfferFiles
     let reveal: RevealReceived
     let openFolder: OpenReceiveFolder
-    let changeFolder: ChangeReceiveFolder
 
-    public init(
-      offer: OfferFiles, reveal: RevealReceived, openFolder: OpenReceiveFolder,
-      changeFolder: ChangeReceiveFolder
-    ) {
+    public init(offer: OfferFiles, reveal: RevealReceived, openFolder: OpenReceiveFolder) {
       self.offer = offer
       self.reveal = reveal
       self.openFolder = openFolder
-      self.changeFolder = changeFolder
     }
   }
 
@@ -64,11 +59,11 @@ public final class PopoverViewModel: ObservableObject, DashboardPresenter {
     transfers.reveal.execute(named: name, in: folder)
   }
 
-  func changeReceiveFolder() {
-    guard let folder = FilePanels.chooseFolder() else {
-      return
+  var receiveFolderPath: String {
+    guard case .running(_, let folder) = dashboard.status else {
+      return ""
     }
-    transfers.changeFolder.execute(folder)
+    return folder.path
   }
 
   func showSettings() {

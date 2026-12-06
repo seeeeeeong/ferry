@@ -1,78 +1,91 @@
-import { FOLDER_ICON, QR_ICON } from '../components/icons';
+import { FOLDER_ICON, PLUS_ICON, QR_ICON } from '../components/icons';
 import { el } from '../lib/dom';
 
 export interface HostPage {
   readonly root: HTMLElement;
-  readonly head: HTMLElement;
-  readonly radarSlot: HTMLElement;
-  readonly body: HTMLElement;
-  readonly notice: HTMLElement;
-  readonly live: HTMLElement;
-  readonly otherButton: HTMLButtonElement;
-  readonly otherSlot: HTMLElement;
+  readonly chooseButton: HTMLButtonElement;
+  readonly connectButton: HTMLButtonElement;
+  readonly side: HTMLElement;
+  readonly slot: HTMLElement;
+  readonly hint: HTMLElement;
+  readonly devices: HTMLElement;
+  readonly activity: HTMLElement;
   readonly folderPath: HTMLElement;
-  readonly folderButton: HTMLButtonElement;
+  readonly live: HTMLElement;
   readonly picker: HTMLInputElement;
 }
 
 const header = () => {
-  const otherButton = el('button', {
-    className: 'pill-btn',
+  const chooseButton = el('button', {
+    className: 'hbtn',
     type: 'button',
-    innerHTML: `${QR_ICON}<span>Connect another device</span>`,
+    title: 'Choose files to send',
+    innerHTML: `${PLUS_ICON}<span>Choose files</span>`,
   });
-  otherButton.setAttribute('aria-expanded', 'false');
-  const otherSlot = el('div');
-  const head = el('header', { className: 'pop-head' }, [
+  const connectButton = el('button', {
+    className: 'hbtn icon',
+    type: 'button',
+    ariaLabel: 'Connect another device',
+    title: 'Connect another device',
+    innerHTML: QR_ICON,
+  });
+  const element = el('header', { className: 'hd' }, [
     el('h1', { className: 'wordmark', textContent: 'ferry' }),
-    otherButton,
-    otherSlot,
+    chooseButton,
+    connectButton,
   ]);
-  return { head, otherButton, otherSlot };
+  return { element, chooseButton, connectButton };
 };
 
 const footer = () => {
-  const folderPath = el('span', { className: 'path' });
-  const folderButton = el('button', {
-    className: 'link',
-    type: 'button',
-    textContent: 'Change',
-  });
-  const element = el('footer', { className: 'pop-foot' }, [
-    el('span', { className: 'foot-icon', innerHTML: FOLDER_ICON }),
-    el('span', { className: 'lbl', textContent: 'Receive folder' }),
-    folderPath,
-    folderButton,
+  const folderPath = el('b');
+  const element = el('footer', { className: 'bf' }, [
+    el('span', { className: 'bf-icon', innerHTML: FOLDER_ICON }),
+    el('span', {}, ['Saving to ', folderPath]),
+    el('span', { className: 'bf-hint' }, [
+      'Set with ',
+      el('code', { textContent: 'ferry --dir <path>' }),
+    ]),
+    el('span', { className: 'grow' }),
+    el('span', {
+      className: 'bf-hint',
+      textContent: 'Phones open ferry.local',
+    }),
   ]);
-  return { element, folderPath, folderButton };
+  return { element, folderPath };
 };
 
 export const createHostPage = (): HostPage => {
   const top = header();
   const bottom = footer();
-  const radarSlot = el('div', { className: 'radar-slot' });
-  const body = el('div', { className: 'pop-body' });
-  const notice = el('p', { className: 'notice', role: 'status' });
+  const side = el('nav', { className: 'side', ariaLabel: 'Devices' });
+  const slot = el('div', { className: 'slot' });
+  const hint = el('p', { className: 'drop-hint', role: 'status' });
+  const devices = el('div', { className: 'devices' });
+  const activity = el('div', { className: 'activity-area' });
   const live = el('p', { className: 'visually-hidden', ariaLive: 'polite' });
   const picker = el('input', { type: 'file', multiple: true, hidden: true });
   const root = el('main', { className: 'pop' }, [
-    top.head,
-    radarSlot,
-    notice,
-    body,
+    top.element,
+    el('div', { className: 'layout' }, [
+      side,
+      el('div', { className: 'main' }, [slot, hint, devices, activity]),
+    ]),
     bottom.element,
     live,
     picker,
   ]);
   return {
     root,
-    ...top,
-    radarSlot,
-    body,
-    notice,
-    live,
+    chooseButton: top.chooseButton,
+    connectButton: top.connectButton,
+    side,
+    slot,
+    hint,
+    devices,
+    activity,
     folderPath: bottom.folderPath,
-    folderButton: bottom.folderButton,
+    live,
     picker,
   };
 };
