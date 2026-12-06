@@ -16,8 +16,9 @@ import {
 } from './api/http-client';
 import { subscribeServerEvents } from './api/server-events';
 import { uploadFiles, uploadFile } from './api/upload-client';
-import { createAppHeader } from './components/app-header';
+import { createAppHeader, type AppHeader } from './components/app-header';
 import { mountAccess } from './features/access/access-view';
+import { mountHomeHint } from './features/home-hint/home-hint-view';
 import { mountInbox, type InboxView } from './features/inbox/inbox-view';
 import { mountText } from './features/text/text-view';
 import { mountUpload } from './features/upload/upload-view';
@@ -41,6 +42,21 @@ const sendPastedImage = async (image: File): Promise<void> => {
   });
 };
 
+const greet = (root: HTMLElement, header: AppHeader): void => {
+  void fetchHello()
+    .then((hello) => {
+      header.setMac(hello.macName);
+    })
+    .catch(() => undefined);
+  if (isOnIpAddress(location.hostname)) {
+    return;
+  }
+  const hint = mountHomeHint(location.host, navigator.userAgent);
+  if (hint) {
+    header.element.after(hint);
+  }
+};
+
 const start = (root: HTMLElement): void => {
   const header = createAppHeader();
   const inbox = mountInbox();
@@ -59,6 +75,7 @@ const start = (root: HTMLElement): void => {
       sendImage: sendPastedImage,
     }),
   );
+  greet(root, header);
   subscribeServerEvents({
     onEvent: (event) => {
       if (event.type === 'outbox-changed') {

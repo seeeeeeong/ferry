@@ -680,3 +680,49 @@ body::before {
 .access-problem {
   color: var(--danger);
 }
+
+.top[data-state='online'] .status-pill {
+  color: var(--success);
+}
+
+.home-hint {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.home-hint-text {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+}
+
+.home-hint-title {
+  margin: 0;
+  font-weight: 650;
+}
+
+.home-hint .hint {
+  margin: 0;
+}
+
+.top .status-pill {
+  min-width: 0;
+  max-width: 70%;
+}
+
+.status-pill span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-hint .icon-button {
+  flex: none;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.app {
+  grid-template-columns: minmax(0, 1fr);
+}
