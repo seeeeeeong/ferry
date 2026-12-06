@@ -138,7 +138,17 @@ const COMMON = {
   message: 'common knows nothing about the domain.',
 };
 
-const WEB_FEATURES = ['access', 'upload', 'inbox', 'text', 'bench'];
+const WEB_FEATURES = [
+  'access',
+  'upload',
+  'inbox',
+  'text',
+  'bench',
+  'radar',
+  'approval',
+  'activity',
+  'invite',
+];
 const otherWebFeatures = (name) => ({
   regex: `^\\.\\./(${WEB_FEATURES.filter((f) => f !== name).join('|')})/`,
   message:

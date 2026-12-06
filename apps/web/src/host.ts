@@ -1,0 +1,93 @@
+import './styles.css';
+import './host.css';
+
+import { HOST_TOKEN_FRAGMENT } from '@ferry/contract';
+
+import { fetchHostState, signIn, subscribeHostEvents } from './api/host-client';
+import { createHostShell } from './api/host-shell';
+import { attachDropZone } from './features/radar/drop-zone';
+import { HostController } from './host/controller';
+import { createHostPage, type HostPage } from './host/page';
+import { errorMessage } from './lib/errors';
+
+const tokenFromFragment = (): string | undefined => {
+  const value = new URLSearchParams(location.hash.slice(1)).get(
+    HOST_TOKEN_FRAGMENT,
+  );
+  history.replaceState(null, '', location.pathname);
+  return value ?? undefined;
+};
+
+const wire = (
+  page: HostPage,
+  controller: HostController,
+  shell: ReturnType<typeof createHostShell>,
+) => {
+  attachDropZone(page.root, {
+    onHover: (id) => {
+      controller.hover(id);
+    },
+    onActive: (active) => {
+      page.root.classList.toggle('dragging', active);
+    },
+    onDrop: (files, id) => {
+      controller.dropped(files, id);
+    },
+  });
+  page.otherButton.addEventListener('click', () => {
+    controller.toggleOther();
+  });
+  page.settingsButton.addEventListener('click', () => {
+    shell.openSettings();
+  });
+  page.folderButton.addEventListener('click', () => {
+    shell.changeFolder();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      controller.cancel();
+    }
+  });
+  new ResizeObserver(() => {
+    shell.resize(page.root.offsetHeight);
+  }).observe(page.root);
+};
+
+const start = async (): Promise<void> => {
+  const page = createHostPage();
+  document.body.append(page.root);
+  let pickTarget: string | undefined;
+  const shell = createHostShell((target) => {
+    pickTarget = target;
+    page.picker.click();
+  });
+  document.body.dataset.shell = shell.kind;
+  const token = tokenFromFragment();
+  if (token !== undefined) {
+    await signIn(token);
+  }
+  const controller = new HostController(page, shell, await fetchHostState());
+  page.picker.addEventListener('change', () => {
+    controller.dropped([...(page.picker.files ?? [])], pickTarget);
+    page.picker.value = '';
+  });
+  wire(page, controller, shell);
+  controller.render();
+  subscribeHostEvents({
+    onEvent: (event) => {
+      controller.apply(event);
+    },
+    onState: (state) => {
+      controller.connection(state);
+      if (state === 'online') {
+        void fetchHostState().then((fresh) => {
+          controller.replace(fresh);
+        });
+      }
+    },
+  });
+};
+
+start().catch((error: unknown) => {
+  document.body.textContent = errorMessage(error);
+});

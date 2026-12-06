@@ -23,3 +23,44 @@ export const DONE_ICON = svg(
   '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.4 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z"/>',
   'fill="currentColor"',
 );
+
+const glyph = (body: string): string =>
+  svg(body, `${STROKE} stroke-width="1.6"`);
+
+export const PHONE_ICON = glyph(
+  '<rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.6h3"/>',
+);
+
+export const ANDROID_ICON = glyph(
+  '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><circle cx="12" cy="5.2" r="0.7" fill="currentColor"/>',
+);
+
+export const TABLET_ICON = glyph(
+  '<rect x="4" y="3" width="16" height="18" rx="2.4"/><path d="M10.5 18.2h3"/>',
+);
+
+export const LAPTOP_ICON = glyph(
+  '<rect x="4.5" y="5" width="15" height="10.5" rx="1.6"/><path d="M2.5 18.5h19"/>',
+);
+
+export const FOLDER_ICON = glyph(
+  '<path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>',
+);
+
+export const SETTINGS_ICON = glyph(
+  '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+);
+
+export const GLOBE_ICON = glyph(
+  '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
+);
+
+export const CHECK_ICON = svg(
+  '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  `${STROKE} stroke-width="2.6"`,
+);
+
+export const CLOSE_ICON = svg(
+  '<path d="M6 6l12 12M18 6 6 18"/>',
+  `${STROKE} stroke-width="2"`,
+);

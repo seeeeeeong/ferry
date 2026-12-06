@@ -127,19 +127,22 @@ const REDUCERS: Reducers = {
   }),
   'devices-changed': (state, event) => ({ ...state, devices: event.devices }),
   'outbox-changed': (state, event) => ({ ...state, outbox: event.items }),
-  'upload-progress': (state, event) => ({
-    ...state,
-    uploads: [
-      ...state.uploads.filter((upload) => upload.id !== event.id),
-      {
-        id: event.id,
-        name: event.name,
-        receivedBytes: event.receivedBytes,
-        totalBytes: event.totalBytes,
-        ...fromDevice(event.deviceId),
-      },
-    ],
-  }),
+  'upload-progress': (state, event) => {
+    const upload = {
+      id: event.id,
+      name: event.name,
+      receivedBytes: event.receivedBytes,
+      totalBytes: event.totalBytes,
+      ...fromDevice(event.deviceId),
+    };
+    const known = state.uploads.some((entry) => entry.id === event.id);
+    return {
+      ...state,
+      uploads: known
+        ? state.uploads.map((entry) => (entry.id === event.id ? upload : entry))
+        : [...state.uploads, upload],
+    };
+  },
   'upload-ended': (state, event) => ({
     ...state,
     uploads: state.uploads.filter((upload) => upload.id !== event.id),
