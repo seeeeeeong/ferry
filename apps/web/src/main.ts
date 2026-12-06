@@ -54,7 +54,7 @@ const start = (root: HTMLElement): void => {
   subscribeServerEvents({
     onEvent: (event) => {
       if (event.type === 'outbox-changed') {
-        inbox.render(event.items);
+        void refreshInbox(inbox);
       }
     },
     onState: (state) => {

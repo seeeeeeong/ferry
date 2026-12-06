@@ -43,6 +43,7 @@ export class StartUpload {
       name: sanitizeFileName(request.name) ?? FALLBACK_FILE_NAME,
       size: request.size,
       purpose: request.purpose ?? 'file',
+      ...(request.deviceId === undefined ? {} : { deviceId: request.deviceId }),
       received: [],
       startedAt: now,
       touchedAt: now,
@@ -65,7 +66,7 @@ export class StartUpload {
       if (isAbandoned(session, now)) {
         this.deps.store.remove(session.id);
         await this.deps.parts.remove(session.id);
-        this.deps.events.uploadEnded(session.id);
+        this.deps.events.uploadEnded(session);
       }
     }
   }

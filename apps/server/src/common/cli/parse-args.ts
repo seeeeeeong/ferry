@@ -7,6 +7,7 @@ export interface CliArgs {
   readonly webRoot: string | undefined;
   readonly port: number | undefined;
   readonly directory: string | undefined;
+  readonly stateDirectory: string | undefined;
   readonly inviteTtlMinutes: number | undefined;
   readonly benchLog: string | undefined;
   readonly files: readonly string[];
@@ -38,36 +39,44 @@ const positiveInteger = (
 const withoutLeadingSeparator = (argv: readonly string[]): string[] =>
   argv[0] === '--' ? argv.slice(1) : [...argv];
 
+const OPTIONS = {
+  help: { type: 'boolean', short: 'h', default: false },
+  control: { type: 'boolean', default: false },
+  'web-root': { type: 'string' },
+  port: { type: 'string', short: 'p' },
+  dir: { type: 'string', short: 'd' },
+  'state-dir': { type: 'string' },
+  ttl: { type: 'string', short: 't' },
+  bench: { type: 'string' },
+} as const;
+
+const resolved = (path: string | undefined): string | undefined =>
+  path === undefined ? undefined : resolve(path);
+
+const readArgs = (argv: readonly string[]): CliArgs => {
+  const { values, positionals } = parseNodeArgs({
+    args: withoutLeadingSeparator(argv),
+    allowPositionals: true,
+    options: OPTIONS,
+  });
+  return {
+    help: values.help,
+    control: values.control,
+    webRoot: resolved(values['web-root']),
+    port: positiveInteger('port', values.port, { allowZero: true }),
+    directory: values.dir,
+    stateDirectory: resolved(values['state-dir']),
+    inviteTtlMinutes: positiveInteger('ttl', values.ttl, {
+      allowZero: false,
+    }),
+    benchLog: values.bench,
+    files: positionals,
+  };
+};
+
 export const parseArgs = (argv: readonly string[]): CliArgs => {
   try {
-    const { values, positionals } = parseNodeArgs({
-      args: withoutLeadingSeparator(argv),
-      allowPositionals: true,
-      options: {
-        help: { type: 'boolean', short: 'h', default: false },
-        control: { type: 'boolean', default: false },
-        'web-root': { type: 'string' },
-        port: { type: 'string', short: 'p' },
-        dir: { type: 'string', short: 'd' },
-        ttl: { type: 'string', short: 't' },
-        bench: { type: 'string' },
-      },
-    });
-    return {
-      help: values.help,
-      control: values.control,
-      webRoot:
-        values['web-root'] === undefined
-          ? undefined
-          : resolve(values['web-root']),
-      port: positiveInteger('port', values.port, { allowZero: true }),
-      directory: values.dir,
-      inviteTtlMinutes: positiveInteger('ttl', values.ttl, {
-        allowZero: false,
-      }),
-      benchLog: values.bench,
-      files: positionals,
-    };
+    return readArgs(argv);
   } catch (error) {
     if (error instanceof CliArgsError) {
       throw error;

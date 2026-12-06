@@ -36,6 +36,12 @@ const RENDERERS: Renderers = {
     `Saving files from the phone to ${event.receiveDirectory}\nDrag files here and press Enter to send them to the phone.`,
   invite: renderInvite,
   'invite-unavailable': (event) => `${event.reason} Waiting for one...`,
+  'devices-changed': (event) => {
+    const online = event.devices
+      .filter((device) => device.state === 'online')
+      .map((device) => device.name);
+    return online.length > 0 ? `Connected: ${online.join(', ')}` : '';
+  },
   'outbox-changed': (event) => {
     const latest = event.items.at(-1);
     return latest

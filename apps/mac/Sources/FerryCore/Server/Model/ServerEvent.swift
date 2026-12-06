@@ -4,6 +4,7 @@ public enum ServerEvent: Equatable {
   case ready(port: Int, receiveDirectory: URL)
   case invite(Invite)
   case inviteUnavailable(reason: String)
+  case devicesChanged([Device])
   case outboxChanged([OutboxItem])
   case uploadProgress(IncomingUpload)
   case uploadEnded(id: String)

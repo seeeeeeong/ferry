@@ -4,7 +4,7 @@ import type { Outbox } from '../port/outbox.js';
 export class MemoryOutbox implements Outbox {
   private readonly items = new Map<string, OutboxItem>();
 
-  add(item: OutboxItem): void {
+  save(item: OutboxItem): void {
     this.items.set(item.id, item);
   }
 

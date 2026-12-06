@@ -24,9 +24,20 @@ export class ManualClock {
 export class SequenceSecrets implements Secrets {
   private count = 0;
 
+  private ids = 0;
+
   generate(): string {
     this.count++;
     return `secret-${this.count}`;
+  }
+
+  newId(): string {
+    this.ids++;
+    return `device-${this.ids}`;
+  }
+
+  digest(secret: string): string {
+    return `hash(${secret})`;
   }
 
   matches(expected: string, actual: string): boolean {

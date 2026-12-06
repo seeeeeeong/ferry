@@ -12,6 +12,20 @@ struct InviteDTO: Decodable {
   }
 }
 
+struct DeviceDTO: Decodable {
+  let id: String
+  let name: String
+  let kind: String
+  let state: String
+  let lastSeenAt: Date
+
+  var model: Device {
+    Device(
+      id: id, name: name, kind: DeviceKind(rawValue: kind) ?? .other, isOnline: state == "online",
+      lastSeenAt: lastSeenAt)
+  }
+}
+
 struct OutboxItemDTO: Decodable {
   let id: String
   let name: String

@@ -6,13 +6,14 @@ import {
   type OutboxDto,
   type ReceiveFolderDto,
 } from '@ferry/contract';
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { closeWhenStalled } from '../../../common/http/close-when-stalled.js';
 import {
   attachmentDisposition,
   inlineDisposition,
 } from '../../../common/http/content-disposition.js';
+import { requireDevice } from '../../../common/http/request-device.js';
 import { OutboxItemNotFoundError } from '../model/transfer-errors.js';
 import type { OutboxItem } from '../model/transfer-file.js';
 import type { FinishDownload } from '../usecase/finish-download.js';
@@ -41,17 +42,20 @@ const sendSource = (
   });
 
 interface ItemRequest {
-  readonly id: string;
+  readonly request: FastifyRequest<{ Params: { id: string } }>;
   readonly reply: FastifyReply;
   readonly send: (item: OutboxItem) => FastifyReply | Promise<FastifyReply>;
 }
 
 const openItem = async (
   deps: TransferRoutesDeps,
-  { id, reply, send }: ItemRequest,
+  { request, reply, send }: ItemRequest,
 ): Promise<FastifyReply> => {
   try {
-    const item = deps.openDownload.execute(id);
+    const item = deps.openDownload.execute({
+      id: request.params.id,
+      deviceId: requireDevice(request),
+    });
     closeWhenStalled(reply.raw, deps.idleTimeoutMs);
     return await send(item);
   } catch (error) {
@@ -68,12 +72,15 @@ const registerDownloadRoute = (
 ): void => {
   app.get<{ Params: { id: string } }>(ROUTES.download, (request, reply) =>
     openItem(deps, {
-      id: request.params.id,
+      request,
       reply,
       send: (item) => {
         const startedAt = Date.now();
         reply.raw.once('finish', () => {
-          deps.finishDownload.execute(item, Date.now() - startedAt);
+          deps.finishDownload.execute(item, {
+            elapsedMs: Date.now() - startedAt,
+            deviceId: requireDevice(request),
+          });
         });
         return sendSource(
           reply.header('content-disposition', attachmentDisposition(item.name)),
@@ -91,7 +98,7 @@ const registerViewRoute = (
 ): void => {
   app.get<{ Params: { id: string } }>(ROUTES.view, (request, reply) =>
     openItem(deps, {
-      id: request.params.id,
+      request,
       reply,
       send: (item) => {
         const type = viewableType(item.name);
@@ -119,9 +126,11 @@ export const registerTransferRoutes = (
     Promise.resolve({ name: basename(deps.receiveDirectory) }),
   );
 
-  app.get(ROUTES.outbox, (): Promise<OutboxDto> =>
+  app.get(ROUTES.outbox, (request): Promise<OutboxDto> =>
     Promise.resolve({
-      items: deps.listOutbox.execute().map(toOutboxItemDto),
+      items: deps.listOutbox
+        .execute(requireDevice(request))
+        .map(toOutboxItemDto),
     }),
   );
 

@@ -3,7 +3,7 @@ import Foundation
 
 struct HostEventDTO: Decodable {
   private enum CodingKeys: String, CodingKey {
-    case type, id, name, port, receiveDirectory, reason, items, files, length, message
+    case type, id, name, port, receiveDirectory, reason, items, files, length, message, devices
   }
 
   let event: ServerEvent
@@ -21,6 +21,9 @@ struct HostEventDTO: Decodable {
       event = .invite(try InviteDTO(from: decoder).model)
     case "invite-unavailable":
       event = .inviteUnavailable(reason: try container.decode(String.self, forKey: .reason))
+    case "devices-changed":
+      event = .devicesChanged(
+        try container.decode([DeviceDTO].self, forKey: .devices).map(\.model))
     case "outbox-changed":
       event = .outboxChanged(
         try container.decode([OutboxItemDTO].self, forKey: .items).map(\.model))

@@ -66,6 +66,8 @@ const startServer = (entry: Entry) => {
       join(scratch, 'inbox'),
       '--web-root',
       scratch,
+      '--state-dir',
+      join(scratch, 'state'),
     ],
     { stdio: ['pipe', 'pipe', 'inherit'] },
   );
@@ -165,6 +167,10 @@ describe.each(ENTRIES)('ferry server process (%s)', (_label, entry) => {
     );
 
     const second = await connect(entry);
+    const remembered = await fetch(`${second.target.base}${ROUTES.outbox}`, {
+      headers: { cookie: first.target.cookie },
+    });
+    expect(remembered.status).toBe(200);
     const resumed = await second.begin();
     const rest = await readChunk(
       await sendChunk(second.target, {

@@ -16,6 +16,17 @@ final class DashboardTests: XCTestCase {
     XCTAssertEqual(dashboard.invite, .pending)
   }
 
+  func testKeepsTheLatestDevicesUntilTheServerStops() {
+    var dashboard = Dashboard()
+    let phone = Device(id: "d1", name: "iPhone", kind: .iphone, isOnline: true, lastSeenAt: now)
+
+    dashboard.apply(.devicesChanged([phone]), at: now)
+    XCTAssertEqual(dashboard.devices, [phone])
+
+    dashboard.update(.stopped(reason: "crashed"))
+    XCTAssertEqual(dashboard.devices, [])
+  }
+
   func testTracksUploadsUntilTheyEndOrTheServerStops() {
     var dashboard = Dashboard()
     let started = IncomingUpload(id: "u1", name: "a.mov", receivedBytes: 0, totalBytes: 10)

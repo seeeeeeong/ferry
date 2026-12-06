@@ -12,6 +12,7 @@ export interface UploadRequest {
   readonly size: number;
   readonly lastModified: number;
   readonly purpose?: UploadPurpose;
+  readonly deviceId?: string;
 }
 
 export interface UploadSession {
@@ -20,6 +21,7 @@ export interface UploadSession {
   readonly name: string;
   readonly size: number;
   readonly purpose: UploadPurpose;
+  readonly deviceId?: string;
   readonly received: readonly ByteRange[];
   readonly startedAt: Date;
   readonly touchedAt: Date;

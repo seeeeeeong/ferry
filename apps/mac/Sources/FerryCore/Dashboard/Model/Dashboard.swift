@@ -3,6 +3,7 @@ import Foundation
 public struct Dashboard: Equatable {
   public private(set) var status = ServerStatus.starting
   public private(set) var invite = InviteStatus.pending
+  public private(set) var devices: [Device] = []
   public private(set) var transfers = TransferLog()
   public private(set) var lastError: String?
 
@@ -12,6 +13,7 @@ public struct Dashboard: Equatable {
     status = newStatus
     if case .stopped = newStatus {
       invite = .pending
+      devices = []
       transfers.forgetUploads()
     }
   }
@@ -26,6 +28,8 @@ public struct Dashboard: Equatable {
       invite = .ready(ready)
     case .inviteUnavailable(let reason):
       invite = .unavailable(reason: reason)
+    case .devicesChanged(let list):
+      devices = list
     case .outboxChanged(let items):
       transfers.replaceSent(with: items)
     case .uploadProgress(let upload):

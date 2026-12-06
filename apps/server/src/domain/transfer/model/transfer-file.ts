@@ -10,4 +10,17 @@ export interface OutboxItem {
   readonly size: number;
   readonly source: string;
   readonly offeredAt: Date;
+  readonly target: string | undefined;
+  readonly receivedBy: readonly string[];
 }
+
+export const isOfferedTo = (item: OutboxItem, deviceId: string): boolean =>
+  item.target === undefined || item.target === deviceId;
+
+export const markReceivedBy = (
+  item: OutboxItem,
+  deviceId: string,
+): OutboxItem =>
+  item.receivedBy.includes(deviceId)
+    ? item
+    : { ...item, receivedBy: [...item.receivedBy, deviceId] };

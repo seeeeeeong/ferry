@@ -12,6 +12,7 @@ import {
 } from '@ferry/contract';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
+import { deviceOf } from '../../../common/http/request-device.js';
 import { totalBytes } from '../model/byte-ranges.js';
 import {
   NotEnoughSpaceError,
@@ -62,7 +63,11 @@ const startUpload = async (
     return reply.code(400).send({ message: BAD_START });
   }
   try {
-    const session = await deps.startUpload.execute(parsed.data);
+    const deviceId = deviceOf(request);
+    const session = await deps.startUpload.execute({
+      ...parsed.data,
+      ...(deviceId === undefined ? {} : { deviceId }),
+    });
     const state: UploadStateDto = {
       id: session.id,
       offset: resumeOffset(session),

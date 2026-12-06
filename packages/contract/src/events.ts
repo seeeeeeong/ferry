@@ -1,12 +1,9 @@
 import { z } from 'zod';
 
-import { outboxItemSchema, receivedFileSchema } from './transfer.js';
+import { receivedFileSchema } from './transfer.js';
 
 export const serverEventSchema = z.discriminatedUnion('type', [
-  z.object({
-    type: z.literal('outbox-changed'),
-    items: z.array(outboxItemSchema),
-  }),
+  z.object({ type: z.literal('outbox-changed') }),
   z.object({
     type: z.literal('files-received'),
     files: z.array(receivedFileSchema),

@@ -7,6 +7,11 @@ export const outboxItemSchema = z.object({
   offeredAt: z.iso.datetime(),
 });
 
+export const hostOutboxItemSchema = outboxItemSchema.extend({
+  target: z.string().optional(),
+  receivedBy: z.array(z.string()),
+});
+
 export const outboxSchema = z.object({
   items: z.array(outboxItemSchema),
 });
@@ -25,6 +30,7 @@ export const receiveFolderSchema = z.object({
 });
 
 export type OutboxItemDto = z.infer<typeof outboxItemSchema>;
+export type HostOutboxItemDto = z.infer<typeof hostOutboxItemSchema>;
 export type OutboxDto = z.infer<typeof outboxSchema>;
 export type ReceivedFileDto = z.infer<typeof receivedFileSchema>;
 export type UploadResultDto = z.infer<typeof uploadResultSchema>;

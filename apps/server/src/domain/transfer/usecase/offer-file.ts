@@ -18,22 +18,29 @@ export interface OfferFileDeps {
   readonly clock: Clock;
 }
 
+export interface OfferRequest {
+  readonly path: string;
+  readonly target?: string;
+}
+
 export class OfferFile {
   constructor(private readonly deps: OfferFileDeps) {}
 
-  async execute(path: string): Promise<OutboxItem> {
-    const info = await this.deps.inspector.inspect(path);
+  async execute(request: OfferRequest): Promise<OutboxItem> {
+    const info = await this.deps.inspector.inspect(request.path);
     if (!info?.isFile) {
-      throw new NotAFileError(path);
+      throw new NotAFileError(request.path);
     }
     const item: OutboxItem = {
       id: this.deps.ids.next(),
-      name: sanitizeFileName(path) ?? FALLBACK_FILE_NAME,
+      name: sanitizeFileName(request.path) ?? FALLBACK_FILE_NAME,
       size: info.size,
-      source: path,
+      source: request.path,
       offeredAt: this.deps.clock.now(),
+      target: request.target,
+      receivedBy: [],
     };
-    this.deps.outbox.add(item);
+    this.deps.outbox.save(item);
     this.deps.events.outboxChanged(this.deps.outbox.list());
     return item;
   }

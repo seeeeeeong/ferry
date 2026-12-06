@@ -6,6 +6,7 @@ import {
 } from '@ferry/contract';
 import type { FastifyInstance } from 'fastify';
 
+import { deviceOf } from '../../../common/http/request-device.js';
 import type { ReceiveText } from '../usecase/receive-text.js';
 import type { ShareText } from '../usecase/share-text.js';
 
@@ -28,7 +29,10 @@ export const registerClipboardRoutes = (
       if (!parsed.success) {
         return reply.code(400).send({ message: 'Send some text to copy.' });
       }
-      await deps.receiveText.execute(parsed.data.text);
+      await deps.receiveText.execute({
+        text: parsed.data.text,
+        deviceId: deviceOf(request),
+      });
       return reply.code(204).send();
     },
   );

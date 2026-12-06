@@ -29,8 +29,10 @@ final class HostProtocolFixtureTests: XCTestCase {
 
   func testEncodesCommandsTheServerAccepts() throws {
     let commands: [ServerCommand] = [
-      .offer(path: "/Users/me/Movies/a.mov"),
+      .offer(path: "/Users/me/Movies/a.mov", target: "d1"),
       .withdraw(id: "a1"),
+      .forget(id: "d1"),
+      .rename(id: "d1", name: "Lee's iPhone"),
     ]
 
     let encoded = try commands.map { try object(HostCodec.encodeCommand($0)) }

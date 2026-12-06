@@ -9,6 +9,7 @@ export interface CopyImageDeps {
 export interface SavedImage {
   readonly name: string;
   readonly path: string;
+  readonly deviceId: string | undefined;
 }
 
 export class CopyImage {
@@ -16,6 +17,6 @@ export class CopyImage {
 
   async execute(image: SavedImage): Promise<void> {
     await this.deps.clipboard.writeImage(image.path);
-    this.deps.events.imageCopied(image.name);
+    this.deps.events.imageCopied(image.name, image.deviceId);
   }
 }

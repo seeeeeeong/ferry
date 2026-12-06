@@ -1,14 +1,19 @@
 import { OutboxItemNotFoundError } from '../model/transfer-errors.js';
-import type { OutboxItem } from '../model/transfer-file.js';
+import { isOfferedTo, type OutboxItem } from '../model/transfer-file.js';
 import type { Outbox } from '../port/outbox.js';
+
+export interface DownloadRequest {
+  readonly id: string;
+  readonly deviceId: string;
+}
 
 export class OpenDownload {
   constructor(private readonly outbox: Outbox) {}
 
-  execute(id: string): OutboxItem {
-    const item = this.outbox.find(id);
-    if (!item) {
-      throw new OutboxItemNotFoundError(id);
+  execute(request: DownloadRequest): OutboxItem {
+    const item = this.outbox.find(request.id);
+    if (!item || !isOfferedTo(item, request.deviceId)) {
+      throw new OutboxItemNotFoundError(request.id);
     }
     return item;
   }
