@@ -192,6 +192,14 @@ export const latestSent = (
   return { target: newest.target, items, at: newest.offeredAt };
 };
 
+export const isReachable = (
+  state: HostState,
+  target: string | undefined,
+): boolean =>
+  onlineDevices(state).some(
+    (device) => target === undefined || device.id === target,
+  );
+
 export const isSavedBy = (item: HostOutboxItemDto): boolean =>
   item.target === undefined
     ? item.receivedBy.length > 0

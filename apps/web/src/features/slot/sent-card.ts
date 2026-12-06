@@ -8,6 +8,7 @@ import { card, head, titles } from './slot-parts';
 export interface SentLabels {
   readonly to: string;
   readonly allSaved: boolean;
+  readonly reachable: boolean;
   readonly isSaved: (item: HostOutboxItemDto) => boolean;
   readonly onDismiss: () => void;
 }
@@ -15,7 +16,11 @@ export interface SentLabels {
 const count = (n: number): string =>
   n === 1 ? '1 file' : `${String(n)} files`;
 
-const line = (item: HostOutboxItemDto, saved: boolean): HTMLElement =>
+const line = (
+  item: HostOutboxItemDto,
+  saved: boolean,
+  waiting: string,
+): HTMLElement =>
   el('div', { className: 'f' }, [
     fileTile(item.name),
     el('span', {
@@ -29,14 +34,17 @@ const line = (item: HostOutboxItemDto, saved: boolean): HTMLElement =>
           innerHTML: CHECK_ICON,
           ariaLabel: 'Saved',
         })
-      : el('span', { className: 'f-state', textContent: 'Waiting' }),
+      : el('span', { className: 'f-state', textContent: waiting }),
   ]);
 
 const noteOf = (labels: SentLabels, many: boolean): string => {
   const them = many ? 'them' : 'it';
-  return labels.allSaved
-    ? `${labels.to} saved ${them}.`
-    : `Waiting for ${labels.to} to save ${them}.`;
+  if (labels.allSaved) {
+    return `${labels.to} saved ${them}.`;
+  }
+  return labels.reachable
+    ? `Asked ${labels.to} to save ${them}.`
+    : `${labels.to} gets ${them} the next time it opens ferry.`;
 };
 
 export const sentCard = (
@@ -65,7 +73,9 @@ export const sentCard = (
         ),
         dismiss,
       ]),
-      ...items.map((item) => line(item, labels.isSaved(item))),
+      ...items.map((item) =>
+        line(item, labels.isSaved(item), labels.reachable ? 'Asked' : 'Queued'),
+      ),
     ],
     'sent',
   );

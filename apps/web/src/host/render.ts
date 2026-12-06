@@ -20,6 +20,7 @@ import { remainingTime } from '../lib/duration';
 import {
   activityEntries,
   deviceName,
+  isReachable,
   isSavedBy,
   latestBatch,
   latestSent,
@@ -82,6 +83,7 @@ const sentSlot = (
   sentCard(batch.items, {
     to: targetName(model.state, batch.target),
     allSaved: batch.items.every(isSavedBy),
+    reachable: isReachable(model.state, batch.target),
     isSaved: isSavedBy,
     onDismiss: () => {
       actions.dismissBatch(batch.at);

@@ -43,9 +43,13 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSDraggingDestinat
     guard !urls.isEmpty else {
       return false
     }
+    send(urls)
+    return true
+  }
+
+  func send(_ urls: [URL]) {
     model.offerFromMenuBar(urls)
     showPopover()
-    return true
   }
 
   private func configureButton() {
