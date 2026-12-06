@@ -27,6 +27,32 @@ final class DashboardTests: XCTestCase {
     XCTAssertEqual(dashboard.devices, [])
   }
 
+  func testKnowsTheOnlyOnlineDevice() {
+    var dashboard = Dashboard()
+    let phone = Device(id: "d1", name: "iPhone", kind: .iphone, state: .online, lastSeenAt: now)
+    let pad = Device(id: "d2", name: "iPad", kind: .ipad, state: .offline, lastSeenAt: now)
+
+    dashboard.apply(.devicesChanged([phone, pad]), at: now)
+    XCTAssertEqual(dashboard.soleOnlineDevice, phone)
+
+    dashboard.apply(
+      .devicesChanged([
+        phone, Device(id: "d3", name: "Pad", kind: .ipad, state: .online, lastSeenAt: now),
+      ]), at: now)
+    XCTAssertNil(dashboard.soleOnlineDevice)
+  }
+
+  func testKeepsTheHostLinkWhileRunning() {
+    var dashboard = Dashboard()
+    let link = URL(string: "http://127.0.0.1/host.html#t=x")
+
+    dashboard.apply(.ready(port: 80, receiveDirectory: Samples.downloads, hostUrl: link), at: now)
+    XCTAssertEqual(dashboard.hostUrl, link)
+
+    dashboard.update(.stopped(reason: "crashed"))
+    XCTAssertNil(dashboard.hostUrl)
+  }
+
   func testTracksUploadsUntilTheyEndOrTheServerStops() {
     var dashboard = Dashboard()
     let started = IncomingUpload(id: "u1", name: "a.mov", receivedBytes: 0, totalBytes: 10)

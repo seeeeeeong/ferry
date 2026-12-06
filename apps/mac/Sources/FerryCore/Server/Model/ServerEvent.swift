@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ServerEvent: Equatable {
-  case ready(port: Int, receiveDirectory: URL)
+  case ready(port: Int, receiveDirectory: URL, hostUrl: URL? = nil)
   case invite(Invite)
   case inviteUnavailable(reason: String)
   case devicesChanged([Device])

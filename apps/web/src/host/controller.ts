@@ -8,7 +8,7 @@ import {
 
 import type { HostConnection } from '../api/host-client';
 import { sendHostCommand } from '../api/host-client';
-import type { HostShell } from '../api/host-shell';
+import type { HostShell, Payload } from '../api/host-shell';
 import { otherDevicePanel } from '../features/invite/invite-view';
 import { openDeviceSheet } from '../features/radar/device-sheet';
 import { createRadar, type RadarView } from '../features/radar/radar-view';
@@ -29,7 +29,7 @@ const NOTICE_MS = 6000;
 export class HostController {
   private state: HostState;
   private dismissedAt: string | undefined;
-  private picking: readonly File[] | undefined;
+  private picking: Payload | undefined;
   private otherOpen = false;
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly meters = new Map<string, SpeedMeter>();
@@ -79,19 +79,21 @@ export class HostController {
     this.radar.setHot(deviceId);
   }
 
-  dropped(files: readonly File[], deviceId: string | undefined): void {
+  dropped(payload: Payload, deviceId: string | undefined): void {
+    this.radar.setHot(undefined);
+    this.page.root.classList.remove('dragging');
     const device = this.state.devices.find((entry) => entry.id === deviceId);
     if (device) {
-      this.sendTo(files, device);
+      this.sendTo(payload, device);
       return;
     }
     const online = onlineDevices(this.state);
     if (online.length >= 2) {
-      this.picking = files;
+      this.picking = payload;
       this.render();
       return;
     }
-    void this.offer(files, online[0]);
+    void this.offer(payload, online[0]);
   }
 
   toggleOther(): void {
@@ -185,19 +187,19 @@ export class HostController {
     this.shell.pickFiles(device.id);
   }
 
-  private sendTo(files: readonly File[], device: DeviceDto): void {
+  private sendTo(payload: Payload, device: DeviceDto): void {
     if (device.state === 'pending') {
       this.notify('Approve this device before sending to it.');
       return;
     }
-    void this.offer(files, device);
+    void this.offer(payload, device);
   }
 
-  private async offer(files: readonly File[], device: DeviceDto | undefined) {
+  private async offer(payload: Payload, device: DeviceDto | undefined) {
     this.picking = undefined;
     this.render();
     try {
-      await this.shell.offerFiles(files, device?.id);
+      await this.shell.offer(payload, device?.id);
       if (device) {
         this.radar.celebrate(device.id);
       }

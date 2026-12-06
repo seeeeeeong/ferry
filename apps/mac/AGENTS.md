@@ -1,6 +1,12 @@
 # apps/mac
 
-A menu bar app around the ferry server. Click the icon for the QR code, drop files on the icon or the popover to offer them to the phone, and get a notification when the phone sends something.
+A menu bar app around the ferry server. Click the icon for the host screen, drop files on the icon or on a device in the popover to offer them, and get a notification when a phone sends something.
+
+## Popover
+
+The popover shows the server's web host screen (`apps/web/host.html`) in a `WKWebView` (`FerryUI/Popover/HostWebView.swift`), loaded from `ready.hostUrl`, so the Mac side has one implementation for the app and the CLI. Until the server is ready, or after it stops, a small SwiftUI status view stands in. Settings, Open Folder and Quit stay native in the footer.
+
+The page talks to the app through the `ferry` script message handler (`HostBridge`): `resize` sets the popover height, `pick-files` opens `NSOpenPanel` and offers the chosen paths to the device the page named, `reveal` shows a received file in Finder, `change-folder` changes the receive folder. Files dropped on the popover never reach the page as `File` objects: `DropCatchingWebView` takes their paths and calls `window.ferryHost.dropPaths(paths, x, y)`, the page decides the target device as for any drop and answers `offer-paths`, and the app sends `offer` lines with that `target`, so nothing is copied. Files dropped on the menu bar icon go to the only online device, or to every device when there is not exactly one.
 
 ## Layout
 
@@ -23,8 +29,8 @@ The app starts `ferry-server --control` from its `Resources/server` folder and t
 - `swift format lint --strict` checks formatting and `swiftlint lint --strict` (`.swiftlint.yml`) checks the same limits as TypeScript: functions up to 40 lines, cyclomatic complexity 8 (enum switches excluded), at most 4 parameters (group the rest in a struct), no force unwrapping, no comments, and the import rules between targets.
 - Design tokens in `FerryUI/Common/Tokens.swift` mirror `apps/web/src/styles.css` by name.
 - The popover opens from `PopoverAnchorWindow`, a transparent panel placed where the status item is at that moment, not from the status item button. `NSPopover` follows its positioning view, and menu bar managers such as Hidden Bar or Bartender move the status item off screen when they collapse, which used to drag the open popover to the left edge. When the item is already off screen, `PopoverAnchorPlacement` puts the anchor at the right end of the menu bar.
-- The popover keeps `NSPopover`'s own material, so views never paint an opaque background; cards use the translucent `card` fill with a `cardLine` hairline (`glassCard()`).
-- File tiles get their colour from `FileKind` (Core, by extension) through `Tokens.fileGradient`. The popover header is `Wordmark`, the same Ferry Wordmark font and gradient as the phone page: it flows while an invite is shown (`Dashboard.readiness == .ready`), holds still while starting and turns grey when stopped or offline. `Resources/Fonts/ferry-wordmark.ttf` is copied into the bundle by `make-app.sh` and registered through `ATSApplicationFontsPath`; outside the bundle (`swift run`, tests) the view falls back to SF Rounded Black.
+- The popover keeps `NSPopover`'s own material: the web view does not draw a background and the page sets a transparent body in the `mac` shell, and the settings page uses the translucent `card` fill with a `cardLine` hairline (`glassCard()`).
+- The status view shows `Wordmark`, the same Ferry Wordmark font and gradient as the web pages: it flows while an invite is shown (`Dashboard.readiness == .ready`), holds still while starting and turns grey when stopped or offline. `Resources/Fonts/ferry-wordmark.ttf` is copied into the bundle by `make-app.sh` and registered through `ATSApplicationFontsPath`; outside the bundle (`swift run`, tests) the view falls back to SF Rounded Black.
 - `Tests/FerryAdapterTests/HostProtocolFixtureTests.swift` decodes every line of `packages/contract/fixtures/host-events.jsonl` and encodes every command to the lines of `host-commands.jsonl`, so a protocol change updates the fixtures, the TypeScript contract and the DTOs here together.
 
 ## Commands

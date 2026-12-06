@@ -10,6 +10,14 @@ import { HostController } from './host/controller';
 import { createHostPage, type HostPage } from './host/page';
 import { errorMessage } from './lib/errors';
 
+declare global {
+  interface Window {
+    ferryHost?: {
+      dropPaths(paths: readonly string[], x: number, y: number): void;
+    };
+  }
+}
+
 const tokenFromFragment = (): string | undefined => {
   const value = new URLSearchParams(location.hash.slice(1)).get(
     HOST_TOKEN_FRAGMENT,
@@ -31,14 +39,11 @@ const wire = (
       page.root.classList.toggle('dragging', active);
     },
     onDrop: (files, id) => {
-      controller.dropped(files, id);
+      controller.dropped({ kind: 'files', files }, id);
     },
   });
   page.otherButton.addEventListener('click', () => {
     controller.toggleOther();
-  });
-  page.settingsButton.addEventListener('click', () => {
-    shell.openSettings();
   });
   page.folderButton.addEventListener('click', () => {
     shell.changeFolder();
@@ -51,6 +56,17 @@ const wire = (
   new ResizeObserver(() => {
     shell.resize(page.root.offsetHeight);
   }).observe(page.root);
+};
+
+const exposeToApp = (controller: HostController): void => {
+  window.ferryHost = {
+    dropPaths: (paths, x, y) => {
+      const target = document
+        .elementFromPoint(x, y)
+        ?.closest<HTMLElement>('[data-device]')?.dataset.device;
+      controller.dropped({ kind: 'paths', paths }, target);
+    },
+  };
 };
 
 const start = async (): Promise<void> => {
@@ -68,10 +84,14 @@ const start = async (): Promise<void> => {
   }
   const controller = new HostController(page, shell, await fetchHostState());
   page.picker.addEventListener('change', () => {
-    controller.dropped([...(page.picker.files ?? [])], pickTarget);
+    controller.dropped(
+      { kind: 'files', files: [...(page.picker.files ?? [])] },
+      pickTarget,
+    );
     page.picker.value = '';
   });
   wire(page, controller, shell);
+  exposeToApp(controller);
   controller.render();
   subscribeHostEvents({
     onEvent: (event) => {

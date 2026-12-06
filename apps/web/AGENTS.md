@@ -32,7 +32,7 @@ The Mac side in the Glass look of `src/host.css`: a radar with this Mac in the m
 
 Dropping files on a bubble offers them to that device; on an offline one they wait until it opens ferry; on the empty radar they go to the only online device, to any device when none is online, or, with two or more online, the page asks which. Clicking a bubble chooses files for it, right-click opens the rename and forget sheet.
 
-`api/host-shell.ts` hides the two places the page runs. In a browser tab (the CLI) dropped and chosen files are uploaded to `POST /api/host/staging`, because a page cannot know a file's path, and Finder reveal goes through the `reveal` command. In the menu bar app's WKWebView (`window.webkit.messageHandlers.ferry` exists) the page posts `pick-files`, `reveal`, `change-folder`, `open-settings` and `resize` to the app, which offers files by path without copying.
+`api/host-shell.ts` hides the two places the page runs. In a browser tab (the CLI) dropped and chosen files are uploaded to `POST /api/host/staging`, because a page cannot know a file's path, and Finder reveal goes through the `reveal` command. In the menu bar app's WKWebView (`window.webkit.messageHandlers.ferry` exists) the page posts `pick-files`, `reveal`, `change-folder` and `resize` to the app. The app catches files dropped on the popover itself and calls `window.ferryHost.dropPaths(paths, x, y)`; the page picks the target as for any drop and answers `offer-paths`, so the app offers them by path without copying.
 
 ## Upload client
 

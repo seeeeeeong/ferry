@@ -156,7 +156,6 @@ body[data-shell='browser'] .pop {
   cursor: pointer;
 }
 
-body[data-shell='browser'] .pop-head .icon-btn,
 body[data-shell='browser'] .pop-foot .link {
   display: none;
 }

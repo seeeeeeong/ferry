@@ -14,6 +14,16 @@ final class HostCodecTests: XCTestCase {
       .ready(port: 5317, receiveDirectory: URL(fileURLWithPath: "/Users/me/Downloads")))
   }
 
+  func testDecodesTheHostLinkInReady() throws {
+    XCTAssertEqual(
+      try decode(
+        #"{"type":"ready","port":80,"receiveDirectory":"/tmp","hostUrl":"http://127.0.0.1/host.html#t=x"}"#
+      ),
+      .ready(
+        port: 80, receiveDirectory: URL(fileURLWithPath: "/tmp"),
+        hostUrl: URL(string: "http://127.0.0.1/host.html#t=x")))
+  }
+
   func testDecodesInviteWithFractionalSeconds() throws {
     let event = try decode(
       #"{"type":"invite","url":"http://10.0.0.2:5317/join?t=x","address":"10.0.0.2","#

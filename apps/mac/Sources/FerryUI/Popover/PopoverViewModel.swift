@@ -10,18 +10,18 @@ public final class PopoverViewModel: ObservableObject, DashboardPresenter {
 
   public struct TransferActions {
     let offer: OfferFiles
-    let withdraw: WithdrawOffer
     let reveal: RevealReceived
     let openFolder: OpenReceiveFolder
+    let changeFolder: ChangeReceiveFolder
 
     public init(
-      offer: OfferFiles, withdraw: WithdrawOffer, reveal: RevealReceived,
-      openFolder: OpenReceiveFolder
+      offer: OfferFiles, reveal: RevealReceived, openFolder: OpenReceiveFolder,
+      changeFolder: ChangeReceiveFolder
     ) {
       self.offer = offer
-      self.withdraw = withdraw
       self.reveal = reveal
       self.openFolder = openFolder
+      self.changeFolder = changeFolder
     }
   }
 
@@ -45,24 +45,34 @@ public final class PopoverViewModel: ObservableObject, DashboardPresenter {
     page = .main
   }
 
-  public func offer(_ files: [URL]) {
-    transfers.offer.execute(files)
+  public func offerFromMenuBar(_ files: [URL]) {
+    transfers.offer.execute(files, to: dashboard.soleOnlineDevice?.id)
+  }
+
+  func offer(_ files: [URL], to target: String?) {
+    transfers.offer.execute(files, to: target)
+  }
+
+  func chooseFiles(for target: String?) {
+    offer(FilePanels.chooseFiles(), to: target)
+  }
+
+  func revealReceived(named name: String) {
+    guard case .running(_, let folder) = dashboard.status else {
+      return
+    }
+    transfers.reveal.execute(named: name, in: folder)
+  }
+
+  func changeReceiveFolder() {
+    guard let folder = FilePanels.chooseFolder() else {
+      return
+    }
+    transfers.changeFolder.execute(folder)
   }
 
   func showSettings() {
     page = .settings
-  }
-
-  func chooseFilesToOffer() {
-    offer(FilePanels.chooseFiles())
-  }
-
-  func withdraw(_ file: SentFile) {
-    transfers.withdraw.execute(file)
-  }
-
-  func reveal(_ file: ReceivedFile) {
-    transfers.reveal.execute(file)
   }
 
   func openReceiveFolder() {

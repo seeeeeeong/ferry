@@ -13,13 +13,13 @@ public struct RootView: View {
     Group {
       switch popover.page {
       case .main:
-        MainPage(model: popover)
+        HostPage(model: popover)
       case .settings:
         SettingsPage(model: settings, onBack: popover.showMain)
+          .padding(12)
+          .frame(width: Tokens.popoverWidth)
       }
     }
-    .padding(12)
-    .frame(width: Tokens.popoverWidth)
     .foregroundStyle(Tokens.text)
   }
 }

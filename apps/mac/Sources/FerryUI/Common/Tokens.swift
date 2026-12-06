@@ -20,7 +20,7 @@ enum Tokens {
   static let radiusRow: CGFloat = 8
   static let radiusTile: CGFloat = 7
   static let radiusQR: CGFloat = 12
-  static let popoverWidth: CGFloat = 340
+  static let popoverWidth: CGFloat = 360
   static let qrSide: CGFloat = 112
   static let tileSide: CGFloat = 28
   static let gap: CGFloat = 10
