@@ -39,7 +39,7 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSDraggingDestinat
     guard !urls.isEmpty else {
       return false
     }
-    model.offer(urls)
+    model.offerFromMenuBar(urls)
     showPopover()
     return true
   }

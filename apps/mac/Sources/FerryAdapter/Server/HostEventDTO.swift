@@ -4,6 +4,7 @@ import Foundation
 struct HostEventDTO: Decodable {
   private enum CodingKeys: String, CodingKey {
     case type, id, name, port, receiveDirectory, reason, items, files, length, message, devices
+    case hostUrl
   }
 
   let event: ServerEvent
@@ -16,7 +17,8 @@ struct HostEventDTO: Decodable {
       event = .ready(
         port: try container.decode(Int.self, forKey: .port),
         receiveDirectory: URL(
-          fileURLWithPath: try container.decode(String.self, forKey: .receiveDirectory)))
+          fileURLWithPath: try container.decode(String.self, forKey: .receiveDirectory)),
+        hostUrl: try container.decodeIfPresent(String.self, forKey: .hostUrl).flatMap(URL.init))
     case "invite":
       event = .invite(try InviteDTO(from: decoder).model)
     case "invite-unavailable":

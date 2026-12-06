@@ -1,3 +1,5 @@
+import Foundation
+
 public struct RevealReceived {
   private let revealer: FileRevealer
 
@@ -7,5 +9,12 @@ public struct RevealReceived {
 
   public func execute(_ file: ReceivedFile) {
     revealer.reveal(file.location)
+  }
+
+  public func execute(named name: String, in folder: URL) {
+    guard !name.contains("/"), !name.hasPrefix(".") else {
+      return
+    }
+    revealer.reveal(folder.appendingPathComponent(name))
   }
 }

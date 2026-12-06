@@ -1,4 +1,4 @@
-import { FOLDER_ICON, QR_ICON, SETTINGS_ICON } from '../components/icons';
+import { FOLDER_ICON, QR_ICON } from '../components/icons';
 import { el } from '../lib/dom';
 
 export interface HostPage {
@@ -10,7 +10,6 @@ export interface HostPage {
   readonly live: HTMLElement;
   readonly otherButton: HTMLButtonElement;
   readonly otherSlot: HTMLElement;
-  readonly settingsButton: HTMLButtonElement;
   readonly folderPath: HTMLElement;
   readonly folderButton: HTMLButtonElement;
   readonly picker: HTMLInputElement;
@@ -23,21 +22,13 @@ const header = () => {
     innerHTML: `${QR_ICON}<span>Connect another device</span>`,
   });
   otherButton.setAttribute('aria-expanded', 'false');
-  const settingsButton = el('button', {
-    className: 'icon-btn sm',
-    type: 'button',
-    ariaLabel: 'Settings',
-    title: 'Settings',
-    innerHTML: SETTINGS_ICON,
-  });
   const otherSlot = el('div');
   const head = el('header', { className: 'pop-head' }, [
     el('h1', { className: 'wordmark', textContent: 'ferry' }),
     otherButton,
-    settingsButton,
     otherSlot,
   ]);
-  return { head, otherButton, settingsButton, otherSlot };
+  return { head, otherButton, otherSlot };
 };
 
 const footer = () => {

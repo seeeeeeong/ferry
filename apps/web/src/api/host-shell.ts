@@ -2,20 +2,27 @@ import { sendHostCommand, stageFile } from './host-client';
 
 export type ShellKind = 'mac' | 'browser';
 
+export type Payload =
+  | { readonly kind: 'files'; readonly files: readonly File[] }
+  | { readonly kind: 'paths'; readonly paths: readonly string[] };
+
 export type ShellMessage =
   | { readonly type: 'resize'; readonly height: number }
   | { readonly type: 'pick-files'; readonly target?: string }
+  | {
+      readonly type: 'offer-paths';
+      readonly paths: readonly string[];
+      readonly target?: string;
+    }
   | { readonly type: 'reveal'; readonly name: string }
-  | { readonly type: 'change-folder' }
-  | { readonly type: 'open-settings' };
+  | { readonly type: 'change-folder' };
 
 export interface HostShell {
   readonly kind: ShellKind;
   pickFiles(target: string | undefined): void;
-  offerFiles(files: readonly File[], target: string | undefined): Promise<void>;
+  offer(payload: Payload, target: string | undefined): Promise<void>;
   reveal(name: string): Promise<void>;
   changeFolder(): void;
-  openSettings(): void;
   resize(height: number): void;
 }
 
@@ -31,14 +38,20 @@ declare global {
   }
 }
 
-const offerAll = async (
-  files: readonly File[],
+const stageAll = async (
+  payload: Payload,
   target: string | undefined,
 ): Promise<void> => {
-  for (const file of files) {
+  if (payload.kind === 'paths') {
+    throw new Error('Only the ferry app can offer files by path.');
+  }
+  for (const file of payload.files) {
     await stageFile(file, target);
   }
 };
+
+const withTarget = (target: string | undefined): { target?: string } =>
+  target === undefined ? {} : { target };
 
 const nativeHandler = (): MessageHandler | undefined =>
   window.webkit?.messageHandlers?.ferry;
@@ -46,22 +59,25 @@ const nativeHandler = (): MessageHandler | undefined =>
 const macShell = (native: MessageHandler): HostShell => ({
   kind: 'mac',
   pickFiles: (target) => {
-    native.postMessage(
-      target === undefined
-        ? { type: 'pick-files' }
-        : { type: 'pick-files', target },
-    );
+    native.postMessage({ type: 'pick-files', ...withTarget(target) });
   },
-  offerFiles: offerAll,
+  offer: (payload, target) => {
+    if (payload.kind === 'files') {
+      return stageAll(payload, target);
+    }
+    native.postMessage({
+      type: 'offer-paths',
+      paths: payload.paths,
+      ...withTarget(target),
+    });
+    return Promise.resolve();
+  },
   reveal: (name) => {
     native.postMessage({ type: 'reveal', name });
     return Promise.resolve();
   },
   changeFolder: () => {
     native.postMessage({ type: 'change-folder' });
-  },
-  openSettings: () => {
-    native.postMessage({ type: 'open-settings' });
   },
   resize: (height) => {
     native.postMessage({ type: 'resize', height });
@@ -73,10 +89,9 @@ const browserShell = (
 ): HostShell => ({
   kind: 'browser',
   pickFiles: choose,
-  offerFiles: offerAll,
+  offer: stageAll,
   reveal: (name) => sendHostCommand({ command: 'reveal', name }),
   changeFolder: () => undefined,
-  openSettings: () => undefined,
   resize: () => undefined,
 });
 

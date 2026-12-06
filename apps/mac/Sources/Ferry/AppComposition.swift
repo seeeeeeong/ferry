@@ -40,9 +40,9 @@ struct AppComposition {
     PopoverViewModel(
       transfers: PopoverViewModel.TransferActions(
         offer: OfferFiles(server: server),
-        withdraw: WithdrawOffer(server: server),
         reveal: RevealReceived(revealer: revealer),
-        openFolder: OpenReceiveFolder(revealer: revealer, settings: store)),
+        openFolder: OpenReceiveFolder(revealer: revealer, settings: store),
+        changeFolder: ChangeReceiveFolder(store: store, server: server)),
       server: server,
       onQuit: { NSApp.terminate(nil) })
   }

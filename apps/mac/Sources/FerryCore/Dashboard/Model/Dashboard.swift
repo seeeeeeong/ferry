@@ -4,6 +4,7 @@ public struct Dashboard: Equatable {
   public private(set) var status = ServerStatus.starting
   public private(set) var invite = InviteStatus.pending
   public private(set) var devices: [Device] = []
+  public private(set) var hostUrl: URL?
   public private(set) var transfers = TransferLog()
   public private(set) var lastError: String?
 
@@ -14,6 +15,7 @@ public struct Dashboard: Equatable {
     if case .stopped = newStatus {
       invite = .pending
       devices = []
+      hostUrl = nil
       transfers.forgetUploads()
     }
   }
@@ -21,8 +23,9 @@ public struct Dashboard: Equatable {
   @discardableResult
   public mutating func apply(_ event: ServerEvent, at now: Date) -> [ReceivedFile] {
     switch event {
-    case .ready(let port, let receiveDirectory):
+    case .ready(let port, let receiveDirectory, let link):
       status = .running(port: port, receiveDirectory: receiveDirectory)
+      hostUrl = link
       lastError = nil
     case .invite(let ready):
       invite = .ready(ready)
@@ -46,6 +49,11 @@ public struct Dashboard: Equatable {
       lastError = message
     }
     return []
+  }
+
+  public var soleOnlineDevice: Device? {
+    let online = devices.filter(\.isOnline)
+    return online.count == 1 ? online.first : nil
   }
 
   private mutating func receive(_ files: [TimedFile], at now: Date) -> [ReceivedFile] {
