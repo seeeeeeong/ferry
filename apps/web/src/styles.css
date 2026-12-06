@@ -781,3 +781,54 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+.new-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 12px;
+  border-radius: var(--radius-card);
+  background: var(--glass);
+  border: 1px solid var(--accent-soft);
+  box-shadow: var(--shadow-soft);
+  animation: arrive 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.new-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.new-body .file-badge {
+  width: 36px;
+  height: 36px;
+}
+
+.new-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.new-title {
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.new-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}

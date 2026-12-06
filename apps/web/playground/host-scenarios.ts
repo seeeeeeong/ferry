@@ -19,6 +19,7 @@ export interface HostOptions {
   readonly step: HostStep;
   readonly extraDevices: number;
   readonly longNames: boolean;
+  readonly duplicate: boolean;
 }
 
 const MINUTE = 60_000;
@@ -56,7 +57,18 @@ const baseDevices = (options: HostOptions): DeviceDto[] => {
       state: index % 2 === 0 ? 'online' : 'offline',
     }),
   );
-  return [iphone, galaxy, ...extra];
+  const twin = options.duplicate
+    ? [
+        device({
+          id: 'galaxy-2',
+          name: 'Android phone 2',
+          kind: 'android-phone',
+          state: 'online',
+          lastSeenAt: ago(0),
+        }),
+      ]
+    : [];
+  return [iphone, galaxy, ...twin, ...extra];
 };
 
 const pending = (): DeviceDto =>
@@ -155,9 +167,9 @@ export const hostScenario = (options: HostOptions): HostState => {
             id: 'o1',
             name: 'Quote.pdf',
             size: 2_400_000,
-            offeredAt: ago(5 * MINUTE),
+            offeredAt: ago(30_000),
             target: 'iphone',
-            receivedBy: ['iphone'],
+            receivedBy: [],
           },
         ],
       };

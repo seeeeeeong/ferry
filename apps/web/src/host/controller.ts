@@ -19,12 +19,29 @@ import {
   type ReceivingGroup,
   type SlotItem,
 } from '../lib/host-view';
+import {
+  isRemembered,
+  remember,
+  rememberedSet,
+  saveSet,
+} from '../lib/remembered';
 import { SpeedMeter } from '../lib/speed-meter';
 import { deviceViews, lastSeenText } from './device-status';
 import type { HostPage } from './page';
 import { renderPage, type ViewActions, type ViewModel } from './render';
 
 const NOTICE_MS = 6000;
+type DeviceActionKey =
+  | 'onDevice'
+  | 'onMenu'
+  | 'approve'
+  | 'decline'
+  | 'reveal'
+  | 'withdraw'
+  | 'dismissBatch';
+
+const KEPT_APART_KEY = 'ferry.keptApart';
+const MENU_TIP_KEY = 'ferry.menuTipSeen';
 const CLOSED = 'ferry has quit. Run it again in the terminal.';
 
 interface Ui {
@@ -52,6 +69,8 @@ export class HostController {
   };
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly meters = new Map<string, SpeedMeter>();
+  private readonly keptApart = rememberedSet(KEPT_APART_KEY);
+  private menuTipSeen = isRemembered(MENU_TIP_KEY);
   private readonly wideQuery = matchMedia('(min-width: 760px)');
 
   constructor(
@@ -151,6 +170,9 @@ export class HostController {
       devices: deviceViews(this.state, { hot: this.ui.hot }),
       dismissedAt: this.ui.dismissedAt,
       hint: this.hintText(),
+      dropping: this.droppingMode(),
+      chooseLabel: this.chooseLabel(),
+      menuTip: this.menuTip(),
       speedOf: (group: ReceivingGroup) =>
         this.meters.get(group.deviceId ?? '')?.bytesPerSecond() ?? 0,
     };
@@ -160,27 +182,49 @@ export class HostController {
     const items = slotItems(this.state, {
       dismissedAt: this.ui.dismissedAt,
       problem: this.ui.closed ? CLOSED : undefined,
+      keptApart: this.keptApart,
     });
     const shift = items.length === 0 ? 0 : this.ui.promoted % items.length;
     return [...items.slice(shift), ...items.slice(0, shift)];
   }
 
   private hintText(): string {
-    if (this.ui.notice !== '') {
-      return this.ui.notice;
-    }
+    return this.ui.notice;
+  }
+
+  private droppingMode(): 'drag' | 'pick' | undefined {
     if (this.ui.picking) {
-      return 'Choose a device to send to';
+      return 'pick';
     }
-    if (!this.ui.dragging) {
-      return '';
+    return this.ui.dragging ? 'drag' : undefined;
+  }
+
+  private menuTip(): string | undefined {
+    const [only, ...others] = onlineDevices(this.state);
+    if (
+      this.shell.kind !== 'mac' ||
+      this.menuTipSeen ||
+      !only ||
+      others.length > 0
+    ) {
+      return undefined;
     }
-    return onlineDevices(this.state).length === 0
-      ? 'No device is online'
-      : 'Drop on a device to send';
+    return `Tip: drop files on the ferry icon in the menu bar to send them to ${only.name} without opening this.`;
+  }
+
+  private chooseLabel(): string {
+    const online = onlineDevices(this.state);
+    const [only] = online;
+    return online.length === 1 && only
+      ? `Send to ${only.name}…`
+      : 'Choose files';
   }
 
   private actions(): ViewActions {
+    return { ...this.deviceActions(), ...this.slotActions() };
+  }
+
+  private deviceActions(): Pick<ViewActions, DeviceActionKey> {
     return {
       onDevice: (view) => {
         this.tapDevice(view);
@@ -206,12 +250,34 @@ export class HostController {
         this.ui.dismissedAt = at;
         this.render();
       },
+    };
+  }
+
+  private slotActions(): Omit<ViewActions, DeviceActionKey> {
+    return {
       closeConnect: () => {
         this.ui.connectOpen = false;
         this.render();
       },
       promote: () => {
         this.ui.promoted++;
+        this.render();
+      },
+      cancelPick: () => {
+        this.cancel();
+      },
+      samePhone: (fresh, old) => {
+        this.run({ command: 'forget', id: old.id });
+        this.run({ command: 'rename', id: fresh.id, name: old.name });
+      },
+      keepBoth: (fresh) => {
+        this.keptApart.add(fresh.id);
+        saveSet(KEPT_APART_KEY, this.keptApart);
+        this.render();
+      },
+      dismissMenuTip: () => {
+        this.menuTipSeen = true;
+        remember(MENU_TIP_KEY);
         this.render();
       },
     };

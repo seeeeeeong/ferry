@@ -113,6 +113,7 @@ final class FakeNotifier: TransferNotifier {
   private(set) var received: [ReceivedFile] = []
   private(set) var textLengths: [Int] = []
   private(set) var images: [String] = []
+  private(set) var saved: [String] = []
 
   func notifyReceived(_ file: ReceivedFile) {
     received.append(file)
@@ -124,6 +125,10 @@ final class FakeNotifier: TransferNotifier {
 
   func notifyImage(name: String) {
     images.append(name)
+  }
+
+  func notifySaved(file: String, by device: String) {
+    saved.append("\(device) saved \(file)")
   }
 }
 

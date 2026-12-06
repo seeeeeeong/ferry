@@ -24,6 +24,7 @@ const state = hostScenario({
   step,
   extraDevices: Number(params.get('extra') ?? 0),
   longNames: params.get('long') === '1',
+  duplicate: params.get('dup') === '1',
 });
 
 const tell = (message: unknown): void => {

@@ -50,7 +50,7 @@ const setup = () => {
     checkAccess,
     answer: new AnswerAccessRequest({ store, devices, roster, clock }),
     expire: new ExpireAccessRequests({ store, roster, clock }),
-    handOff: new HandOff({ store, devices, secrets, clock }),
+    handOff: new HandOff({ store, devices, secrets, clock, roster }),
     authorize: new AuthorizeRequest({ devices, secrets }),
   };
 };
@@ -116,6 +116,28 @@ describe('RequestAccess and AnswerAccessRequest', () => {
 });
 
 describe('HandOff', () => {
+  it('folds a phone that joined again into the device it already was', () => {
+    const { ask, answer, roster, handOff, authorize, devices } = setup();
+    const approveWaiting = (): string => {
+      const id = roster.views().find((view) => view.state === 'pending')?.id;
+      answer.approve(id ?? '');
+      return id ?? '';
+    };
+    const first = ask();
+    approveWaiting();
+    ask();
+    const againId = approveWaiting();
+    const knownId = authorize.execute(first.secret)?.id;
+
+    const result = handOff.redeem(handOff.issue(againId), first.secret);
+
+    expect(result).toMatchObject({
+      device: { id: knownId },
+      secret: undefined,
+    });
+    expect(devices.list().map((device) => device.id)).toEqual([knownId]);
+  });
+
   it('moves a device to a new cookie once, within a minute', () => {
     const { ask, answer, roster, handOff, authorize, clock } = setup();
     const { secret } = ask();
@@ -123,15 +145,15 @@ describe('HandOff', () => {
     answer.approve(id);
 
     const token = handOff.issue(id);
-    const moved = handOff.redeem(token);
+    const moved = handOff.redeem(token, undefined);
 
     expect(moved?.device.id).toBe(id);
     expect(authorize.execute(moved?.secret)?.id).toBe(id);
     expect(authorize.execute(secret)).toBeUndefined();
-    expect(handOff.redeem(token)).toBeUndefined();
+    expect(handOff.redeem(token, undefined)).toBeUndefined();
 
     const late = handOff.issue(id);
     clock.advance(60_000);
-    expect(handOff.redeem(late)).toBeUndefined();
+    expect(handOff.redeem(late, undefined)).toBeUndefined();
   });
 });

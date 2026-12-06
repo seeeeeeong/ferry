@@ -61,9 +61,11 @@ struct FinishedDownloadDTO: Decodable {
   let name: String
   let size: Int
   let elapsedMs: Double
+  let deviceId: String?
 
   var model: FinishedDownload {
-    FinishedDownload(id: id, file: TimedFile(name: name, size: size, elapsedMs: elapsedMs))
+    FinishedDownload(
+      id: id, file: TimedFile(name: name, size: size, elapsedMs: elapsedMs), deviceId: deviceId)
   }
 }
 

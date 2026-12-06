@@ -33,6 +33,19 @@ final class TrackDashboardTests: XCTestCase {
     XCTAssertEqual(notifier.images, ["Pasted image.png"])
   }
 
+  func testNotifiesWhenAPhoneSavesAnOfferedFile() {
+    let tracker = tracker()
+    let phone = Device(
+      id: "d1", name: "Galaxy", kind: .androidPhone, state: .online, lastSeenAt: Date())
+    let file = TimedFile(name: "Quote.pdf", size: 3, elapsedMs: 1)
+
+    tracker.serverEmitted(.devicesChanged([phone]))
+    tracker.serverEmitted(.downloadFinished(FinishedDownload(id: "a1", file: file, deviceId: "d1")))
+    tracker.serverEmitted(.downloadFinished(FinishedDownload(id: "a2", file: file)))
+
+    XCTAssertEqual(notifier.saved, ["Galaxy saved Quote.pdf", "Your phone saved Quote.pdf"])
+  }
+
   func testPresentsEveryChange() {
     let tracker = tracker()
 

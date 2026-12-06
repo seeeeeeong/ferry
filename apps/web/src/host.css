@@ -1053,3 +1053,167 @@ body[data-shell='browser'] .bf {
     transition-duration: 0.01ms !important;
   }
 }
+
+.main {
+  position: relative;
+}
+
+.pop.dragging .main {
+  min-height: 280px;
+}
+
+.pop.dragging:has(.zones.grid) .main {
+  min-height: 420px;
+}
+
+.drop-layer {
+  position: absolute;
+  inset: 0 8px 8px;
+  z-index: 5;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-card);
+  background: var(--glass-strong);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  box-shadow: var(--shadow-soft);
+  animation: enter 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.drop-title {
+  color: var(--muted);
+  font-weight: 650;
+  text-align: center;
+}
+
+.drop-body {
+  display: grid;
+  grid-template-rows: 1fr;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.drop-body:has(.drop-sub) {
+  grid-template-rows: 1fr auto auto;
+}
+
+.zones {
+  display: grid;
+  gap: 8px;
+}
+
+.drop-sub {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.zones.small {
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+}
+
+.zones.small .zone {
+  min-height: 56px;
+  padding: 8px;
+}
+
+.zones.small .zone-icon,
+.zones.small .zone-line {
+  display: none;
+}
+
+.zones.small .zone-name {
+  font-size: 13px;
+}
+
+.zones.grid {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  align-content: start;
+}
+
+.zones.grid .zone {
+  min-height: 92px;
+}
+
+.zone {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 112px;
+  padding: 14px 10px;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius-card);
+  background: var(--accent-soft);
+  color: var(--text);
+  text-align: center;
+  transition:
+    background 160ms,
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.zone.big {
+  min-height: 100%;
+}
+
+.zone[data-state='offline'] {
+  border-color: var(--outline);
+  background: var(--hover);
+}
+
+.zone.hot {
+  border-style: solid;
+  transform: scale(1.02);
+}
+
+.zone.hot[data-state='online'] {
+  background: rgba(0, 122, 255, 0.22);
+}
+
+.zone-icon svg {
+  width: 32px;
+  height: 32px;
+}
+
+.pop .zone-icon svg {
+  width: 32px;
+  height: 32px;
+}
+
+.zone-name {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.zone-line {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.empty-zone {
+  border-color: var(--outline);
+  background: var(--hover);
+}
+
+.drop-layer .link {
+  justify-self: center;
+}
+
+.tip-line-host {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 12px 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-row);
+  background: var(--hover);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.tip-line-host span {
+  flex: 1;
+}

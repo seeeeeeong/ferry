@@ -17,9 +17,16 @@ interface Settings {
   theme: string;
   long: boolean;
   extra: number;
+  dup: boolean;
 }
 
-const settings: Settings = { step: 1, theme: 'system', long: false, extra: 0 };
+const settings: Settings = {
+  step: 1,
+  theme: 'system',
+  long: false,
+  extra: 0,
+  dup: false,
+};
 
 const element = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -37,6 +44,7 @@ const query = (extra: Record<string, string>): string => {
     ...extra,
     long: settings.long ? '1' : '0',
     extra: String(settings.extra),
+    dup: settings.dup ? '1' : '0',
     ...(settings.theme === 'system' ? {} : { theme: settings.theme }),
   });
   return params.toString();
@@ -102,6 +110,9 @@ const toolbar = (): HTMLElement =>
     }),
     choice('More devices', ['0', '3'], (value) => {
       settings.extra = Number(value);
+    }),
+    choice('Same phone twice', ['no', 'yes'], (value) => {
+      settings.dup = value === 'yes';
     }),
   ]);
 

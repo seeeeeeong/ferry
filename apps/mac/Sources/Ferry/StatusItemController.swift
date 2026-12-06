@@ -11,6 +11,9 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSDraggingDestinat
   private let popover = NSPopover()
   private let anchor = PopoverAnchorWindow()
   private let model: PopoverViewModel
+  private lazy var closer = OutsideClickCloser { [weak self] in
+    self?.popover.performClose(nil)
+  }
 
   init(popover model: PopoverViewModel, settings: SettingsViewModel) {
     self.model = model
@@ -30,6 +33,7 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSDraggingDestinat
   }
 
   func popoverDidClose(_ notification: Notification) {
+    closer.stop()
     anchor.hide()
   }
 
@@ -58,7 +62,7 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSDraggingDestinat
   }
 
   private func configurePopover(_ root: RootView) {
-    popover.behavior = .transient
+    popover.behavior = .applicationDefined
     popover.animates = true
     popover.delegate = self
     let host = NSHostingController(rootView: root)
@@ -82,6 +86,7 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSDraggingDestinat
     model.showMain()
     NSApp.activate(ignoringOtherApps: true)
     popover.show(relativeTo: target.bounds, of: target, preferredEdge: .minY)
+    closer.start()
   }
 
   private func anchorView(for button: NSStatusBarButton) -> NSView? {
