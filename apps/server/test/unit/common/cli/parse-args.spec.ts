@@ -24,6 +24,7 @@ describe('parseArgs', () => {
     ).toEqual({
       help: false,
       control: false,
+      announceName: true,
       webRoot: undefined,
       port: 5300,
       directory: '/tmp/in',
@@ -37,6 +38,15 @@ describe('parseArgs', () => {
     expect(parseArgs(['--web-root', 'web/dist']).webRoot).toBe(
       resolve('web/dist'),
     );
+  });
+
+  it('reads the state folder and the switch for ferry.local', () => {
+    expect(
+      parseArgs(['--state-dir', 'state', '--no-local-name']),
+    ).toMatchObject({
+      stateDirectory: resolve('state'),
+      announceName: false,
+    });
   });
 
   it('ignores the separator pnpm passes before the options', () => {

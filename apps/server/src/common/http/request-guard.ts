@@ -13,12 +13,19 @@ const hostnameOf = (host: string): string => {
   return bracketed?.[1] ?? host.replace(/:\d+$/, '');
 };
 
-export const isAllowedHost = (host: string | undefined): boolean => {
+export const isAllowedHost = (
+  host: string | undefined,
+  names: readonly string[] = [],
+): boolean => {
   if (host === undefined) {
     return false;
   }
   const hostname = hostnameOf(host).toLowerCase();
-  return hostname === NAMED_LOOPBACK || isIP(hostname) !== 0;
+  return (
+    hostname === NAMED_LOOPBACK ||
+    names.includes(hostname) ||
+    isIP(hostname) !== 0
+  );
 };
 
 const hostOfOrigin = (origin: string): string | undefined => {
@@ -36,9 +43,12 @@ export const isSameOrigin = (
   origin === undefined ||
   (host !== undefined && hostOfOrigin(origin) === host.toLowerCase());
 
-const rejection = (request: FastifyRequest): string | undefined => {
+const rejection = (
+  request: FastifyRequest,
+  names: readonly string[],
+): string | undefined => {
   const { host, origin } = request.headers;
-  if (!isAllowedHost(host)) {
+  if (!isAllowedHost(host, names)) {
     return UNKNOWN_HOST;
   }
   if (!SAFE_METHODS.has(request.method) && !isSameOrigin(origin, host)) {
@@ -47,9 +57,12 @@ const rejection = (request: FastifyRequest): string | undefined => {
   return undefined;
 };
 
-export const registerRequestGuard = (app: FastifyInstance): void => {
+export const registerRequestGuard = (
+  app: FastifyInstance,
+  names: readonly string[] = [],
+): void => {
   app.addHook('onRequest', async (request, reply) => {
-    const message = rejection(request);
+    const message = rejection(request, names);
     if (message !== undefined) {
       return reply.code(FORBIDDEN).send({ message });
     }

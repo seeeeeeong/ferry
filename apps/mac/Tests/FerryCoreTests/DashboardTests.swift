@@ -18,7 +18,7 @@ final class DashboardTests: XCTestCase {
 
   func testKeepsTheLatestDevicesUntilTheServerStops() {
     var dashboard = Dashboard()
-    let phone = Device(id: "d1", name: "iPhone", kind: .iphone, isOnline: true, lastSeenAt: now)
+    let phone = Device(id: "d1", name: "iPhone", kind: .iphone, state: .online, lastSeenAt: now)
 
     dashboard.apply(.devicesChanged([phone]), at: now)
     XCTAssertEqual(dashboard.devices, [phone])

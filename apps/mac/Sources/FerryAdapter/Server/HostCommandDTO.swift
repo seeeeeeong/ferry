@@ -17,6 +17,12 @@ struct HostCommandDTO: Encodable {
     case .withdraw(let id):
       try container.encode("withdraw", forKey: .command)
       try container.encode(id, forKey: .id)
+    case .approve(let id):
+      try container.encode("approve", forKey: .command)
+      try container.encode(id, forKey: .id)
+    case .decline(let id):
+      try container.encode("decline", forKey: .command)
+      try container.encode(id, forKey: .id)
     case .forget(let id):
       try container.encode("forget", forKey: .command)
       try container.encode(id, forKey: .id)

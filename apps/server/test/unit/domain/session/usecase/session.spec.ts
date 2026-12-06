@@ -29,6 +29,7 @@ const setup = () => {
   const closed: string[] = [];
   const roster = new DeviceRoster({
     devices,
+    store,
     events: { devicesChanged: (list) => announced.push(list) },
     clock,
   });
@@ -144,12 +145,12 @@ describe('DeviceRoster', () => {
     roster.connect(id);
     roster.connect(id);
     roster.disconnect(id);
-    expect(roster.views()[0]?.online).toBe(true);
+    expect(roster.views()[0]?.state).toBe('online');
 
     clock.advance(1000);
     roster.disconnect(id);
     expect(roster.views()[0]).toMatchObject({
-      online: false,
+      state: 'offline',
       lastSeenAt: clock.now(),
     });
     expect(announced.length - before).toBe(2);

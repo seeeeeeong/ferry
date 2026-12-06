@@ -25,7 +25,8 @@ beforeEach(async () => {
   const ferry = await startFerry(
     {
       host: '127.0.0.1',
-      port: 0,
+      ports: [0],
+      announceName: false,
       receiveDirectory: join(scratch, 'inbox'),
       stateDirectory: join(scratch, 'state'),
       inviteTtlMs: 60_000,

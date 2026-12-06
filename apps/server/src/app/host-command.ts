@@ -18,6 +18,14 @@ export const runHostCommand = async (
       ferry.withdrawOffer.execute(command.id);
       return;
     }
+    case 'approve': {
+      ferry.answerAccessRequest.approve(command.id);
+      return;
+    }
+    case 'decline': {
+      ferry.answerAccessRequest.decline(command.id);
+      return;
+    }
     case 'forget': {
       ferry.forgetDevice.execute(command.id);
       return;

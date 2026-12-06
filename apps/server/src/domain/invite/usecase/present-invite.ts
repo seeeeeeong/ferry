@@ -1,5 +1,6 @@
 import type { ShareAddress } from '../../network/model/network-interface.js';
 import { NoShareAddressError } from '../../network/model/no-share-address-error.js';
+import type { AnnounceName } from '../../network/usecase/announce-name.js';
 import type { ResolveShareAddress } from '../../network/usecase/resolve-share-address.js';
 import type { OpenSession } from '../../session/usecase/open-session.js';
 import type { InviteView } from '../model/invite-view.js';
@@ -9,6 +10,7 @@ export interface PresentInviteDeps {
   readonly openSession: OpenSession;
   readonly resolveShareAddress: ResolveShareAddress;
   readonly presenter: InvitePresenter;
+  readonly announceName: AnnounceName;
   readonly port: number;
   readonly joinPath: (token: string) => string;
 }
@@ -22,6 +24,7 @@ export class PresentInvite {
 
   async execute(): Promise<InviteView | undefined> {
     const address = this.findAddress();
+    this.deps.announceName.execute(address?.address);
     if (!address) {
       await this.showUnavailable();
       return undefined;
@@ -55,6 +58,7 @@ export class PresentInvite {
         (alternative) => `${alternative.name} (${alternative.address})`,
       ),
       expiresAt: invite.expiresAt,
+      localName: this.deps.announceName.localAuthority(),
     };
   }
 

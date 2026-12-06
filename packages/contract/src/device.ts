@@ -10,7 +10,7 @@ export const deviceKindSchema = z.enum([
   'other',
 ]);
 
-export const deviceStateSchema = z.enum(['online', 'offline']);
+export const deviceStateSchema = z.enum(['online', 'offline', 'pending']);
 
 export const deviceSchema = z.object({
   id: z.string(),
@@ -18,6 +18,7 @@ export const deviceSchema = z.object({
   kind: deviceKindSchema,
   state: deviceStateSchema,
   lastSeenAt: z.iso.datetime(),
+  code: z.string().optional(),
 });
 
 export const deviceNameSchema = z

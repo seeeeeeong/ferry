@@ -1,9 +1,15 @@
-import { INVITE_TOKEN_PARAM, ROUTES } from '@ferry/contract';
+import {
+  HANDOFF_TOKEN_PARAM,
+  INVITE_TOKEN_PARAM,
+  ROUTES,
+} from '@ferry/contract';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { messagePage } from '../../../common/http/message-page.js';
 import { setRequestDevice } from '../../../common/http/request-device.js';
+import type { DeviceCredentials } from '../model/session.js';
 import type { AuthorizeRequest } from '../usecase/authorize-request.js';
+import type { HandOff } from '../usecase/hand-off.js';
 import type { RedeemInvite } from '../usecase/redeem-invite.js';
 
 export const SESSION_COOKIE = 'ferry';
@@ -12,32 +18,27 @@ export const SESSION_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
 const NOT_CONNECTED = 'Scan the QR code shown on your laptop to connect.';
 const LINK_EXPIRED =
   'This link has expired. Scan the new QR code shown on your laptop.';
+const PUBLIC_API = new Set<string>([ROUTES.access, ROUTES.ping]);
 
 export interface SessionRoutesDeps {
   readonly redeemInvite: RedeemInvite;
+  readonly handOff: HandOff;
   readonly authorizeRequest: AuthorizeRequest;
 }
 
 const pathOf = (request: FastifyRequest): string =>
   request.url.split('?')[0] ?? '';
 
-const isApi = (path: string): boolean => path.startsWith('/api/');
-
 const isGuarded = (path: string): boolean =>
-  path === '/' || path === '/index.html' || isApi(path);
+  path.startsWith('/api/') && !PUBLIC_API.has(path);
 
-const tokenOf = (request: FastifyRequest): string | undefined => {
-  const value = (request.query as Record<string, unknown>)[INVITE_TOKEN_PARAM];
+const queryValue = (
+  request: FastifyRequest,
+  name: string,
+): string | undefined => {
+  const value = (request.query as Record<string, unknown>)[name];
   return typeof value === 'string' ? value : undefined;
 };
-
-const rejectUnauthorized = (path: string, reply: FastifyReply) =>
-  isApi(path)
-    ? reply.code(401).send({ message: NOT_CONNECTED })
-    : reply
-        .code(401)
-        .type('text/html')
-        .send(messagePage('Not connected', NOT_CONNECTED));
 
 export const setSessionCookie = (
   reply: FastifyReply,
@@ -50,33 +51,42 @@ export const setSessionCookie = (
     maxAge: SESSION_MAX_AGE_SECONDS,
   });
 
+const redeem = (
+  deps: SessionRoutesDeps,
+  request: FastifyRequest,
+): DeviceCredentials | undefined => {
+  const handoff = queryValue(request, HANDOFF_TOKEN_PARAM);
+  if (handoff !== undefined) {
+    return deps.handOff.redeem(handoff);
+  }
+  const token = queryValue(request, INVITE_TOKEN_PARAM);
+  return token === undefined
+    ? undefined
+    : deps.redeemInvite.execute({
+        token,
+        userAgent: request.headers['user-agent'],
+      });
+};
+
 export const registerSessionRoutes = (
   app: FastifyInstance,
   deps: SessionRoutesDeps,
 ): void => {
   app.addHook('onRequest', async (request, reply) => {
-    const path = pathOf(request);
-    if (!isGuarded(path)) {
+    if (!isGuarded(pathOf(request))) {
       return;
     }
     const device = deps.authorizeRequest.execute(
       request.cookies[SESSION_COOKIE],
     );
     if (!device) {
-      return rejectUnauthorized(path, reply);
+      return reply.code(401).send({ message: NOT_CONNECTED });
     }
     setRequestDevice(request, device.id);
   });
 
   app.get(ROUTES.join, async (request, reply) => {
-    const token = tokenOf(request);
-    const credentials =
-      token === undefined
-        ? undefined
-        : deps.redeemInvite.execute({
-            token,
-            userAgent: request.headers['user-agent'],
-          });
+    const credentials = redeem(deps, request);
     if (!credentials) {
       return reply
         .code(403)

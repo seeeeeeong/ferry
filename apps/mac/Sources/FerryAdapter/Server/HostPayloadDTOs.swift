@@ -18,11 +18,20 @@ struct DeviceDTO: Decodable {
   let kind: String
   let state: String
   let lastSeenAt: Date
+  let code: String?
 
   var model: Device {
     Device(
-      id: id, name: name, kind: DeviceKind(rawValue: kind) ?? .other, isOnline: state == "online",
+      id: id, name: name, kind: DeviceKind(rawValue: kind) ?? .other, state: deviceState,
       lastSeenAt: lastSeenAt)
+  }
+
+  private var deviceState: DeviceState {
+    switch state {
+    case "online": .online
+    case "pending": .pending(code: code ?? "")
+    default: .offline
+    }
   }
 }
 

@@ -3,4 +3,5 @@ export interface Secrets {
   newId(): string;
   digest(secret: string): string;
   matches(expected: string, actual: string): boolean;
+  confirmationCode(): string;
 }

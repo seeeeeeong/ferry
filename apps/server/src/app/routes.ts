@@ -24,9 +24,14 @@ import { registerClipboardRoutes } from '../domain/clipboard/adapter/clipboard-r
 import { CopyImage } from '../domain/clipboard/usecase/copy-image.js';
 import { ReceiveText } from '../domain/clipboard/usecase/receive-text.js';
 import { ShareText } from '../domain/clipboard/usecase/share-text.js';
+import { LOCAL_HOST_NAME } from '../domain/network/model/local-name.js';
+import { registerAccessRoutes } from '../domain/session/adapter/access-routes.js';
 import { registerSessionRoutes } from '../domain/session/adapter/session-routes.js';
 import { AuthorizeRequest } from '../domain/session/usecase/authorize-request.js';
+import { CheckAccess } from '../domain/session/usecase/check-access.js';
+import { HandOff } from '../domain/session/usecase/hand-off.js';
 import { RedeemInvite } from '../domain/session/usecase/redeem-invite.js';
+import { RequestAccess } from '../domain/session/usecase/request-access.js';
 import { FsPartStorage } from '../domain/transfer/adapter/fs-part-storage.js';
 import { FsUploadStore } from '../domain/transfer/adapter/fs-upload-store.js';
 import { registerTransferRoutes } from '../domain/transfer/adapter/transfer-routes.js';
@@ -46,6 +51,11 @@ const TRANSFER_ROUTES = [
   { method: 'GET', url: ROUTES.download },
   { method: 'GET', url: ROUTES.view },
 ];
+
+export interface HostIdentity {
+  readonly macName: string;
+  readonly localAuthority: () => string | undefined;
+}
 
 export interface Lifecycle {
   readonly keepAwake: KeepAwake;
@@ -67,19 +77,31 @@ const keepAwakeDuringTransfers = (
   return keepAwake;
 };
 
-const registerSession = (app: FastifyInstance, core: Core): void => {
+const registerSession = (
+  app: FastifyInstance,
+  core: Core,
+  identity: HostIdentity,
+): void => {
+  const { sessions: store, devices, roster, secrets, clock } = core;
+  const handOff = new HandOff({ store, devices, secrets, clock });
+  const checkAccess = new CheckAccess({ store, devices, secrets, clock });
   registerSessionRoutes(app, {
-    redeemInvite: new RedeemInvite({
-      store: core.sessions,
-      devices: core.devices,
-      roster: core.roster,
-      secrets: core.secrets,
-      clock: core.clock,
+    redeemInvite: new RedeemInvite({ store, devices, roster, secrets, clock }),
+    handOff,
+    authorizeRequest: new AuthorizeRequest({ devices, secrets }),
+  });
+  registerAccessRoutes(app, {
+    requestAccess: new RequestAccess({
+      store,
+      roster,
+      checkAccess,
+      secrets,
+      clock,
     }),
-    authorizeRequest: new AuthorizeRequest({
-      devices: core.devices,
-      secrets: core.secrets,
-    }),
+    checkAccess,
+    handOff,
+    devices,
+    ...identity,
   });
 };
 
@@ -180,14 +202,19 @@ const registerPhoneEvents = (app: FastifyInstance, core: Core): void => {
 export const createApp = (core: Core): FastifyInstance =>
   createHttpServer({ webRoot: core.config.webRoot, fallbackRoot: tmpdir() });
 
+export interface RouteOptions {
+  readonly overrides: FerryOverrides;
+  readonly identity: HostIdentity;
+}
+
 export const registerRoutes = async (
   app: FastifyInstance,
   core: Core,
-  overrides: FerryOverrides,
+  options: RouteOptions,
 ): Promise<Lifecycle> => {
-  registerRequestGuard(app);
-  const keepAwake = keepAwakeDuringTransfers(app, overrides);
-  registerSession(app, core);
+  registerRequestGuard(app, [LOCAL_HOST_NAME]);
+  const keepAwake = keepAwakeDuringTransfers(app, options.overrides);
+  registerSession(app, core, options.identity);
   const uploads = await registerTransfer(app, core);
   registerClipboard(app, core);
   registerBench(app, core);

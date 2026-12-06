@@ -1,3 +1,4 @@
+export * from './access.js';
 export * from './bench.js';
 export * from './clipboard.js';
 export * from './crc32.js';

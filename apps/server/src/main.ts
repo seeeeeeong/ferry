@@ -68,6 +68,7 @@ const listenToStdin = (ferry: Ferry, control: boolean): Interface => {
 
 const keepRunning = (ferry: Ferry, control: boolean): void => {
   const refresh = setInterval(() => {
+    ferry.expireAccessRequests.execute();
     ferry.presentInvite.execute().catch((error: unknown) => {
       reportFailure(ferry.host, error);
     });

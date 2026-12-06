@@ -4,6 +4,7 @@ import { parseArgs as parseNodeArgs } from 'node:util';
 export interface CliArgs {
   readonly help: boolean;
   readonly control: boolean;
+  readonly announceName: boolean;
   readonly webRoot: string | undefined;
   readonly port: number | undefined;
   readonly directory: string | undefined;
@@ -42,6 +43,7 @@ const withoutLeadingSeparator = (argv: readonly string[]): string[] =>
 const OPTIONS = {
   help: { type: 'boolean', short: 'h', default: false },
   control: { type: 'boolean', default: false },
+  'no-local-name': { type: 'boolean', default: false },
   'web-root': { type: 'string' },
   port: { type: 'string', short: 'p' },
   dir: { type: 'string', short: 'd' },
@@ -62,6 +64,7 @@ const readArgs = (argv: readonly string[]): CliArgs => {
   return {
     help: values.help,
     control: values.control,
+    announceName: !values['no-local-name'],
     webRoot: resolved(values['web-root']),
     port: positiveInteger('port', values.port, { allowZero: true }),
     directory: values.dir,

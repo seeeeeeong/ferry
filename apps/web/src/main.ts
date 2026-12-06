@@ -1,6 +1,13 @@
 import './styles.css';
 
 import {
+  fetchAccess,
+  fetchHello,
+  findHandoff,
+  isOnIpAddress,
+  requestAccess,
+} from './api/access-client';
+import {
   fetchMacClipboard,
   fetchOutbox,
   fetchReceiveFolder,
@@ -10,6 +17,7 @@ import {
 import { subscribeServerEvents } from './api/server-events';
 import { uploadFiles, uploadFile } from './api/upload-client';
 import { createAppHeader } from './components/app-header';
+import { mountAccess } from './features/access/access-view';
 import { mountInbox, type InboxView } from './features/inbox/inbox-view';
 import { mountText } from './features/text/text-view';
 import { mountUpload } from './features/upload/upload-view';
@@ -58,6 +66,10 @@ const start = (root: HTMLElement): void => {
       }
     },
     onState: (state) => {
+      if (state === 'expired') {
+        location.reload();
+        return;
+      }
       header.set(state);
       if (state === 'online') {
         void refreshInbox(inbox);
@@ -66,7 +78,39 @@ const start = (root: HTMLElement): void => {
   });
 };
 
+const moveToLocalName = async (): Promise<boolean> => {
+  if (!isOnIpAddress(location.hostname)) {
+    return false;
+  }
+  const url = await findHandoff(await fetchHello()).catch(() => undefined);
+  if (url === undefined) {
+    return false;
+  }
+  location.replace(url);
+  return true;
+};
+
+const boot = async (root: HTMLElement): Promise<void> => {
+  const access = await fetchAccess().catch(() => undefined);
+  if (access?.state !== 'approved') {
+    root.append(
+      createAppHeader().element,
+      mountAccess({
+        request: requestAccess,
+        check: fetchAccess,
+        onApproved: () => {
+          location.reload();
+        },
+      }),
+    );
+    return;
+  }
+  if (!(await moveToLocalName())) {
+    start(root);
+  }
+};
+
 const root = document.querySelector<HTMLElement>('#app');
 if (root) {
-  start(root);
+  void boot(root);
 }

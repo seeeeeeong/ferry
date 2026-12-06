@@ -4,7 +4,8 @@ import type { CliArgs } from '../cli/parse-args.js';
 
 export interface Config {
   readonly host: string;
-  readonly port: number;
+  readonly ports: readonly number[];
+  readonly announceName: boolean;
   readonly receiveDirectory: string;
   readonly stateDirectory: string;
   readonly inviteTtlMs: number;
@@ -26,6 +27,7 @@ const DEFAULT_INVITE_TTL_MINUTES = 10;
 const MINUTE_MS = 60_000;
 const DOWNLOAD_IDLE_TIMEOUT_MS = 2 * MINUTE_MS;
 const PRESENCE_GRACE_MS = 5000;
+const PREFERRED_PORTS = [80, 0];
 
 const defaultStateDirectory = (defaults: ConfigDefaults): string =>
   defaults.platform === 'darwin'
@@ -41,7 +43,8 @@ export const loadConfig = (
   defaults: ConfigDefaults,
 ): Config => ({
   host: '0.0.0.0',
-  port: args.port ?? 0,
+  ports: args.port === undefined ? PREFERRED_PORTS : [args.port],
+  announceName: args.announceName && defaults.platform === 'darwin',
   receiveDirectory: args.directory ?? join(defaults.homeDirectory, 'Downloads'),
   stateDirectory: args.stateDirectory ?? defaultStateDirectory(defaults),
   inviteTtlMs:

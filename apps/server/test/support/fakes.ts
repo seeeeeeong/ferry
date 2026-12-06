@@ -5,8 +5,10 @@ import { join } from 'node:path';
 import type { Clipboard } from '../../src/domain/clipboard/port/clipboard.js';
 import type { InviteView } from '../../src/domain/invite/model/invite-view.js';
 import type { InvitePresenter } from '../../src/domain/invite/port/invite-presenter.js';
+import type { NameRecord } from '../../src/domain/network/model/local-name.js';
 import type { NetworkInterface } from '../../src/domain/network/model/network-interface.js';
 import type { InterfaceSource } from '../../src/domain/network/port/interface-source.js';
+import type { NameAnnouncer } from '../../src/domain/network/port/name-announcer.js';
 import type { Secrets } from '../../src/domain/session/port/secrets.js';
 
 export class ManualClock {
@@ -38,6 +40,10 @@ export class SequenceSecrets implements Secrets {
 
   digest(secret: string): string {
     return `hash(${secret})`;
+  }
+
+  confirmationCode(): string {
+    return '4821';
   }
 
   matches(expected: string, actual: string): boolean {
@@ -73,6 +79,18 @@ export class RecordingPresenter implements InvitePresenter {
 
   async showUnavailable(reason: string): Promise<void> {
     this.unavailable.push(reason);
+  }
+}
+
+export class RecordingAnnouncer implements NameAnnouncer {
+  readonly calls: string[] = [];
+
+  announce(record: NameRecord): void {
+    this.calls.push(`${record.address}:${String(record.port)}`);
+  }
+
+  stop(): void {
+    this.calls.push('stop');
   }
 }
 
