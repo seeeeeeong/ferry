@@ -5,7 +5,7 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     rollupOptions: {
-      input: { main: 'index.html', bench: 'bench.html' },
+      input: { main: 'index.html', host: 'host.html', bench: 'bench.html' },
     },
   },
 });

@@ -78,6 +78,20 @@ describe('reduceHostState', () => {
     expect(ended.uploads).toEqual([]);
   });
 
+  it('keeps uploads in the order they started', () => {
+    const progress = (id: string, receivedBytes: number): HostEvent => ({
+      type: 'upload-progress',
+      id,
+      name: `${id}.mov`,
+      receivedBytes,
+      totalBytes: 10,
+    });
+
+    const state = fold([progress('a', 0), progress('b', 0), progress('a', 5)]);
+
+    expect(state.uploads.map((upload) => upload.id)).toEqual(['a', 'b']);
+  });
+
   it('keeps only the most recent entries, newest first', () => {
     const texts = Array.from(
       { length: RECENT_LIMIT + 5 },
