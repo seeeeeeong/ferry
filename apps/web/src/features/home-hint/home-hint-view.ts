@@ -24,32 +24,40 @@ const steps = (userAgent: string): string =>
     ? 'Tap Share, then Add to Home Screen.'
     : 'Open the browser menu, then Add to Home screen.';
 
-export const mountHomeHint = (
-  address: string,
-  userAgent: string,
-): HTMLElement | undefined => {
+export const mountHomeHint = (userAgent: string): HTMLElement | undefined => {
   if (isDismissed()) {
     return undefined;
   }
+  const how = el('p', {
+    className: 'tip-how',
+    textContent: steps(userAgent),
+    hidden: true,
+  });
+  const toggle = el('button', {
+    className: 'link',
+    type: 'button',
+    textContent: 'How',
+  });
   const close = el('button', {
-    className: 'icon-button',
+    className: 'tip-close',
     type: 'button',
     ariaLabel: 'Hide this tip',
     innerHTML: CLOSE_ICON,
   });
-  const element = el('section', { className: 'card home-hint' }, [
-    el('div', { className: 'home-hint-text' }, [
-      el('p', {
-        className: 'home-hint-title',
-        textContent: 'Keep ferry on your Home Screen',
+  const element = el('aside', { className: 'tip' }, [
+    el('div', { className: 'tip-line' }, [
+      el('span', {
+        className: 'tip-text',
+        textContent: 'Add ferry to your Home Screen',
       }),
-      el('p', {
-        className: 'hint',
-        textContent: `${steps(userAgent)} Next time it opens ${address} without a QR code.`,
-      }),
+      toggle,
+      close,
     ]),
-    close,
+    how,
   ]);
+  toggle.addEventListener('click', () => {
+    how.hidden = !how.hidden;
+  });
   close.addEventListener('click', () => {
     remember();
     element.remove();

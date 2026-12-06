@@ -60,3 +60,13 @@ export const CLOSE_ICON = svg(
   '<path d="M6 6l12 12M18 6 6 18"/>',
   `${STROKE} stroke-width="2"`,
 );
+
+export const PLUS_ICON = glyph('<path d="M12 5v14M5 12h14"/>');
+
+export const FIND_ICON = glyph(
+  '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+);
+
+export const DROP_ICON = glyph(
+  '<path d="M12 4v12M6.5 10.5L12 16l5.5-5.5M5 20h14"/>',
+);

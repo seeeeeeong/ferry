@@ -1,16 +1,14 @@
 import type { DeviceDto, HostState } from '@ferry/contract';
 
-import type { BubbleStatus } from '../features/radar/bubble';
+import type { DeviceView } from '../features/devices/device-status';
 import { ratioOf } from '../lib/ratio';
+import { relativeTime } from '../lib/relative-time';
 
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
-
-const waitingCount = (state: HostState, device: DeviceDto): number =>
-  state.outbox.filter(
-    (item) => item.target === device.id && !item.receivedBy.includes(device.id),
-  ).length;
+const ORDER: Record<DeviceDto['state'], number> = {
+  online: 0,
+  pending: 1,
+  offline: 2,
+};
 
 const progressOf = (
   state: HostState,
@@ -27,45 +25,50 @@ const progressOf = (
   return ratioOf(done, total);
 };
 
-const lineOf = (state: HostState, device: DeviceDto, busy: boolean): string => {
-  if (device.state === 'pending') {
-    return 'Waiting';
-  }
-  const waiting = waitingCount(state, device);
-  if (device.state === 'offline') {
-    return waiting > 0 ? `${String(waiting)} waiting` : 'Offline';
-  }
-  return busy ? 'Sending' : 'Connected';
-};
+export const lastSeenText = (device: DeviceDto, now = Date.now()): string =>
+  device.state === 'online'
+    ? 'Connected now'
+    : `Last seen ${relativeTime(device.lastSeenAt, now)}`;
 
-export const bubbleStatus = (
-  state: HostState,
+const describe = (
   device: DeviceDto,
-  picking: boolean,
-): BubbleStatus => {
-  const progress = progressOf(state, device);
-  const line = lineOf(state, device, progress !== undefined);
+  busy: boolean,
+): { label: string; title: string } => {
+  if (device.state === 'pending') {
+    return {
+      label: `${device.name}, waiting for approval`,
+      title: 'See the request above',
+    };
+  }
+  if (device.state === 'offline') {
+    const seen = lastSeenText(device);
+    return {
+      label: `${device.name}, offline, ${seen.toLowerCase()}`,
+      title: `Offline. ${seen}`,
+    };
+  }
   return {
-    device,
-    line,
-    progress,
-    label:
-      picking && device.state !== 'pending'
-        ? `Send to ${device.name}`
-        : `${device.name}, ${line}`,
+    label: `${device.name}, ${busy ? 'receiving' : 'connected'}`,
+    title: 'Connected. Drop files here or click to choose',
   };
 };
 
-export const lastSeenText = (device: DeviceDto, now = Date.now()): string => {
-  if (device.state === 'online') {
-    return 'Connected now';
-  }
-  const ago = now - Date.parse(device.lastSeenAt);
-  if (ago < HOUR_MS) {
-    return `Last seen ${String(Math.max(1, Math.round(ago / MINUTE_MS)))} min ago`;
-  }
-  if (ago < DAY_MS) {
-    return `Last seen ${String(Math.round(ago / HOUR_MS))} h ago`;
-  }
-  return `Last seen ${String(Math.round(ago / DAY_MS))} days ago`;
-};
+export interface DeviceViewOptions {
+  readonly hot: string | undefined;
+}
+
+export const deviceViews = (
+  state: HostState,
+  options: DeviceViewOptions,
+): DeviceView[] =>
+  state.devices
+    .toSorted((a, b) => ORDER[a.state] - ORDER[b.state])
+    .map((device) => {
+      const progress = progressOf(state, device);
+      return {
+        device,
+        progress,
+        hot: device.id === options.hot,
+        ...describe(device, progress !== undefined),
+      };
+    });

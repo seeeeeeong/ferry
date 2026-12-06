@@ -42,32 +42,45 @@ const sendPastedImage = async (image: File): Promise<void> => {
   });
 };
 
-const greet = (root: HTMLElement, header: AppHeader): void => {
+const greet = (header: AppHeader): void => {
   void fetchHello()
     .then((hello) => {
       header.setMac(hello.macName);
     })
     .catch(() => undefined);
-  if (isOnIpAddress(location.hostname)) {
-    return;
-  }
-  const hint = mountHomeHint(location.host, navigator.userAgent);
-  if (hint) {
-    header.element.after(hint);
-  }
 };
+
+const offerHomeTip = (after: HTMLElement): (() => void) => {
+  let offered = isOnIpAddress(location.hostname);
+  return () => {
+    if (offered) {
+      return;
+    }
+    offered = true;
+    const tip = mountHomeHint(navigator.userAgent);
+    if (tip) {
+      after.after(tip);
+    }
+  };
+};
+
+const uploadDeps = (sentAnchor: HTMLElement) => ({
+  upload: uploadFiles,
+  now: () => performance.now(),
+  receiveFolder: fetchReceiveFolder,
+  unfinished: fetchUnfinishedUploads,
+  onSent: offerHomeTip(sentAnchor),
+});
 
 const start = (root: HTMLElement): void => {
   const header = createAppHeader();
   const inbox = mountInbox();
+  const sentAnchor = document.createElement('div');
+  const upload = mountUpload(uploadDeps(sentAnchor));
   root.append(
     header.element,
-    mountUpload({
-      upload: uploadFiles,
-      now: () => performance.now(),
-      receiveFolder: fetchReceiveFolder,
-      unfinished: fetchUnfinishedUploads,
-    }),
+    upload,
+    sentAnchor,
     inbox.element,
     mountText({
       send: sendText,
@@ -75,7 +88,7 @@ const start = (root: HTMLElement): void => {
       sendImage: sendPastedImage,
     }),
   );
-  greet(root, header);
+  greet(header);
   subscribeServerEvents({
     onEvent: (event) => {
       if (event.type === 'outbox-changed') {
@@ -110,13 +123,20 @@ const moveToLocalName = async (): Promise<boolean> => {
 const boot = async (root: HTMLElement): Promise<void> => {
   const access = await fetchAccess().catch(() => undefined);
   if (access?.state !== 'approved') {
+    const header = createAppHeader();
     root.append(
-      createAppHeader().element,
+      header.element,
       mountAccess({
         request: requestAccess,
         check: fetchAccess,
         onApproved: () => {
           location.reload();
+        },
+        onState: (state) => {
+          header.setNote(
+            state === 'pending' ? 'Waiting for approval' : 'Not connected yet',
+            state === 'pending',
+          );
         },
       }),
     );

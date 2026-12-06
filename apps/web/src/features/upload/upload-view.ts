@@ -1,7 +1,7 @@
 import type { UnfinishedUploadDto, UploadResultDto } from '@ferry/contract';
 
 import type { UploadProgress } from '../../api/upload-client';
-import { createProgressDial } from '../../components/progress-dial';
+import { createMacHero } from '../../components/mac-hero';
 import { el } from '../../lib/dom';
 import { errorMessage } from '../../lib/errors';
 import { SpeedMeter } from '../../lib/speed-meter';
@@ -23,6 +23,7 @@ export interface UploadDeps {
   readonly now: () => number;
   readonly receiveFolder: () => Promise<string>;
   readonly unfinished: () => Promise<readonly UnfinishedUploadDto[]>;
+  readonly onSent: () => void;
 }
 
 const refreshUnfinished = (
@@ -36,9 +37,6 @@ const refreshUnfinished = (
     })
     .catch(() => undefined);
 
-const uploadLabel = (files: readonly File[]): string =>
-  files.length === 1 ? (files[0]?.name ?? '1 file') : `${files.length} files`;
-
 const runUpload = async (
   files: readonly File[],
   deps: UploadDeps,
@@ -50,10 +48,7 @@ const runUpload = async (
     controller.abort();
   });
   const startedAt = deps.now();
-  view.start(
-    uploadLabel(files),
-    files.reduce((sum, file) => sum + file.size, 0),
-  );
+  view.start(files);
   try {
     const result = await deps.upload(
       files,
@@ -64,6 +59,7 @@ const runUpload = async (
       controller.signal,
     );
     view.finish(result.saved, deps.now() - startedAt);
+    deps.onSent();
   } catch (error) {
     view.fail(errorMessage(error));
   }
@@ -76,14 +72,14 @@ export const mountUpload = (deps: UploadDeps): HTMLElement => {
     id: 'upload-input',
     className: 'visually-hidden',
   });
-  const dial = createProgressDial('upload-input');
-  const progress = createUploadProgress(dial);
+  const hero = createMacHero('upload-input');
+  const progress = createUploadProgress(hero);
   const unfinished = createUnfinishedList();
   void refreshUnfinished(deps, unfinished);
   void deps
     .receiveFolder()
     .then((name) => {
-      progress.rest(`Saved to ${name} on your Mac`);
+      progress.rest(`Saves to ${name} on the Mac.`);
     })
     .catch(() => undefined);
   input.addEventListener('change', () => {
@@ -97,7 +93,7 @@ export const mountUpload = (deps: UploadDeps): HTMLElement => {
   });
   return el('div', { className: 'upload' }, [
     input,
-    dial.element,
+    hero.element,
     progress.element,
     unfinished.element,
   ]);

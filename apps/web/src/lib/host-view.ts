@@ -1,13 +1,13 @@
 import type {
   DeviceDto,
+  HostOutboxItemDto,
   HostState,
   RecentEntry,
   UploadProgressDto,
 } from '@ferry/contract';
 
-import type { RadarMode } from './radar-layout';
-
 const BATCH_WINDOW_MS = 60_000;
+const FRESH_MS = 5 * 60_000;
 
 export interface ReceivingGroup {
   readonly deviceId: string | undefined;
@@ -24,15 +24,47 @@ export interface ReceivedBatch {
   readonly at: string;
 }
 
+export type SlotItem =
+  | { readonly kind: 'problem'; readonly key: string; readonly message: string }
+  | {
+      readonly kind: 'approval';
+      readonly key: string;
+      readonly device: DeviceDto;
+    }
+  | {
+      readonly kind: 'receiving';
+      readonly key: string;
+      readonly group: ReceivingGroup;
+    }
+  | {
+      readonly kind: 'done';
+      readonly key: string;
+      readonly batch: ReceivedBatch;
+    };
+
+export type ActivityKind =
+  'received' | 'sent' | 'offered' | 'text' | 'image' | 'error' | 'live';
+
+export interface ActivityEntry {
+  readonly key: string;
+  readonly kind: ActivityKind;
+  readonly name: string;
+  readonly size: number | undefined;
+  readonly deviceId: string | undefined;
+  readonly at: string;
+  readonly outbox?: HostOutboxItemDto;
+}
+
+export interface SlotContext {
+  readonly dismissedAt: string | undefined;
+  readonly problem: string | undefined;
+}
+
 export const isPresent = (device: DeviceDto): boolean =>
   device.state === 'online' || device.state === 'pending';
 
-export const radarMode = (state: HostState): RadarMode => {
-  if (!state.devices.some(isPresent)) {
-    return 'scan';
-  }
-  return state.uploads.length > 0 ? 'compact' : 'normal';
-};
+export const isWaiting = (state: HostState): boolean =>
+  !state.devices.some(isPresent);
 
 export const onlineDevices = (state: HostState): readonly DeviceDto[] =>
   state.devices.filter((device) => device.state === 'online');
@@ -72,6 +104,7 @@ const isShowable = (
   dismissedAt: string | undefined,
 ): boolean =>
   state.uploads.length === 0 &&
+  Date.now() - Date.parse(first.at) < FRESH_MS &&
   (dismissedAt === undefined || dismissedAt < first.at);
 
 export const latestBatch = (
@@ -95,4 +128,110 @@ export const latestBatch = (
     files.push(entry);
   }
   return { deviceId: first.deviceId, files, at: first.at };
+};
+
+export const slotItems = (
+  state: HostState,
+  context: SlotContext,
+): readonly SlotItem[] => {
+  const batch = latestBatch(state, context.dismissedAt);
+  return [
+    ...(context.problem === undefined
+      ? []
+      : [
+          {
+            kind: 'problem',
+            key: 'problem',
+            message: context.problem,
+          } as const,
+        ]),
+    ...pendingDevices(state).map(
+      (device) =>
+        ({ kind: 'approval', key: `approval-${device.id}`, device }) as const,
+    ),
+    ...receivingGroups(state).map(
+      (group) =>
+        ({
+          kind: 'receiving',
+          key: `receiving-${group.deviceId ?? ''}`,
+          group,
+        }) as const,
+    ),
+    ...(batch
+      ? [{ kind: 'done', key: `done-${batch.at}`, batch } as const]
+      : []),
+  ];
+};
+
+const fromOutbox = (item: HostOutboxItemDto): ActivityEntry => ({
+  key: `outbox-${item.id}`,
+  kind: 'offered',
+  name: item.name,
+  size: item.size,
+  deviceId: item.target,
+  at: item.offeredAt,
+  outbox: item,
+});
+
+const RECENT_KINDS: Record<RecentEntry['kind'], ActivityKind> = {
+  received: 'received',
+  sent: 'sent',
+  text: 'text',
+  image: 'image',
+  error: 'error',
+};
+
+const nameOf = (entry: RecentEntry): string => {
+  switch (entry.kind) {
+    case 'text': {
+      return `${String(entry.length)} characters of text`;
+    }
+    case 'error': {
+      return entry.message;
+    }
+    default: {
+      return entry.name;
+    }
+  }
+};
+
+const fromRecent = (entry: RecentEntry, index: number): ActivityEntry => ({
+  key: `recent-${String(index)}-${entry.at}`,
+  kind: RECENT_KINDS[entry.kind],
+  name: nameOf(entry),
+  size: 'size' in entry ? entry.size : undefined,
+  deviceId: 'deviceId' in entry ? entry.deviceId : undefined,
+  at: entry.at,
+});
+
+const fromUpload = (upload: UploadProgressDto): ActivityEntry => ({
+  key: `live-${upload.id}`,
+  kind: 'live',
+  name: upload.name,
+  size: upload.totalBytes,
+  deviceId: upload.deviceId,
+  at: new Date().toISOString(),
+});
+
+export interface ActivityOptions {
+  readonly hide: ReceivedBatch | undefined;
+  readonly live: boolean;
+}
+
+export const activityEntries = (
+  state: HostState,
+  options: ActivityOptions,
+): readonly ActivityEntry[] => {
+  const offered = new Set(state.outbox.map((item) => item.name));
+  const hidden = new Set(options.hide?.files ?? []);
+  const recent = state.recent
+    .filter((entry) => !hidden.has(entry as ReceivedEntry))
+    .filter((entry) => !(entry.kind === 'sent' && offered.has(entry.name)))
+    .map(fromRecent);
+  const settled = [...state.outbox.map(fromOutbox), ...recent].sort((a, b) =>
+    b.at.localeCompare(a.at),
+  );
+  return options.live
+    ? [...state.uploads.map(fromUpload), ...settled]
+    : settled;
 };
