@@ -19,6 +19,8 @@ export const PHONE_STEPS = [
   'done',
 ] as const;
 
+const DAY = 24 * 60 * 60_000;
+
 type PhoneStep = (typeof PHONE_STEPS)[number];
 
 const MB = 1024 * 1024;
@@ -53,7 +55,9 @@ const outbox =
           id: 'o1',
           name: 'Quote.pdf',
           size: 2_400_000,
-          offeredAt: new Date().toISOString(),
+          offeredAt: new Date(
+            Date.now() - (step === 'done' ? 30_000 : 2 * DAY),
+          ).toISOString(),
         },
       ];
 

@@ -782,53 +782,60 @@ textarea {
   }
 }
 
-.new-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 10px 10px 12px;
-  border-radius: var(--radius-card);
-  background: var(--glass);
-  border: 1px solid var(--accent-soft);
-  box-shadow: var(--shadow-soft);
-  animation: arrive 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+.receive {
+  width: min(400px, calc(100% - 24px));
+  max-height: calc(100% - 48px);
+  margin: auto auto 12px;
+  padding: 20px;
+  border: 0.5px solid var(--glass-line);
+  border-radius: var(--radius-panel);
+  background: var(--glass-strong);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  color: var(--text);
+  box-shadow: var(--shadow-pop);
 }
 
-@keyframes arrive {
+.receive[open] {
+  display: grid;
+  gap: 12px;
+  animation: rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.receive::backdrop {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+@keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(24px);
   }
 }
 
-.new-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.receive-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 19px;
+  font-weight: 700;
 }
 
-.new-body .file-badge {
-  width: 36px;
-  height: 36px;
+.receive-list {
+  max-height: 40vh;
+  overflow-y: auto;
 }
 
-.new-text {
-  flex: 1;
-  min-width: 0;
+.receive-actions {
   display: grid;
+  gap: 8px;
 }
 
-.new-title {
-  color: var(--accent-text);
-  font-size: 13px;
-  font-weight: 650;
+.receive .saved {
+  background: var(--field);
+  color: var(--muted);
+  pointer-events: none;
 }
 
-.new-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 500;
+.receive .button {
+  text-decoration: none;
 }

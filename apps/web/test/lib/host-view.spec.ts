@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   activityEntries,
   duplicatePairs,
+  isReachable,
   isSavedBy,
   isWaiting,
   latestBatch,
@@ -237,5 +238,18 @@ describe('duplicatePairs', () => {
     expect(
       duplicatePairs(state({ devices: [old, fresh] }), new Set(['b'])),
     ).toEqual([]);
+  });
+});
+
+describe('isReachable', () => {
+  it('is true when the target, or any device for an untargeted offer, is online', () => {
+    const devices = [device('d1', 'online'), device('d2', 'offline')];
+
+    expect(isReachable(state({ devices }), 'd1')).toBe(true);
+    expect(isReachable(state({ devices }), 'd2')).toBe(false);
+    expect(isReachable(state({ devices }), undefined)).toBe(true);
+    expect(
+      isReachable(state({ devices: [device('d2', 'offline')] }), undefined),
+    ).toBe(false);
   });
 });

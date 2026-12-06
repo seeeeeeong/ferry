@@ -250,6 +250,8 @@ The Mac avatar centered, 24px above, with the title (20/650) and up to two notes
 
 Section heading "From Mac" 15/650. Row min 56px: 40px tile, name 15/500, size 13 muted tabular, `Save` pill (32px, `--accent-soft`, `--accent-text` 15/600), plus an `Open` pill before it for types `viewableType` allows. Hairline between rows. Shown in rest, sending and sent.
 
+Receive sheet (phone): when the Mac offers files, a bottom `<dialog>` in `--glass-strong` with the panel radius and `--shadow-pop` rises 24px over 240ms on a 30% black backdrop. Title 19/700 "Your Mac sent Quote.pdf" (or "Your Mac sent 3 files"), muted note "Save to keep it on this phone.", the file rows, then a full-width primary `Save` and a secondary `Later` for one file; with several, each row has its own `Save` pill that turns to a muted "Saved", and only `Later` sits below. The sheet closes itself 0.9s after the last file is saved.
+
 ### Text box (phone)
 
 Heading "Text". Textarea min 88px, `--field`, radius 12px, padding 12px 14px, 15px, placeholder "Type or paste text", label "Text to send". `Send` pill right-aligned below.

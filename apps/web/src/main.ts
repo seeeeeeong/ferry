@@ -21,32 +21,32 @@ import { mountAccess } from './features/access/access-view';
 import { mountHomeHint } from './features/home-hint/home-hint-view';
 import { mountInbox, type InboxView } from './features/inbox/inbox-view';
 import {
-  createNewItemBanner,
-  type NewItemBanner,
-} from './features/inbox/new-item-banner';
+  createReceiveSheet,
+  type ReceiveSheet,
+} from './features/inbox/receive-sheet';
 import { mountText } from './features/text/text-view';
 import { mountUpload } from './features/upload/upload-view';
+import { offersToAsk, stillOffered } from './lib/offers';
+import { rememberedSet, saveSet } from './lib/remembered';
 
-const seen = new Set<string>();
-let inboxLoaded = false;
+const HANDLED_KEY = 'ferry.handledOffers';
 
 const refreshInbox = async (
   inbox: InboxView,
-  banner: NewItemBanner,
+  sheet: ReceiveSheet,
 ): Promise<void> => {
   const outbox = await fetchOutbox().catch(() => undefined);
   if (!outbox) {
     return;
   }
   inbox.render(outbox.items);
-  const fresh = outbox.items.filter((item) => !seen.has(item.id));
-  for (const item of outbox.items) {
-    seen.add(item.id);
-  }
-  if (inboxLoaded && fresh.length > 0) {
-    banner.show(fresh.toReversed());
-  }
-  inboxLoaded = true;
+  const handled = stillOffered(rememberedSet(HANDLED_KEY), outbox.items);
+  saveSet(HANDLED_KEY, handled);
+  sheet.show(offersToAsk(outbox.items, handled, Date.now()).toReversed());
+};
+
+const rememberHandled = (ids: readonly string[]): void => {
+  saveSet(HANDLED_KEY, new Set([...rememberedSet(HANDLED_KEY), ...ids]));
 };
 
 const pastedName = (image: File): string =>
@@ -110,17 +110,17 @@ const TEXT_DEPS = {
 const start = (root: HTMLElement): void => {
   const header = createAppHeader();
   const inbox = mountInbox();
-  const banner = createNewItemBanner();
+  const sheet = createReceiveSheet(rememberHandled);
   const sentAnchor = document.createElement('div');
   const offerTip = offerHomeTip(sentAnchor);
   const upload = mountUpload(uploadDeps(offerTip));
   root.append(
     header.element,
-    banner.element,
     upload,
     sentAnchor,
     inbox.element,
     mountText(TEXT_DEPS),
+    sheet.element,
   );
   if (arrivedByHandoff()) {
     offerTip();
@@ -129,7 +129,7 @@ const start = (root: HTMLElement): void => {
   subscribeServerEvents({
     onEvent: (event) => {
       if (event.type === 'outbox-changed') {
-        void refreshInbox(inbox, banner);
+        void refreshInbox(inbox, sheet);
       }
     },
     onState: (state) => {
@@ -139,7 +139,7 @@ const start = (root: HTMLElement): void => {
       }
       header.set(state);
       if (state === 'online') {
-        void refreshInbox(inbox, banner);
+        void refreshInbox(inbox, sheet);
       }
     },
   });
