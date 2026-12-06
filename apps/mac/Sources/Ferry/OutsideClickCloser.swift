@@ -5,8 +5,8 @@ final class OutsideClickCloser {
   private static let escapeKey: UInt16 = 53
 
   private var monitors: [Any] = []
-  private var pressed = false
-  private var dragged = false
+  private let dragBoard = NSPasteboard(name: .drag)
+  private var pressedAt: Int?
   private let onClose: () -> Void
 
   init(onClose: @escaping () -> Void) {
@@ -17,7 +17,6 @@ final class OutsideClickCloser {
     stop()
     monitors = [
       global([.leftMouseDown, .rightMouseDown]) { $0.press() },
-      global([.leftMouseDragged]) { $0.dragged = true },
       global([.leftMouseUp, .rightMouseUp]) { $0.release() },
       escapeMonitor(),
     ].compactMap { $0 }
@@ -48,20 +47,17 @@ final class OutsideClickCloser {
   func stop() {
     monitors.forEach(NSEvent.removeMonitor)
     monitors = []
-    pressed = false
-    dragged = false
+    pressedAt = nil
   }
 
   private func press() {
-    pressed = true
-    dragged = false
+    pressedAt = dragBoard.changeCount
   }
 
   private func release() {
-    let shouldClose = pressed && !dragged
-    pressed = false
-    dragged = false
-    if shouldClose {
+    let startedDrag = pressedAt.map { $0 != dragBoard.changeCount } ?? true
+    pressedAt = nil
+    if !startedDrag {
       onClose()
     }
   }
