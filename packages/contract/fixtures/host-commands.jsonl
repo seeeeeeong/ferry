@@ -1,2 +1,4 @@
-{"command":"offer","path":"/Users/me/Movies/a.mov"}
+{"command":"offer","path":"/Users/me/Movies/a.mov","target":"d1"}
 {"command":"withdraw","id":"a1"}
+{"command":"forget","id":"d1"}
+{"command":"rename","id":"d1","name":"Lee's iPhone"}

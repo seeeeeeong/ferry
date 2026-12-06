@@ -1,11 +1,12 @@
 {"type":"ready","port":5317,"receiveDirectory":"/Users/me/Downloads"}
 {"type":"invite","url":"http://172.20.10.2:5317/join?t=abc","address":"172.20.10.2","interfaceName":"en0","alternatives":["192.168.0.12"],"expiresAt":"2026-11-24T14:40:00.000Z"}
 {"type":"invite-unavailable","reason":"No Wi-Fi or hotspot address found."}
-{"type":"outbox-changed","items":[{"id":"a1","name":"보고서.pdf","size":2048,"offeredAt":"2026-11-24T14:30:00.000Z"}]}
-{"type":"upload-progress","id":"u1","name":"clip.mov","receivedBytes":8388608,"totalBytes":1048576000}
-{"type":"upload-ended","id":"u1"}
-{"type":"files-received","files":[{"name":"clip.mov","size":1048576,"elapsedMs":812.5}]}
-{"type":"download-finished","id":"a1","name":"보고서.pdf","size":2048,"elapsedMs":40}
-{"type":"text-received","length":12}
-{"type":"image-copied","name":"Pasted image.png"}
+{"type":"devices-changed","devices":[{"id":"d1","name":"iPhone","kind":"iphone","state":"online","lastSeenAt":"2026-11-24T14:30:00.000Z"}]}
+{"type":"outbox-changed","items":[{"id":"a1","name":"보고서.pdf","size":2048,"offeredAt":"2026-11-24T14:30:00.000Z","target":"d1","receivedBy":[]}]}
+{"type":"upload-progress","id":"u1","name":"clip.mov","receivedBytes":8388608,"totalBytes":1048576000,"deviceId":"d1"}
+{"type":"upload-ended","id":"u1","deviceId":"d1"}
+{"type":"files-received","files":[{"name":"clip.mov","size":1048576,"elapsedMs":812.5}],"deviceId":"d1"}
+{"type":"download-finished","id":"a1","name":"보고서.pdf","size":2048,"elapsedMs":40,"deviceId":"d1"}
+{"type":"text-received","length":12,"deviceId":"d1"}
+{"type":"image-copied","name":"Pasted image.png","deviceId":"d1"}
 {"type":"error","message":"The file is gone."}

@@ -34,6 +34,20 @@ describe('hostCommandSchema', () => {
     });
   });
 
+  it('accepts device commands and trims a new name', () => {
+    expect(hostCommandSchema.parse({ command: 'forget', id: 'd1' })).toEqual({
+      command: 'forget',
+      id: 'd1',
+    });
+    expect(
+      hostCommandSchema.parse({ command: 'rename', id: 'd1', name: ' Pad ' }),
+    ).toEqual({ command: 'rename', id: 'd1', name: 'Pad' });
+    expect(
+      hostCommandSchema.safeParse({ command: 'rename', id: 'd1', name: ' ' })
+        .success,
+    ).toBe(false);
+  });
+
   it('rejects an empty path', () => {
     expect(
       hostCommandSchema.safeParse({ command: 'offer', path: '' }).success,

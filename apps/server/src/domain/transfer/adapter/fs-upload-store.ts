@@ -30,6 +30,7 @@ const journalSchema = z.object({
   name: z.string().min(1),
   size: offset,
   purpose: z.enum(['file', 'clipboard']),
+  deviceId: z.string().optional(),
   received: z.array(z.object({ start: offset, end: offset })),
   startedAt: instant,
   touchedAt: instant,

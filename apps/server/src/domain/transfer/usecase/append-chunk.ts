@@ -148,14 +148,17 @@ export class AppendChunk {
   private async finish(session: UploadSession): Promise<ReceivedFile> {
     const published = await this.publish(session);
     this.deps.store.remove(session.id);
-    this.deps.events.uploadEnded(session.id);
+    this.deps.events.uploadEnded(session);
     const elapsedMs =
       this.deps.clock.now().getTime() - session.startedAt.getTime();
     const received = { name: published.name, size: session.size, elapsedMs };
     if (session.purpose === 'clipboard') {
-      await this.deps.copyImage.execute(published);
+      await this.deps.copyImage.execute({
+        ...published,
+        deviceId: session.deviceId,
+      });
     } else {
-      this.deps.events.filesReceived([received]);
+      this.deps.events.filesReceived([received], session.deviceId);
     }
     return received;
   }

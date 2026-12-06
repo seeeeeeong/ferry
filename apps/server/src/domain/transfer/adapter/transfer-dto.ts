@@ -1,4 +1,8 @@
-import type { OutboxItemDto, ReceivedFileDto } from '@ferry/contract';
+import type {
+  HostOutboxItemDto,
+  OutboxItemDto,
+  ReceivedFileDto,
+} from '@ferry/contract';
 
 import type { OutboxItem, ReceivedFile } from '../model/transfer-file.js';
 
@@ -7,6 +11,12 @@ export const toOutboxItemDto = (item: OutboxItem): OutboxItemDto => ({
   name: item.name,
   size: item.size,
   offeredAt: item.offeredAt.toISOString(),
+});
+
+export const toHostOutboxItemDto = (item: OutboxItem): HostOutboxItemDto => ({
+  ...toOutboxItemDto(item),
+  ...(item.target === undefined ? {} : { target: item.target }),
+  receivedBy: [...item.receivedBy],
 });
 
 export const toReceivedFileDto = (file: ReceivedFile): ReceivedFileDto => ({

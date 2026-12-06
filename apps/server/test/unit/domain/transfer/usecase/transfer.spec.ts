@@ -11,6 +11,7 @@ import type {
 } from '../../../../../src/domain/transfer/model/transfer-file.js';
 import type { TransferEvents } from '../../../../../src/domain/transfer/port/transfer-events.js';
 import { FinishDownload } from '../../../../../src/domain/transfer/usecase/finish-download.js';
+import { ListOutbox } from '../../../../../src/domain/transfer/usecase/list-outbox.js';
 import { OfferFile } from '../../../../../src/domain/transfer/usecase/offer-file.js';
 import { OpenDownload } from '../../../../../src/domain/transfer/usecase/open-download.js';
 import { WithdrawOffer } from '../../../../../src/domain/transfer/usecase/withdraw-offer.js';
@@ -38,8 +39,8 @@ class RecordingEvents implements TransferEvents {
     this.outboxes.push(items);
   }
 
-  downloadFinished(item: OutboxItem): void {
-    this.finished.push(item.id);
+  downloadFinished(item: OutboxItem, receipt: { deviceId: string }): void {
+    this.finished.push(`${item.id} by ${receipt.deviceId}`);
   }
 }
 
@@ -57,9 +58,11 @@ describe('OfferFile and OpenDownload', () => {
     return {
       events,
       offerFile,
+      outbox,
       openDownload: new OpenDownload(outbox),
+      listOutbox: new ListOutbox(outbox),
       withdrawOffer: new WithdrawOffer({ outbox, events }),
-      finishDownload: new FinishDownload(events),
+      finishDownload: new FinishDownload({ outbox, events }),
     };
   };
 
@@ -69,19 +72,33 @@ describe('OfferFile and OpenDownload', () => {
       size: 42,
     });
 
-    const item = await offerFile.execute('/Users/me/Movies/trip.mov');
+    const item = await offerFile.execute({ path: '/Users/me/Movies/trip.mov' });
 
     expect(item).toMatchObject({ id: 'id-1', name: 'trip.mov', size: 42 });
     expect(events.outboxes).toEqual([[item]]);
-    expect(openDownload.execute('id-1')).toBe(item);
+    expect(openDownload.execute({ id: 'id-1', deviceId: 'phone' })).toBe(item);
+  });
+
+  it('shows a file offered to one device only to that device', async () => {
+    const { offerFile, openDownload, listOutbox } = setup({
+      isFile: true,
+      size: 1,
+    });
+    await offerFile.execute({ path: '/tmp/a.txt', target: 'ipad' });
+
+    expect(listOutbox.execute('ipad')).toHaveLength(1);
+    expect(listOutbox.execute('phone')).toEqual([]);
+    expect(() =>
+      openDownload.execute({ id: 'id-1', deviceId: 'phone' }),
+    ).toThrow(OutboxItemNotFoundError);
   });
 
   it('refuses folders and missing paths', async () => {
     await expect(
-      setup({ isFile: false, size: 0 }).offerFile.execute('/tmp'),
+      setup({ isFile: false, size: 0 }).offerFile.execute({ path: '/tmp' }),
     ).rejects.toBeInstanceOf(NotAFileError);
     await expect(
-      setup(undefined).offerFile.execute('/nope'),
+      setup(undefined).offerFile.execute({ path: '/nope' }),
     ).rejects.toBeInstanceOf(NotAFileError);
   });
 
@@ -90,26 +107,31 @@ describe('OfferFile and OpenDownload', () => {
       isFile: true,
       size: 1,
     });
-    await offerFile.execute('/tmp/a.txt');
+    await offerFile.execute({ path: '/tmp/a.txt' });
 
     withdrawOffer.execute('id-1');
 
     expect(events.outboxes.at(-1)).toEqual([]);
-    expect(() => openDownload.execute('id-1')).toThrow(OutboxItemNotFoundError);
+    expect(() =>
+      openDownload.execute({ id: 'id-1', deviceId: 'phone' }),
+    ).toThrow(OutboxItemNotFoundError);
     expect(() => {
       withdrawOffer.execute('id-1');
     }).toThrow(OutboxItemNotFoundError);
   });
 
-  it('reports a finished download', async () => {
-    const { events, offerFile, finishDownload } = setup({
+  it('reports a finished download and remembers who received it once', async () => {
+    const { events, offerFile, finishDownload, outbox } = setup({
       isFile: true,
       size: 1,
     });
-    const item = await offerFile.execute('/tmp/a.txt');
+    const item = await offerFile.execute({ path: '/tmp/a.txt' });
 
-    finishDownload.execute(item, 120);
+    finishDownload.execute(item, { elapsedMs: 120, deviceId: 'phone' });
+    finishDownload.execute(item, { elapsedMs: 90, deviceId: 'phone' });
 
-    expect(events.finished).toEqual(['id-1']);
+    expect(events.finished).toEqual(['id-1 by phone', 'id-1 by phone']);
+    expect(outbox.find('id-1')?.receivedBy).toEqual(['phone']);
+    expect(events.outboxes).toHaveLength(2);
   });
 });

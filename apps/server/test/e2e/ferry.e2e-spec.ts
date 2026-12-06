@@ -45,8 +45,10 @@ beforeEach(async () => {
       host: '127.0.0.1',
       port: 0,
       receiveDirectory: inbox,
+      stateDirectory: join(scratch, 'state'),
       inviteTtlMs: 60_000,
       downloadIdleTimeoutMs: 500,
+      presenceGraceMs: 50,
       webRoot,
       benchLog: undefined,
       files: [],
@@ -143,7 +145,7 @@ describe('ferry over HTTP', () => {
     const response = await fetch(view?.url ?? '', { redirect: 'manual' });
 
     expect(response.headers.get('set-cookie')).toMatch(
-      /^ferry=[^;]+; Path=\/; HttpOnly; SameSite=Lax$/,
+      /^ferry=[^;]+; Max-Age=34560000; Path=\/; HttpOnly; SameSite=Lax$/,
     );
   });
 
@@ -156,7 +158,9 @@ describe('ferry over HTTP', () => {
     expect(await page.text()).toContain('ferry');
     expect(harness.hostEvents.map((event) => event.type)).toEqual([
       'ready',
+      'devices-changed',
       'invite',
+      'devices-changed',
     ]);
   });
 
@@ -187,7 +191,7 @@ describe('ferry over HTTP', () => {
     const cookie = await joinWithInvite();
     const source = join(harness.scratch, '보고서.pdf');
     await writeFile(source, 'pdf bytes');
-    const item = await harness.ferry.offerFile.execute(source);
+    const item = await harness.ferry.offerFile.execute({ path: source });
 
     const list = await fetch(`${harness.base}${ROUTES.outbox}`, {
       headers: { cookie },
@@ -211,7 +215,7 @@ describe('ferry over HTTP', () => {
     const cookie = await joinWithInvite();
     const source = join(harness.scratch, '보고서.pdf');
     await writeFile(source, '%PDF-1.4 bytes');
-    const item = await harness.ferry.offerFile.execute(source);
+    const item = await harness.ferry.offerFile.execute({ path: source });
 
     const view = await fetch(`${harness.base}${viewPath(item.id)}`, {
       headers: { cookie },
@@ -238,7 +242,7 @@ describe('ferry over HTTP', () => {
     const cookie = await joinWithInvite();
     const source = join(harness.scratch, 'page.html');
     await writeFile(source, '<script>alert(1)</script>');
-    const item = await harness.ferry.offerFile.execute(source);
+    const item = await harness.ferry.offerFile.execute({ path: source });
 
     const view = await fetch(`${harness.base}${viewPath(item.id)}`, {
       headers: { cookie },
@@ -257,7 +261,7 @@ describe('ferry over HTTP', () => {
     const size = 64 * 1024 * 1024;
     const source = join(harness.scratch, 'big.zip');
     await writeFile(source, Buffer.alloc(size));
-    const item = await harness.ferry.offerFile.execute(source);
+    const item = await harness.ferry.offerFile.execute({ path: source });
 
     const received = await stallDownload(downloadPath(item.id), cookie, 2_000);
 
@@ -302,7 +306,7 @@ describe('ferry over HTTP', () => {
 
     const source = join(harness.scratch, 'clip.mov');
     await writeFile(source, 'movie');
-    await harness.ferry.offerFile.execute(source);
+    await harness.ferry.offerFile.execute({ path: source });
     const chunk = await reader?.read();
     await reader?.cancel();
 
@@ -311,14 +315,14 @@ describe('ferry over HTTP', () => {
       .replace(/^data: /, '')
       .trim();
     const event = JSON.parse(data) as ServerEvent;
-    expect(event.type).toBe('outbox-changed');
+    expect(event).toEqual({ type: 'outbox-changed' });
   });
 
   it('tells the host when a download finishes and when an offer is withdrawn', async () => {
     const cookie = await joinWithInvite();
     const source = join(harness.scratch, 'notes.txt');
     await writeFile(source, 'notes');
-    const item = await harness.ferry.offerFile.execute(source);
+    const item = await harness.ferry.offerFile.execute({ path: source });
 
     await (
       await fetch(`${harness.base}${downloadPath(item.id)}`, {
@@ -342,6 +346,96 @@ describe('ferry over HTTP', () => {
       items: [],
     });
     expect(outboxSchema.parse(await list.json()).items).toEqual([]);
+  });
+});
+
+describe('remembered devices', () => {
+  const devicesOf = (event: HostEvent | undefined) =>
+    event?.type === 'devices-changed' ? event.devices : [];
+
+  const latestDevices = () =>
+    devicesOf(
+      harness.hostEvents.findLast((event) => event.type === 'devices-changed'),
+    );
+
+  const waitUntil = async (check: () => boolean): Promise<void> => {
+    for (let tries = 0; tries < 100 && !check(); tries++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    expect(check()).toBe(true);
+  };
+
+  const openEvents = async (cookie: string) => {
+    const response = await fetch(`${harness.base}${ROUTES.events}`, {
+      headers: { cookie },
+    });
+    const reader = response.body?.getReader();
+    await reader?.read();
+    return reader;
+  };
+
+  it('lets an invite link join only once', async () => {
+    const view = await harness.ferry.presentInvite.execute();
+
+    const first = await fetch(view?.url ?? '', { redirect: 'manual' });
+    const again = await fetch(view?.url ?? '', { redirect: 'manual' });
+
+    expect(first.status).toBe(302);
+    expect(again.status).toBe(403);
+  });
+
+  it('shows a file offered to one device to that device only', async () => {
+    const mine = await joinWithInvite();
+    const other = await joinWithInvite();
+    const target = latestDevices().find((device) => device.name === 'Browser');
+    const source = join(harness.scratch, 'only-you.txt');
+    await writeFile(source, 'secret');
+    const item = await harness.ferry.offerFile.execute({
+      path: source,
+      target: target?.id ?? '',
+    });
+
+    const listOf = async (cookie: string) =>
+      outboxSchema.parse(
+        await (
+          await fetch(`${harness.base}${ROUTES.outbox}`, {
+            headers: { cookie },
+          })
+        ).json(),
+      ).items;
+    const stolen = await fetch(`${harness.base}${downloadPath(item.id)}`, {
+      headers: { cookie: other },
+    });
+
+    expect(await listOf(mine)).toHaveLength(1);
+    expect(await listOf(other)).toEqual([]);
+    expect(stolen.status).toBe(404);
+  });
+
+  it('tells the host when a phone comes online and goes away', async () => {
+    const cookie = await joinWithInvite();
+
+    const reader = await openEvents(cookie);
+    await waitUntil(() => latestDevices()[0]?.state === 'online');
+    await reader?.cancel();
+
+    await waitUntil(() => latestDevices()[0]?.state === 'offline');
+  });
+
+  it('forgets a device, closing its stream and refusing its cookie', async () => {
+    const cookie = await joinWithInvite();
+    const reader = await openEvents(cookie);
+    const id = latestDevices()[0]?.id ?? '';
+
+    harness.ferry.forgetDevice.execute(id);
+    const ended = await reader?.read();
+    const refused = await fetch(`${harness.base}${ROUTES.outbox}`, {
+      headers: { cookie },
+    });
+
+    expect(ended?.done).toBe(true);
+    expect(refused.status).toBe(401);
+    expect(latestDevices()).toEqual([]);
   });
 });
 

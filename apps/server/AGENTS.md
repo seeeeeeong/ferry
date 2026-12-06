@@ -11,28 +11,29 @@ pnpm --filter @ferry/server compile   # bundle/ferry-server, one Bun executable 
 pnpm build && pnpm start -- ~/Movies/a.mov   # from the root: start and offer a file
 ```
 
-Options are in `src/common/cli/usage.ts`: `--port`, `--dir`, `--ttl`, `--control` (JSON lines for the menu bar app), `--web-root`, `--bench <csv>`.
+Options are in `src/common/cli/usage.ts`: `--port`, `--dir`, `--state-dir`, `--ttl`, `--control` (JSON lines for the menu bar app), `--web-root`, `--bench <csv>`.
 
 ## Layout
 
-The root of `src` holds only the composition root `main.ts`, `common/` and `domain/`.
+The root of `src` holds only the CLI entry `main.ts`, the composition root `app/`, `common/` and `domain/`.
 
 - `common/`: code that knows nothing about the domain. Lint rejects any import of `domain/` from here.
 - `domain/<feature>/`: `model/` (pure types and policies), `port/` (interfaces), `usecase/`, `adapter/` (Fastify routes, files, OS, external commands).
-- Dependencies point inward. A model imports only models of its feature, a port only models, a use case models, ports and other features' use cases. An adapter never imports another feature's adapter. `main.ts` is the only place that picks implementations. `eslint.config.mjs` enforces all of this.
+- Dependencies point inward. A model imports only models of its feature, a port only models, a use case models, ports and other features' use cases. An adapter never imports another feature's adapter. `app/` is the only place that picks implementations. `eslint.config.mjs` enforces all of this.
 - A use case cannot import `common/`, so each feature declares the small ports it needs (`Clock` lives in `bench`, `session` and `transfer`). `common/time/system-clock.ts` satisfies all of them structurally.
 
 | Path                    | Responsibility                                                                                                                                                                                                   |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/main.ts`           | Reads arguments and config, builds every adapter and use case, registers routes, picks the terminal or JSON line reporter, starts listening, then sweeps leftover parts in the background                        |
+| `src/main.ts`           | Reads arguments and config, picks the terminal or JSON line reporter, starts ferry, refreshes the invite and reads stdin (dropped paths, or `HostCommand` lines with `--control`)                                |
+| `src/app/`              | The composition root: `core.ts` builds the shared stores and event streams, `routes.ts` the adapters and use cases behind every route, `start-ferry.ts` starts listening, `host-command.ts` runs a `HostCommand` |
 | `src/common/cli/`       | Argument parsing (`parse-args.ts` drops a leading `--` from `pnpm start --`), usage text, the terminal reporter with the QR code, the JSON line reporter and `HostCommand` reader for `--control`, dropped paths |
-| `src/common/config/`    | Turns arguments into `Config` with defaults: port, receive folder, invite TTL, web root, bench log                                                                                                               |
+| `src/common/config/`    | Turns arguments into `Config` with defaults: port, receive folder, state folder, invite TTL, web root, bench log                                                                                                 |
 | `src/common/http/`      | Fastify setup, `request-guard.ts` (runs before every route), server-sent events, `Content-Disposition`, the plain message page                                                                                   |
 | `src/common/power/`     | `KeepAwake` counts transfer requests and holds a `SleepBlocker` while any is open and for 30 seconds after the last; on macOS that is `/usr/bin/caffeinate -i -w <server pid>`, which also exits with the server |
 | `src/common/events/`    | `EventStream`, the in-process publish and subscribe used for host and phone events                                                                                                                               |
 | `src/domain/network/`   | Picks the share address from the OS interfaces (`lan-address-policy.ts` skips loopback, virtual and VPN interfaces)                                                                                              |
 | `src/domain/invite/`    | Builds the invite URL and hands it to a presenter, which turns it into a `HostEvent`                                                                                                                             |
-| `src/domain/session/`   | Invite tokens, `GET /join` that trades a token for the cookie, and `authorize-request.ts` that every page and `/api` route goes through                                                                          |
+| `src/domain/session/`   | Invite tokens, remembered devices, `GET /join` that trades a token for the cookie, `authorize-request.ts` that every page and `/api` route goes through, and which devices are online. Details below             |
 | `src/domain/transfer/`  | Mac to phone (outbox, offer, withdraw, download) and phone to Mac (resumable upload). Details below                                                                                                              |
 | `src/domain/clipboard/` | Text both ways and images to the Mac clipboard (`mac-clipboard.ts` runs `pbcopy`, `pbpaste` and `osascript`)                                                                                                     |
 | `src/domain/bench/`     | `--bench` only: discard and zero routes, and a CSV line per probe and per real transfer with throughput and peak memory                                                                                          |
@@ -41,9 +42,9 @@ The root of `src` holds only the composition root `main.ts`, `common/` and `doma
 
 | Route                                                      | Purpose                                                                                              |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `GET /join?t=`                                             | Redeem the invite, set the `HttpOnly`, `SameSite=Lax` cookie, redirect                               |
+| `GET /join?t=`                                             | Redeem the invite once, remember the device, set the `HttpOnly`, `SameSite=Lax` cookie, redirect     |
 | `GET /api/events`                                          | Server-sent events for the phone (`outbox-changed`, `files-received`, `text-received`)               |
-| `GET /api/outbox`, `GET /api/outbox/:id/download`          | Files the Mac offers                                                                                 |
+| `GET /api/outbox`, `GET /api/outbox/:id/download`          | Files the Mac offers to this device (to every device, or to this one)                                |
 | `GET /api/outbox/:id/view`                                 | The same file `inline`, only for types in `viewableType` (`@ferry/contract`), else `415`             |
 | `POST /api/uploads`, `PATCH` and `DELETE /api/uploads/:id` | Resumable upload                                                                                     |
 | `GET /api/uploads`                                         | Unfinished files (name, size, bytes received), newest first, so the phone can offer to continue them |
@@ -54,6 +55,16 @@ The root of `src` holds only the composition root `main.ts`, `common/` and `doma
 `request-guard.ts` rejects a `Host` that is not an IP literal or `localhost` (DNS rebinding) and a state-changing request whose `Origin` differs from `Host`, both with `403`. There is no exception for loopback: the menu bar app talks over stdin.
 
 The cookie is `Lax` because the phone opens the invite from the camera app, and a `Strict` cookie is dropped on that redirect. Cross-site writes are still stopped by the `Origin` check.
+
+The phone's `outbox-changed` event carries no items; the phone reads `GET /api/outbox` again, which lists only what is offered to it, so one phone never learns what another was sent.
+
+## Devices
+
+Redeeming an invite remembers the phone as a `Device` in `devices.json` in the state folder (`~/Library/Application Support/ferry` on macOS, `$XDG_STATE_HOME/ferry` elsewhere, or `--state-dir`). The cookie holds a 32 byte secret with a `Max-Age` of 400 days, the most Chrome keeps; the file holds only its SHA-256, next to a public `id` that host events and commands use. An invite token works once: redeeming it clears the invite and the next refresh shows a new code. Devices not seen for 90 days are dropped at start.
+
+The name comes from the user agent and is only a guess (`iPhone`, `iPad`, `Android phone`, `Android tablet`): iPhones do not send a model, Chrome on Android hides it, and iPadOS Safari sends a Mac user agent. A second phone of the same kind becomes `iPhone 2`. The host renames it with the `rename` command.
+
+A device is online while it has an open `/api/events` stream and for 5 seconds after the last one closes (`adapter/phone-presence.ts`), so a phone that reloads or briefly backgrounds the tab does not flicker. Every change goes to the host as `devices-changed` with the whole list. `forget` deletes the device and closes its streams, so its cookie stops working at once.
 
 `/view` sets the type from the allowlist with `nosniff`, so an offered HTML or SVG file never renders under ferry's origin.
 
@@ -74,7 +85,7 @@ Uploads stream straight to disk, never into memory.
 
 ## Host events
 
-Events for the Mac side (`ready`, `invite`, transfers, upload progress, errors) go through one `HostEvent` stream (`packages/contract/src/host.ts`). The terminal reporter prints them with a QR code; `--control` writes them as JSON lines for the menu bar app, which sends `HostCommand` lines (`offer`, `withdraw`) on stdin. In control mode the server exits when stdin closes, so it never outlives the app.
+Events for the Mac side (`ready`, `invite`, transfers, upload progress, errors) go through one `HostEvent` stream (`packages/contract/src/host.ts`). The terminal reporter prints them with a QR code; `--control` writes them as JSON lines for the menu bar app, which sends `HostCommand` lines (`offer` with an optional `target` device, `withdraw`, `forget`, `rename`) on stdin. In control mode the server exits when stdin closes, so it never outlives the app.
 
 ## Tests
 

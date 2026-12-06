@@ -77,8 +77,8 @@ const setup = (taken?: Set<string>) => {
     uploadProgressed: (session) => {
       progress.push(`${session.id}@${String(totalBytes(session.received))}`);
     },
-    uploadEnded: (id) => {
-      progress.push(`${id} ended`);
+    uploadEnded: (session) => {
+      progress.push(`${session.id} ended`);
     },
     filesReceived: (files) => {
       received.push(...files);

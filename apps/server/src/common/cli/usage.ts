@@ -8,6 +8,8 @@ Options:
   -p, --port <number>    Port to listen on (default: any free port)
   -d, --dir <path>       Where files from the phone are saved (default: ~/Downloads)
   -t, --ttl <minutes>    How long an invite link stays valid (default: 10)
+      --state-dir <path> Where remembered phones are kept
+                         (default: ~/Library/Application Support/ferry on macOS)
       --control          Speak JSON lines on stdin and stdout, for the menu bar app
       --web-root <path>  Folder with the built phone page (default: next to the server)
       --bench <file>     Serve /bench.html and append speed measurements to a CSV file

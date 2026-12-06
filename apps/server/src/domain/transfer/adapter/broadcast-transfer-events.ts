@@ -4,13 +4,19 @@ import type { EventStream } from '../../../common/events/event-stream.js';
 import { totalBytes } from '../model/byte-ranges.js';
 import type { OutboxItem, ReceivedFile } from '../model/transfer-file.js';
 import type { UploadSession } from '../model/upload-session.js';
-import type { TransferEvents } from '../port/transfer-events.js';
-import { toOutboxItemDto, toReceivedFileDto } from './transfer-dto.js';
+import type {
+  DownloadReceipt,
+  TransferEvents,
+} from '../port/transfer-events.js';
+import { toHostOutboxItemDto, toReceivedFileDto } from './transfer-dto.js';
 
 export interface TransferEventStreams {
   readonly phone: EventStream<ServerEvent>;
   readonly host: EventStream<HostEvent>;
 }
+
+const fromDevice = (deviceId: string | undefined): { deviceId?: string } =>
+  deviceId === undefined ? {} : { deviceId };
 
 export class BroadcastTransferEvents implements TransferEvents {
   constructor(private readonly streams: TransferEventStreams) {}
@@ -22,14 +28,22 @@ export class BroadcastTransferEvents implements TransferEvents {
       name: session.name,
       receivedBytes: totalBytes(session.received),
       totalBytes: session.size,
+      ...fromDevice(session.deviceId),
     });
   }
 
-  uploadEnded(id: string): void {
-    this.streams.host.publish({ type: 'upload-ended', id });
+  uploadEnded(session: UploadSession): void {
+    this.streams.host.publish({
+      type: 'upload-ended',
+      id: session.id,
+      ...fromDevice(session.deviceId),
+    });
   }
 
-  filesReceived(files: readonly ReceivedFile[]): void {
+  filesReceived(
+    files: readonly ReceivedFile[],
+    deviceId: string | undefined,
+  ): void {
     this.streams.phone.publish({
       type: 'files-received',
       files: files.map(toReceivedFileDto),
@@ -41,25 +55,26 @@ export class BroadcastTransferEvents implements TransferEvents {
         size,
         elapsedMs,
       })),
+      ...fromDevice(deviceId),
     });
   }
 
   outboxChanged(items: readonly OutboxItem[]): void {
-    const event = {
+    this.streams.phone.publish({ type: 'outbox-changed' });
+    this.streams.host.publish({
       type: 'outbox-changed',
-      items: items.map(toOutboxItemDto),
-    } as const;
-    this.streams.phone.publish(event);
-    this.streams.host.publish(event);
+      items: items.map(toHostOutboxItemDto),
+    });
   }
 
-  downloadFinished(item: OutboxItem, elapsedMs: number): void {
+  downloadFinished(item: OutboxItem, receipt: DownloadReceipt): void {
     this.streams.host.publish({
       type: 'download-finished',
       id: item.id,
       name: item.name,
       size: item.size,
-      elapsedMs,
+      elapsedMs: receipt.elapsedMs,
+      deviceId: receipt.deviceId,
     });
   }
 }

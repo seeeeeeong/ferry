@@ -12,11 +12,12 @@ export class CancelUpload {
   constructor(private readonly deps: CancelUploadDeps) {}
 
   async execute(id: string): Promise<void> {
-    if (!this.deps.store.find(id)) {
+    const session = this.deps.store.find(id);
+    if (!session) {
       return;
     }
     this.deps.store.remove(id);
     await this.deps.parts.remove(id);
-    this.deps.events.uploadEnded(id);
+    this.deps.events.uploadEnded(session);
   }
 }
