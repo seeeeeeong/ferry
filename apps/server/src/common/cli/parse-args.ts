@@ -5,6 +5,7 @@ export interface CliArgs {
   readonly help: boolean;
   readonly control: boolean;
   readonly announceName: boolean;
+  readonly openHost: boolean;
   readonly webRoot: string | undefined;
   readonly port: number | undefined;
   readonly directory: string | undefined;
@@ -44,6 +45,7 @@ const OPTIONS = {
   help: { type: 'boolean', short: 'h', default: false },
   control: { type: 'boolean', default: false },
   'no-local-name': { type: 'boolean', default: false },
+  'no-open': { type: 'boolean', default: false },
   'web-root': { type: 'string' },
   port: { type: 'string', short: 'p' },
   dir: { type: 'string', short: 'd' },
@@ -65,6 +67,7 @@ const readArgs = (argv: readonly string[]): CliArgs => {
     help: values.help,
     control: values.control,
     announceName: !values['no-local-name'],
+    openHost: !values['no-open'],
     webRoot: resolved(values['web-root']),
     port: positiveInteger('port', values.port, { allowZero: true }),
     directory: values.dir,

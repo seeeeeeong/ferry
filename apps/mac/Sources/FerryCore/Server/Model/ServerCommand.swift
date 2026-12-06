@@ -5,4 +5,5 @@ public enum ServerCommand: Equatable {
   case decline(id: String)
   case forget(id: String)
   case rename(id: String, name: String)
+  case reveal(name: String)
 }

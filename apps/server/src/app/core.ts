@@ -9,6 +9,8 @@ import { SystemClock } from '../common/time/system-clock.js';
 import { BroadcastClipboardEvents } from '../domain/clipboard/adapter/broadcast-clipboard-events.js';
 import { MacClipboard } from '../domain/clipboard/adapter/mac-clipboard.js';
 import type { Clipboard } from '../domain/clipboard/port/clipboard.js';
+import { HostStateStore } from '../domain/host/adapter/host-state-store.js';
+import { StagingFolder } from '../domain/host/adapter/staging-folder.js';
 import type { InterfaceSource } from '../domain/network/port/interface-source.js';
 import type { NameAnnouncer } from '../domain/network/port/name-announcer.js';
 import { BroadcastDeviceEvents } from '../domain/session/adapter/broadcast-device-events.js';
@@ -43,9 +45,13 @@ export interface Core {
   readonly transferEvents: BroadcastTransferEvents;
   readonly clipboardEvents: BroadcastClipboardEvents;
   readonly clipboard: Clipboard;
+  readonly hostToken: string;
+  readonly hostState: HostStateStore;
+  readonly staging: StagingFolder;
 }
 
 const DEVICES_FILE = 'devices.json';
+const STAGING_FOLDER = 'staging';
 
 const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
@@ -79,6 +85,11 @@ export const createCore = async (
   const phone = new EventStream<ServerEvent>();
   const host = overrides.host ?? new EventStream<HostEvent>();
   const clock = new SystemClock();
+  const secrets = new CryptoSecrets();
+  const hostState = new HostStateStore({
+    events: host,
+    now: () => clock.now(),
+  });
   const devices = await openDevices(config, host, clock);
   const sessions = new MemorySessionStore();
   const roster = new DeviceRoster({
@@ -90,7 +101,7 @@ export const createCore = async (
   return {
     config,
     clock,
-    secrets: new CryptoSecrets(),
+    secrets,
     sessions,
     devices,
     roster,
@@ -101,5 +112,8 @@ export const createCore = async (
     transferEvents: new BroadcastTransferEvents({ phone, host }),
     clipboardEvents: new BroadcastClipboardEvents({ phone, host }),
     clipboard: overrides.clipboard ?? new MacClipboard(),
+    hostToken: secrets.generate(),
+    hostState,
+    staging: new StagingFolder(join(config.stateDirectory, STAGING_FOLDER)),
   };
 };

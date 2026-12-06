@@ -35,6 +35,7 @@ final class HostProtocolFixtureTests: XCTestCase {
       .decline(id: "d2"),
       .forget(id: "d1"),
       .rename(id: "d1", name: "Lee's iPhone"),
+      .reveal(name: "clip.mov"),
     ]
 
     let encoded = try commands.map { try object(HostCodec.encodeCommand($0)) }

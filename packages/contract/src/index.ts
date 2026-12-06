@@ -9,5 +9,6 @@ export * from './routes.js';
 export * from './transfer.js';
 export * from './format.js';
 export * from './host.js';
+export * from './host-state.js';
 export * from './upload.js';
 export * from './viewable.js';

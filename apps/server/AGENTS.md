@@ -11,7 +11,7 @@ pnpm --filter @ferry/server compile   # bundle/ferry-server, one Bun executable 
 pnpm build && pnpm start -- ~/Movies/a.mov   # from the root: start and offer a file
 ```
 
-Options are in `src/common/cli/usage.ts`: `--port`, `--dir`, `--state-dir`, `--no-local-name`, `--ttl`, `--control` (JSON lines for the menu bar app), `--web-root`, `--bench <csv>`.
+Options are in `src/common/cli/usage.ts`: `--port`, `--dir`, `--state-dir`, `--no-local-name`, `--no-open`, `--ttl`, `--control` (JSON lines for the menu bar app), `--web-root`, `--bench <csv>`.
 
 ## Layout
 
@@ -36,6 +36,7 @@ The root of `src` holds only the CLI entry `main.ts`, the composition root `app/
 | `src/domain/session/`   | Invite tokens, remembered devices, `GET /join` that trades a token for the cookie, `authorize-request.ts` that every page and `/api` route goes through, and which devices are online. Details below             |
 | `src/domain/transfer/`  | Mac to phone (outbox, offer, withdraw, download) and phone to Mac (resumable upload). Details below                                                                                                              |
 | `src/domain/clipboard/` | Text both ways and images to the Mac clipboard (`mac-clipboard.ts` runs `pbcopy`, `pbpaste` and `osascript`)                                                                                                     |
+| `src/domain/host/`      | The host screen's API: the folded `HostState`, host events over SSE, commands over HTTP, the staging folder, the invite QR as SVG, Finder reveal                                                                 |
 | `src/domain/bench/`     | `--bench` only: discard and zero routes, and a CSV line per probe and per real transfer with throughput and peak memory                                                                                          |
 
 ## HTTP
@@ -46,6 +47,7 @@ The root of `src` holds only the CLI entry `main.ts`, the composition root `app/
 | `GET /join?h=`                                             | Redeem a hand-off token from `POST /api/handoff`: the same device gets a new cookie on this address  |
 | `GET`, `POST /api/access`                                  | Without a QR code: ask the Mac to approve this browser, then poll until approved or declined         |
 | `GET /api/hello`, `POST /api/handoff`, `GET /api/ping`     | The Mac and device names and `ferry.local`, a one-minute hand-off token, a reachability check        |
+| `/host.html`, `/api/host/*`                                | The host screen and its API, only from this Mac with the host cookie. Details below                  |
 | `GET /api/events`                                          | Server-sent events for the phone (`outbox-changed`, `files-received`, `text-received`)               |
 | `GET /api/outbox`, `GET /api/outbox/:id/download`          | Files the Mac offers to this device (to every device, or to this one)                                |
 | `GET /api/outbox/:id/view`                                 | The same file `inline`, only for types in `viewableType` (`@ferry/contract`), else `415`             |
@@ -94,9 +96,23 @@ Uploads stream straight to disk, never into memory.
 - `DELETE` cancels. Sessions idle for an hour are removed.
 - Sessions survive a restart of ferry. `adapter/fs-upload-store.ts` keeps them in memory and checkpoints each changed one to a hidden `.ferry-<id>.json` next to its part at most every 5 seconds and on shutdown: it takes the session, syncs the part, then writes the journal through a temporary file and a rename. A journal therefore never claims bytes that are not on disk; a crash loses at most the last few seconds of progress, which the phone sends again. On start, `restore` brings back every session whose journal parses, whose part exists and that has been idle less than an hour, and deletes every other `.ferry-*` file. It finishes before the server listens, so the first `POST` already finds the old session by its fingerprint. File names are in `adapter/part-files.ts`.
 
+## Host screen
+
+The Mac side runs as a web page, `host.html`, that the CLI opens in the browser (`--no-open` turns that off) and the menu bar app shows in its popover. At start the server makes a host token and builds `http://127.0.0.1[:port]/host.html#t=<token>` (`ready.hostUrl`). The page trades the token from the fragment for an `HttpOnly`, `SameSite=Strict` `ferry-host` cookie at `POST /api/host/session`, so the token never reaches a log or the history. `domain/host/adapter/host-routes.ts` refuses `/host.html` and every `/api/host/*` route with `403` unless the socket's remote address is loopback, and every API route but the session one also needs the cookie. It checks the socket, not the `Host` header, so a phone can never get in, whatever it sends. A phone's `ferry` cookie does not open it either.
+
+| Route                     | Purpose                                                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/host/state`     | The current `HostState`: invite, devices, outbox, uploads in progress, the last 20 finished transfers              |
+| `GET /api/host/events`    | `HostEvent`s over SSE, the same lines `--control` writes to stdout                                                 |
+| `POST /api/host/commands` | One `HostCommand`, the same as a stdin line; `400` with the error's message when it fails                          |
+| `POST /api/host/staging`  | A file body with `x-file-name` and an optional `x-target`: copied into the state folder's `staging/`, then offered |
+| `GET /api/host/qr.svg`    | The current invite as a QR code                                                                                    |
+
+`HostStateStore` folds every host event with `reduceHostState` from `@ferry/contract`, the same reducer the page uses on the state it fetched plus the events that follow, so a page opened late or reloaded shows the same thing as one open from the start. A browser cannot tell the server where a dropped file lives, so the page uploads it to `staging/`, which is emptied when the server starts and stops; paths from the CLI and the menu bar app are offered in place. `reveal` opens Finder on a file in the receive folder and refuses any other name.
+
 ## Host events
 
-Events for the Mac side (`ready`, `invite`, transfers, upload progress, errors) go through one `HostEvent` stream (`packages/contract/src/host.ts`). The terminal reporter prints them with a QR code; `--control` writes them as JSON lines for the menu bar app, which sends `HostCommand` lines (`offer` with an optional `target` device, `withdraw`, `forget`, `rename`) on stdin. In control mode the server exits when stdin closes, so it never outlives the app.
+Events for the Mac side (`ready`, `invite`, transfers, upload progress, errors) go through one `HostEvent` stream (`packages/contract/src/host.ts`). The terminal reporter prints them with a QR code; `--control` writes them as JSON lines for the menu bar app, which sends `HostCommand` lines (`offer` with an optional `target` device, `withdraw`, `approve`, `decline`, `forget`, `rename`, `reveal`) on stdin. In control mode the server exits when stdin closes, so it never outlives the app.
 
 ## Tests
 

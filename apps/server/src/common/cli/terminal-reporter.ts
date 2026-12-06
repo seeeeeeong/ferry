@@ -33,7 +33,11 @@ const renderInvite = async (event: EventOf<'invite'>): Promise<string> => {
 
 const RENDERERS: Renderers = {
   ready: (event) =>
-    `Saving files from the phone to ${event.receiveDirectory}\nDrag files here and press Enter to send them to the phone.`,
+    [
+      `Saving files from the phone to ${event.receiveDirectory}`,
+      ...(event.hostUrl === undefined ? [] : [`Host screen: ${event.hostUrl}`]),
+      'Drag files here and press Enter to send them to the phone.',
+    ].join('\n'),
   invite: renderInvite,
   'invite-unavailable': (event) => `${event.reason} Waiting for one...`,
   'devices-changed': (event) => {

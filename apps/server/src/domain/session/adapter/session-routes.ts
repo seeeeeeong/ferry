@@ -1,5 +1,6 @@
 import {
   HANDOFF_TOKEN_PARAM,
+  HOST_API_PREFIX,
   INVITE_TOKEN_PARAM,
   ROUTES,
 } from '@ferry/contract';
@@ -30,7 +31,9 @@ const pathOf = (request: FastifyRequest): string =>
   request.url.split('?')[0] ?? '';
 
 const isGuarded = (path: string): boolean =>
-  path.startsWith('/api/') && !PUBLIC_API.has(path);
+  path.startsWith('/api/') &&
+  !path.startsWith(HOST_API_PREFIX) &&
+  !PUBLIC_API.has(path);
 
 const queryValue = (
   request: FastifyRequest,

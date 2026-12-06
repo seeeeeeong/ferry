@@ -11,6 +11,7 @@ Options:
       --state-dir <path> Where remembered phones are kept
                          (default: ~/Library/Application Support/ferry on macOS)
       --no-local-name    Do not announce ferry.local on the network
+      --no-open          Do not open the host screen in the browser
       --control          Speak JSON lines on stdin and stdout, for the menu bar app
       --web-root <path>  Folder with the built phone page (default: next to the server)
       --bench <file>     Serve /bench.html and append speed measurements to a CSV file

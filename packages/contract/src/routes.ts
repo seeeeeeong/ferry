@@ -1,5 +1,9 @@
 export const INVITE_TOKEN_PARAM = 't';
 export const HANDOFF_TOKEN_PARAM = 'h';
+export const HOST_API_PREFIX = '/api/host/';
+export const HOST_TOKEN_FRAGMENT = 't';
+export const STAGING_NAME_HEADER = 'x-file-name';
+export const STAGING_TARGET_HEADER = 'x-target';
 export const BENCH_SIZE_PARAM = 'bytes';
 
 export const ROUTES = {
@@ -8,6 +12,13 @@ export const ROUTES = {
   hello: '/api/hello',
   handoff: '/api/handoff',
   ping: '/api/ping',
+  hostPage: '/host.html',
+  hostSession: '/api/host/session',
+  hostState: '/api/host/state',
+  hostEvents: '/api/host/events',
+  hostCommands: '/api/host/commands',
+  hostStaging: '/api/host/staging',
+  hostQr: '/api/host/qr.svg',
   uploads: '/api/uploads',
   upload: '/api/uploads/:id',
   outbox: '/api/outbox',

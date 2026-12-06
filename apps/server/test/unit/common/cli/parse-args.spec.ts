@@ -25,6 +25,7 @@ describe('parseArgs', () => {
       help: false,
       control: false,
       announceName: true,
+      openHost: true,
       webRoot: undefined,
       port: 5300,
       directory: '/tmp/in',
