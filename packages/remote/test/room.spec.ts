@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+
+import { SignalRoom, type RoomSocket, type SocketTag } from '../src/room.js';
+import { CLOSE_CODES } from '../src/signal.js';
+
+class FakeSocket implements RoomSocket {
+  readonly sent: unknown[] = [];
+  closedWith: number | undefined;
+
+  constructor(public tag: SocketTag) {}
+
+  retag(tag: SocketTag): void {
+    this.tag = tag;
+  }
+
+  send(text: string): void {
+    this.sent.push(JSON.parse(text));
+  }
+
+  close(code: number): void {
+    this.closedWith = code;
+  }
+}
+
+const SEALED = { seq: 0, iv: 'iv', data: 'data' };
+
+const setup = () => {
+  const sockets: FakeSocket[] = [];
+  let hash: string | undefined;
+  let peers = 0;
+  const room = new SignalRoom({
+    sockets: () => sockets.filter((socket) => socket.closedWith === undefined),
+    store: {
+      hostAuthHash: async () => hash,
+      saveHostAuthHash: async (next) => {
+        hash = next;
+      },
+      nextPeer: async () => ++peers,
+    },
+    iceServers: async () => [{ urls: 'stun:stun.example:3478' }],
+  });
+  const host = async (auth = 'auth-1') => {
+    const socket = new FakeSocket({ role: 'host', ready: false });
+    sockets.push(socket);
+    await room.acceptHost(socket);
+    await room.message(
+      socket,
+      JSON.stringify({ type: 'host-hello', hostAuth: auth }),
+    );
+    return socket;
+  };
+  const phone = async () => {
+    const socket = new FakeSocket({ role: 'phone', peer: 0 });
+    sockets.push(socket);
+    await room.acceptPhone(socket);
+    return socket;
+  };
+  return { room, host, phone };
+};
+
+describe('SignalRoom', () => {
+  it('turns a phone away while no Mac is ready', async () => {
+    const { phone } = setup();
+    const socket = await phone();
+
+    expect(socket.sent).toEqual([{ type: 'host-offline' }]);
+    expect(socket.closedWith).toBe(CLOSE_CODES.hostOffline);
+  });
+
+  it('trusts the first host proof and refuses a different one', async () => {
+    const { host } = setup();
+    const first = await host('auth-1');
+    const impostor = await host('auth-2');
+
+    expect(first.sent).toEqual([
+      { type: 'ready', iceServers: [{ urls: 'stun:stun.example:3478' }] },
+    ]);
+    expect(impostor.closedWith).toBe(CLOSE_CODES.unauthorized);
+    expect(first.closedWith).toBeUndefined();
+  });
+
+  it('lets the same Mac replace its older connection', async () => {
+    const { host } = setup();
+    const older = await host();
+    const newer = await host();
+
+    expect(older.closedWith).toBe(CLOSE_CODES.replaced);
+    expect(newer.tag).toEqual({ role: 'host', ready: true });
+  });
+
+  it('relays envelopes both ways and tells the Mac when a phone leaves', async () => {
+    const { room, host, phone } = setup();
+    const mac = await host();
+    const socket = await phone();
+
+    await room.message(
+      socket,
+      JSON.stringify({
+        type: 'to-host',
+        envelope: { keyId: 'k', sealed: SEALED },
+      }),
+    );
+    await room.message(
+      mac,
+      JSON.stringify({
+        type: 'to-phone',
+        peer: 1,
+        envelope: { sealed: SEALED },
+      }),
+    );
+    await room.closed(socket);
+
+    expect(mac.sent.slice(1)).toEqual([
+      { type: 'from-phone', peer: 1, envelope: { keyId: 'k', sealed: SEALED } },
+      { type: 'phone-left', peer: 1 },
+    ]);
+    expect(socket.sent.at(-1)).toEqual({
+      type: 'from-host',
+      envelope: { sealed: SEALED },
+    });
+  });
+
+  it('closes a socket that sends something it does not understand', async () => {
+    const { room, host } = setup();
+    const mac = await host();
+
+    await room.message(mac, '{"type":"nonsense"}');
+
+    expect(mac.closedWith).toBe(CLOSE_CODES.badMessage);
+  });
+
+  it('holds at most eight phones', async () => {
+    const { host, phone } = setup();
+    await host();
+    for (let index = 0; index < 8; index += 1) {
+      await phone();
+    }
+    const ninth = await phone();
+
+    expect(ninth.closedWith).toBe(CLOSE_CODES.full);
+  });
+});
