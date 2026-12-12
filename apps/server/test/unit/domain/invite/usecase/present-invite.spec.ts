@@ -15,7 +15,7 @@ import {
   StaticInterfaces,
 } from '../../../../support/fakes.js';
 
-const setup = () => {
+const setup = (remoteLink?: (token: string) => string) => {
   const interfaces = new StaticInterfaces([lan('en0', '172.20.10.3')]);
   const presenter = new RecordingPresenter();
   const announcer = new RecordingAnnouncer();
@@ -31,6 +31,7 @@ const setup = () => {
     announceName: new AnnounceName({ announcer, port: 5300 }),
     port: 5300,
     joinPath,
+    ...(remoteLink ? { remoteLink } : {}),
   });
   return { interfaces, presenter, presentInvite, announcer };
 };
@@ -86,5 +87,25 @@ describe('PresentInvite', () => {
     interfaces.interfaces = [lan('en0', '10.0.0.4')];
     await presentInvite.execute();
     expect(presenter.shown).toHaveLength(1);
+  });
+
+  it('adds the remote link for the same invite when remote mode is on', async () => {
+    const { presenter, presentInvite } = setup(
+      (token) => `https://skiff.test/#s=${token}`,
+    );
+
+    await presentInvite.execute();
+
+    expect(presenter.shown[0]?.remoteUrl).toBe(
+      'https://skiff.test/#s=secret-1',
+    );
+  });
+
+  it('leaves the remote link out when remote mode is off', async () => {
+    const { presenter, presentInvite } = setup();
+
+    await presentInvite.execute();
+
+    expect(presenter.shown[0]?.remoteUrl).toBeUndefined();
   });
 });

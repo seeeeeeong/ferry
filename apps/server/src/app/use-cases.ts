@@ -53,11 +53,12 @@ export interface InviteSetup {
   readonly port: number;
   readonly interfaces: InterfaceSource;
   readonly announceName: AnnounceName;
+  readonly remoteLink?: (token: string) => string;
 }
 
 export const createPresentInvite = (
   core: Core,
-  { port, interfaces, announceName }: InviteSetup,
+  { port, interfaces, announceName, remoteLink }: InviteSetup,
 ): PresentInvite =>
   new PresentInvite({
     openSession: new OpenSession({
@@ -71,4 +72,5 @@ export const createPresentInvite = (
     announceName,
     port,
     joinPath,
+    ...(remoteLink ? { remoteLink } : {}),
   });

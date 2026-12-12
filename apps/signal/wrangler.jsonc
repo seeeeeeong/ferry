@@ -1,0 +1,9 @@
+{
+  "name": "skiff-signal",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": {
+    "bindings": [{ "name": "HOSTS", "class_name": "HostRoom" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HostRoom"] }],
+}

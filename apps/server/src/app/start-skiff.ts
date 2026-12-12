@@ -9,6 +9,7 @@ import { OsInterfaceSource } from '../domain/network/adapter/os-interface-source
 import { AnnounceName } from '../domain/network/usecase/announce-name.js';
 import { createCore, type Core, type SkiffOverrides } from './core.js';
 import { runHostCommand } from './host-command.js';
+import { startRemote, type RemoteRunning } from './remote.js';
 import { createApp, registerRoutes, type Lifecycle } from './routes.js';
 import type { Skiff } from './skiff.js';
 import {
@@ -109,6 +110,19 @@ const closeSkiff = async ({
   await core.staging.clear();
 };
 
+const startRemoteIfAsked = (core: Core): Promise<RemoteRunning | undefined> =>
+  core.config.remote
+    ? startRemote(core, core.config.remote)
+    : Promise.resolve(undefined);
+
+const closeAll = async (
+  running: Running,
+  remote: RemoteRunning | undefined,
+): Promise<void> => {
+  await remote?.stop();
+  await closeSkiff(running);
+};
+
 const hostUrlOf = (port: number, token: string): string => {
   const authority =
     port === HTTP_PORT ? '127.0.0.1' : `127.0.0.1:${String(port)}`;
@@ -122,6 +136,7 @@ export const startSkiff = async (
   const core = await createCore(config, overrides);
   const late: LateBindings = {};
   const running = await listen(core, overrides, late);
+  const remote = await startRemoteIfAsked(core);
   const { app, port, announceName } = running;
   late.announceName = announceName;
   const hostUrl = hostUrlOf(port, core.hostToken);
@@ -135,11 +150,12 @@ export const startSkiff = async (
       port,
       interfaces: overrides.interfaces ?? new OsInterfaceSource(),
       announceName,
+      ...(remote ? { remoteLink: remote.remoteLink } : {}),
     }),
     ...transferUseCases(core),
     ...deviceUseCases(core),
     revealReceived: (name) => reveal.reveal(name),
-    close: () => closeSkiff(running),
+    close: () => closeAll(running, remote),
   };
   late.skiff = skiff;
   core.host.publish({

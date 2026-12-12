@@ -28,6 +28,7 @@ export const hostEventSchema = z.discriminatedUnion('type', [
     alternatives: z.array(z.string()),
     expiresAt: z.iso.datetime(),
     localName: z.string().optional(),
+    remoteUrl: z.string().optional(),
   }),
   z.object({ type: z.literal('invite-unavailable'), reason: z.string() }),
   z.object({

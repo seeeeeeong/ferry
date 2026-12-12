@@ -41,6 +41,7 @@ beforeEach(async () => {
       presenceGraceMs: 50,
       webRoot,
       benchLog: undefined,
+      remote: undefined,
       files: [],
     },
     {

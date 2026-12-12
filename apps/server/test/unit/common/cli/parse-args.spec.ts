@@ -63,4 +63,33 @@ describe('parseArgs', () => {
       expect(() => parseArgs(argv)).toThrow(CliArgsError);
     },
   );
+
+  it('turns on remote mode with a signaling server and a phone page', () => {
+    expect(
+      parseArgs([
+        '--signal',
+        'wss://signal.test',
+        '--remote-page',
+        'https://skiff.test/',
+      ]).remote,
+    ).toEqual({
+      signalUrl: 'wss://signal.test',
+      pageUrl: 'https://skiff.test/',
+    });
+    expect(parseArgs([]).remote).toBeUndefined();
+  });
+
+  it('needs both remote options and proper schemes', () => {
+    expect(() => parseArgs(['--signal', 'wss://signal.test'])).toThrow(
+      CliArgsError,
+    );
+    expect(() =>
+      parseArgs([
+        '--signal',
+        'https://signal.test',
+        '--remote-page',
+        'https://skiff.test/',
+      ]),
+    ).toThrow(CliArgsError);
+  });
 });

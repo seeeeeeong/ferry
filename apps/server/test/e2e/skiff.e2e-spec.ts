@@ -60,6 +60,7 @@ beforeEach(async () => {
       presenceGraceMs: 50,
       webRoot,
       benchLog: undefined,
+      remote: undefined,
       files: [],
     },
     {
@@ -613,6 +614,7 @@ describe('choosing a port', () => {
         presenceGraceMs: 50,
         webRoot: undefined,
         benchLog: undefined,
+        remote: undefined,
         files: [],
       },
       { clipboard: new MemoryClipboard('') },

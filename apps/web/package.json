@@ -11,7 +11,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@skiff/contract": "workspace:*"
+    "@skiff/contract": "workspace:*",
+    "@skiff/remote": "workspace:*",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "typescript": "catalog:",
