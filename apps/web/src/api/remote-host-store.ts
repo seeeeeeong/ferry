@@ -10,25 +10,33 @@ const recordSchema = z.object({
 
 export type RemoteHostRecord = z.infer<typeof recordSchema>;
 
-const parse = (text: string | null): RemoteHostRecord | undefined => {
+const read = (storage: Storage | undefined): RemoteHostRecord | undefined => {
   try {
-    return recordSchema.safeParse(JSON.parse(text ?? 'null')).data;
+    const text = storage?.getItem(KEY) ?? 'null';
+    return recordSchema.safeParse(JSON.parse(text)).data;
   } catch {
     return undefined;
   }
 };
 
+const attempt = (action: () => void): void => {
+  try {
+    action();
+  } catch {
+    return;
+  }
+};
+
 export const createRemoteHostStore = (storage: Storage | undefined) => ({
-  load: (): RemoteHostRecord | undefined =>
-    parse(storage?.getItem(KEY) ?? null),
+  load: (): RemoteHostRecord | undefined => read(storage),
   save: (record: RemoteHostRecord): void => {
-    try {
+    attempt(() => {
       storage?.setItem(KEY, JSON.stringify(record));
-    } catch {
-      return;
-    }
+    });
   },
   forget: (): void => {
-    storage?.removeItem(KEY);
+    attempt(() => {
+      storage?.removeItem(KEY);
+    });
   },
 });

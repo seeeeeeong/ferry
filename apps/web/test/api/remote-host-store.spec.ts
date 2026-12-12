@@ -24,6 +24,18 @@ class MemoryStorage implements Storage {
   }
 }
 
+class BlockedStorage extends MemoryStorage {
+  override getItem(): string | null {
+    throw new DOMException('blocked', 'SecurityError');
+  }
+  override removeItem(): void {
+    throw new DOMException('blocked', 'SecurityError');
+  }
+  override setItem(): void {
+    throw new DOMException('blocked', 'SecurityError');
+  }
+}
+
 const RECORD = { hostId: 'h1', remoteKey: 'k1', deviceSecret: 'd1' };
 
 describe('remote host store', () => {
@@ -42,5 +54,17 @@ describe('remote host store', () => {
 
     expect(createRemoteHostStore(storage).load()).toBeUndefined();
     expect(createRemoteHostStore(undefined).load()).toBeUndefined();
+  });
+
+  it('survives storage that throws on every call', () => {
+    const store = createRemoteHostStore(new BlockedStorage());
+
+    expect(store.load()).toBeUndefined();
+    expect(() => {
+      store.save(RECORD);
+    }).not.toThrow();
+    expect(() => {
+      store.forget();
+    }).not.toThrow();
   });
 });

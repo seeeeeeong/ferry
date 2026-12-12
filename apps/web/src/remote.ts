@@ -15,7 +15,16 @@ import {
 
 const signalUrl = import.meta.env.VITE_SKIFF_SIGNAL_URL ?? '';
 const status = document.querySelector('#remote-status');
-const store = createRemoteHostStore(globalThis.localStorage);
+
+const localStorageOrNothing = (): Storage | undefined => {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return undefined;
+  }
+};
+
+const store = createRemoteHostStore(localStorageOrNothing());
 
 const show = (text: string): void => {
   if (status) {
