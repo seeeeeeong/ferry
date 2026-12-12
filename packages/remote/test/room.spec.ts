@@ -6,6 +6,7 @@ import { CLOSE_CODES } from '../src/signal.js';
 class FakeSocket implements RoomSocket {
   readonly sent: unknown[] = [];
   closedWith: number | undefined;
+  broken = false;
 
   constructor(public tag: SocketTag) {}
 
@@ -14,22 +15,31 @@ class FakeSocket implements RoomSocket {
   }
 
   send(text: string): void {
+    if (this.broken) {
+      throw new Error('The socket is already closed.');
+    }
     this.sent.push(JSON.parse(text));
   }
 
   close(code: number): void {
+    if (this.broken) {
+      throw new Error('The socket is already closed.');
+    }
     this.closedWith = code;
   }
 }
 
 const SEALED = { seq: 0, iv: 'iv', data: 'data' };
 
-const setup = () => {
+const setup = ({ keepClosed = false } = {}) => {
   const sockets: FakeSocket[] = [];
   let hash: string | undefined;
   let peers = 0;
   const room = new SignalRoom({
-    sockets: () => sockets.filter((socket) => socket.closedWith === undefined),
+    sockets: () =>
+      keepClosed
+        ? sockets
+        : sockets.filter((socket) => socket.closedWith === undefined),
     store: {
       hostAuthHash: async () => hash,
       saveHostAuthHash: async (next) => {
@@ -201,5 +211,53 @@ describe('SignalRoom', () => {
     const ninth = await phone();
 
     expect(ninth.closedWith).toBe(CLOSE_CODES.full);
+  });
+
+  it('turns each phone away once when the leaving Mac is still listed', async () => {
+    const { room, host, phone } = setup({ keepClosed: true });
+    const mac = await host();
+    const first = await phone();
+    const second = await phone();
+
+    await room.closed(mac);
+    await room.closed(mac);
+    await room.closed(first);
+
+    for (const socket of [first, second]) {
+      expect(
+        socket.sent.filter(
+          (message) => (message as { type: string }).type === 'host-offline',
+        ),
+      ).toHaveLength(1);
+    }
+    expect(mac.sent).not.toContainEqual({ type: 'phone-left', peer: 1 });
+  });
+
+  it('reports a leaving phone once', async () => {
+    const { room, host, phone } = setup({ keepClosed: true });
+    const mac = await host();
+    const socket = await phone();
+
+    await room.closed(socket);
+    await room.closed(socket);
+
+    expect(
+      mac.sent.filter(
+        (message) => (message as { type: string }).type === 'phone-left',
+      ),
+    ).toEqual([{ type: 'phone-left', peer: 1 }]);
+  });
+
+  it('keeps turning phones away when one of them is already closed', async () => {
+    const { room, host, phone } = setup({ keepClosed: true });
+    const mac = await host();
+    const broken = await phone();
+    const healthy = await phone();
+    broken.broken = true;
+
+    await expect(room.closed(mac)).resolves.toBeUndefined();
+
+    expect(healthy.sent.at(-1)).toEqual({ type: 'host-offline' });
+    expect(healthy.closedWith).toBe(CLOSE_CODES.hostOffline);
   });
 });

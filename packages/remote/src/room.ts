@@ -48,6 +48,15 @@ const sendTo = (
   socket.send(JSON.stringify(message));
 };
 
+const quietly = (action: () => void): boolean => {
+  try {
+    action();
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const parseJson = (text: string): unknown => {
   try {
     return JSON.parse(text);
@@ -91,16 +100,35 @@ export class SignalRoom {
   }
 
   closed(socket: RoomSocket): Promise<void> {
-    const host = this.readyHost();
-    if (socket.tag.role === 'phone' && socket.tag.peer > 0 && host) {
-      sendTo(host, { type: 'phone-left', peer: socket.tag.peer });
-    }
-    if (socket.tag.role === 'host' && socket.tag.ready) {
-      for (const phone of this.phones()) {
-        this.turnAway(phone);
-      }
+    if (socket.tag.role === 'host') {
+      this.hostLeft(socket, socket.tag.ready);
+    } else {
+      this.phoneLeft(socket, socket.tag.peer);
     }
     return Promise.resolve();
+  }
+
+  private hostLeft(socket: RoomSocket, ready: boolean): void {
+    if (!ready) {
+      return;
+    }
+    socket.retag({ role: 'host', ready: false });
+    for (const phone of this.phones()) {
+      this.turnAway(phone);
+    }
+  }
+
+  private phoneLeft(socket: RoomSocket, peer: number): void {
+    if (peer === 0) {
+      return;
+    }
+    socket.retag({ role: 'phone', peer: 0 });
+    const host = this.readyHost();
+    if (host) {
+      quietly(() => {
+        sendTo(host, { type: 'phone-left', peer });
+      });
+    }
   }
 
   private async fromHostText(
@@ -197,8 +225,15 @@ export class SignalRoom {
   }
 
   private turnAway(socket: RoomSocket): void {
-    sendTo(socket, { type: 'host-offline' });
-    socket.close(CLOSE_CODES.hostOffline, 'The Mac is not connected.');
+    if (socket.tag.role === 'phone') {
+      socket.retag({ role: 'phone', peer: 0 });
+    }
+    quietly(() => {
+      sendTo(socket, { type: 'host-offline' });
+    });
+    quietly(() => {
+      socket.close(CLOSE_CODES.hostOffline, 'The Mac is not connected.');
+    });
   }
 
   private readyHost(): RoomSocket | undefined {
