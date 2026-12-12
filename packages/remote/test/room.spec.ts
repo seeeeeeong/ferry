@@ -98,6 +98,59 @@ describe('SignalRoom', () => {
     expect(socket.closedWith).toBeUndefined();
   });
 
+  it('keeps the Mac and its phones when the Mac says hello twice', async () => {
+    const { room, host, phone } = setup();
+    const mac = await host();
+    const socket = await phone();
+    await room.message(
+      mac,
+      JSON.stringify({ type: 'host-hello', hostAuth: 'auth-1' }),
+    );
+    await room.message(
+      socket,
+      JSON.stringify({
+        type: 'to-host',
+        envelope: { keyId: 'k', sealed: SEALED },
+      }),
+    );
+
+    expect(mac.closedWith).toBeUndefined();
+    expect(socket.closedWith).toBeUndefined();
+    expect(mac.sent.at(-1)).toEqual({
+      type: 'from-phone',
+      peer: 1,
+      envelope: { keyId: 'k', sealed: SEALED },
+    });
+  });
+
+  it('never reports a phone that was never given a peer', async () => {
+    const { room, host, phone } = setup();
+    const mac = await host();
+    for (let index = 0; index < 8; index += 1) {
+      await phone();
+    }
+    const ninth = await phone();
+    await room.closed(ninth);
+
+    expect(ninth.closedWith).toBe(CLOSE_CODES.full);
+    expect(mac.sent).not.toContainEqual({ type: 'phone-left', peer: 0 });
+  });
+
+  it('refuses messages from a phone that has no peer yet', async () => {
+    const { room, host } = setup();
+    await host();
+    const socket = new FakeSocket({ role: 'phone', peer: 0 });
+    await room.message(
+      socket,
+      JSON.stringify({
+        type: 'to-host',
+        envelope: { keyId: 'k', sealed: SEALED },
+      }),
+    );
+
+    expect(socket.closedWith).toBe(CLOSE_CODES.badMessage);
+  });
+
   it('relays envelopes both ways and tells the Mac when a phone leaves', async () => {
     const { room, host, phone } = setup();
     const mac = await host();

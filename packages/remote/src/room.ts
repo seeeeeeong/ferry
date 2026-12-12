@@ -92,7 +92,7 @@ export class SignalRoom {
 
   closed(socket: RoomSocket): Promise<void> {
     const host = this.readyHost();
-    if (socket.tag.role === 'phone' && host) {
+    if (socket.tag.role === 'phone' && socket.tag.peer > 0 && host) {
       sendTo(host, { type: 'phone-left', peer: socket.tag.peer });
     }
     if (socket.tag.role === 'host' && socket.tag.ready) {
@@ -121,7 +121,7 @@ export class SignalRoom {
     parsed: unknown,
   ): void {
     const message = phoneToRoomSchema.safeParse(parsed);
-    if (message.success) {
+    if (message.success && peer > 0) {
       this.fromPhone(socket, peer, message.data);
     } else {
       this.refuse(socket);
@@ -176,7 +176,7 @@ export class SignalRoom {
     if (known === undefined) {
       await this.deps.store.saveHostAuthHash(hash);
     }
-    this.retireHost();
+    this.retireHost(socket);
     socket.retag({ role: 'host', ready: true });
     sendTo(socket, {
       type: 'ready',
@@ -184,9 +184,9 @@ export class SignalRoom {
     });
   }
 
-  private retireHost(): void {
+  private retireHost(socket: RoomSocket): void {
     const older = this.readyHost();
-    if (older) {
+    if (older && older !== socket) {
       older.retag({ role: 'host', ready: false });
       older.close(CLOSE_CODES.replaced, 'The Mac connected again.');
     }
