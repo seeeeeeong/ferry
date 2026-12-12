@@ -111,6 +111,52 @@ describe('GreetPhone', () => {
     ).toEqual({ accepted: false });
   });
 
+  it('refuses a remembered phone that shows the device secret of another phone', () => {
+    const { openSession, greet } = setup();
+    const register = () => {
+      const greeting = greet.execute({
+        key: { kind: 'invite', token: openSession.execute().token },
+        userAgent: GALAXY,
+        deviceSecret: undefined,
+      });
+      if (!greeting.accepted) {
+        throw new Error('expected the greeting to be accepted');
+      }
+      return greeting;
+    };
+    const phoneA = register();
+    const phoneB = register();
+
+    expect(phoneA.deviceId).not.toBe(phoneB.deviceId);
+    expect(
+      greet.execute({
+        key: { kind: 'device', deviceId: phoneA.deviceId },
+        userAgent: GALAXY,
+        deviceSecret: phoneB.deviceSecret,
+      }),
+    ).toEqual({ accepted: false });
+  });
+
+  it('refuses a remembered phone without a device secret', () => {
+    const { openSession, greet } = setup();
+    const first = greet.execute({
+      key: { kind: 'invite', token: openSession.execute().token },
+      userAgent: GALAXY,
+      deviceSecret: undefined,
+    });
+    if (!first.accepted) {
+      throw new Error('expected the first greeting to be accepted');
+    }
+
+    expect(
+      greet.execute({
+        key: { kind: 'device', deviceId: first.deviceId },
+        userAgent: GALAXY,
+        deviceSecret: undefined,
+      }),
+    ).toEqual({ accepted: false });
+  });
+
   it('drops remote keys of devices that were forgotten', () => {
     const { keys, devices } = setup();
     keys.save({ deviceId: 'gone', key: 'k' });

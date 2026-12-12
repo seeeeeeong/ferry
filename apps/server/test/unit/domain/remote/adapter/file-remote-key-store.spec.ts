@@ -1,4 +1,4 @@
-import { readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -42,6 +42,36 @@ describe('FileRemoteKeyStore', () => {
         hostSecret: 'new-secret',
         devices: [],
       });
+    });
+  });
+
+  it('creates the missing state folder on first run', async () => {
+    await withTempDir(async (dir) => {
+      const path = join(dir, 'missing', 'state', 'remote.json');
+
+      const store = await open(path);
+      await store.flush();
+
+      expect((await stat(path)).mode & 0o777).toBe(0o600);
+    });
+  });
+
+  it('refuses to start over when the file cannot be read', async () => {
+    await withTempDir(async (dir) => {
+      const path = join(dir, 'remote.json');
+      await mkdir(path);
+      const errors: unknown[] = [];
+
+      await expect(
+        FileRemoteKeyStore.open({
+          path,
+          generate: () => 'new-secret',
+          onError: (error) => errors.push(error),
+        }),
+      ).rejects.toMatchObject({ code: 'EISDIR' });
+
+      expect(errors).toHaveLength(1);
+      expect((await stat(path)).isDirectory()).toBe(true);
     });
   });
 });

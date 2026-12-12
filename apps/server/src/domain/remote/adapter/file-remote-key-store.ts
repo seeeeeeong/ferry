@@ -1,4 +1,5 @@
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 
 import { z } from 'zod';
 
@@ -16,14 +17,37 @@ export interface FileRemoteKeyStoreOptions {
   readonly onError: (error: unknown) => void;
 }
 
-const readKeys = async (
-  path: string,
-): Promise<z.infer<typeof fileSchema> | undefined> => {
+type SavedKeys = z.infer<typeof fileSchema>;
+
+const isMissing = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  'code' in error &&
+  error.code === 'ENOENT';
+
+const readText = async (path: string): Promise<string | undefined> => {
   try {
-    return fileSchema.parse(JSON.parse(await readFile(path, 'utf8')));
+    return await readFile(path, 'utf8');
+  } catch (error) {
+    if (isMissing(error)) {
+      return undefined;
+    }
+    throw error;
+  }
+};
+
+const parseKeys = (text: string): SavedKeys | undefined => {
+  try {
+    const parsed = fileSchema.safeParse(JSON.parse(text));
+    return parsed.success ? parsed.data : undefined;
   } catch {
     return undefined;
   }
+};
+
+const readKeys = async (path: string): Promise<SavedKeys | undefined> => {
+  const text = await readText(path);
+  return text === undefined ? undefined : parseKeys(text);
 };
 
 export class FileRemoteKeyStore extends MemoryRemoteKeyStore {
@@ -39,7 +63,10 @@ export class FileRemoteKeyStore extends MemoryRemoteKeyStore {
   static async open(
     options: FileRemoteKeyStoreOptions,
   ): Promise<FileRemoteKeyStore> {
-    const saved = await readKeys(options.path);
+    const saved = await readKeys(options.path).catch((error: unknown) => {
+      options.onError(error);
+      throw error;
+    });
     const store = new FileRemoteKeyStore(
       saved?.hostSecret ?? options.generate(),
       options,
@@ -73,6 +100,10 @@ export class FileRemoteKeyStore extends MemoryRemoteKeyStore {
     const temporary = `${this.options.path}.tmp`;
     this.writing = this.writing
       .then(async () => {
+        await mkdir(dirname(this.options.path), {
+          recursive: true,
+          mode: 0o700,
+        });
         await writeFile(temporary, json, { mode: 0o600 });
         await rename(temporary, this.options.path);
       })
