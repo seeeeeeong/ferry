@@ -16,7 +16,7 @@ import {
 } from './api/http-client';
 import { subscribeServerEvents } from './api/server-events';
 import { uploadFiles, uploadFile } from './api/upload-client';
-import { createAppHeader, type AppHeader } from './components/app-header';
+import { createAppHeader } from './components/app-header';
 import { mountAccess } from './features/access/access-view';
 import { mountHomeHint } from './features/home-hint/home-hint-view';
 import { mountInbox, type InboxView } from './features/inbox/inbox-view';
@@ -59,14 +59,6 @@ const sendPastedImage = async (image: File): Promise<void> => {
     onSent: () => undefined,
     purpose: 'clipboard',
   });
-};
-
-const greet = (header: AppHeader): void => {
-  void fetchHello()
-    .then((hello) => {
-      header.setMac(hello.macName);
-    })
-    .catch(() => undefined);
 };
 
 const arrivedByHandoff = (): boolean => {
@@ -125,7 +117,6 @@ const start = (root: HTMLElement): void => {
   if (arrivedByHandoff()) {
     offerTip();
   }
-  greet(header);
   subscribeServerEvents({
     onEvent: (event) => {
       if (event.type === 'outbox-changed') {

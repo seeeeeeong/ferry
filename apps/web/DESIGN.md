@@ -193,7 +193,7 @@ Sizes:
 
 ### Header (all surfaces)
 
-Anatomy: wordmark left; tools right. Popover: `Choose files` (28px, `--field`, plus icon, 13/500) and a 28px QR icon button "Connect another device"; both hidden in waiting. Padding 12px 10px 8px 16px. Browser: same at 32px, padding 18px 28px 14px. Phone: wordmark plus "who" at the right, 13/600: online dot and the Mac name; "Not connected yet" (muted); dashed dot and "Waiting for approval" (muted). Reconnecting: muted "Reconnecting" with a hollow dot; expired: "Scan the QR again" and the grey wordmark. Min height 44px. The QR button opens the waiting block in the action slot with a Close button.
+Anatomy: wordmark left; tools right. Popover: `Choose files` (28px, `--field`, plus icon, 13/500) and a 28px QR icon button "Connect another device"; both hidden in waiting. Padding 12px 10px 8px 16px. Browser: same at 32px, padding 18px 28px 14px. Phone: wordmark plus "who" at the right, 13/600, shown only when there is something to say: "Not connected yet" (muted); dashed dot and "Waiting for approval" (muted). Reconnecting: muted "Reconnecting" with a hollow dot; expired: "Scan the QR again" and the grey wordmark. Min height 44px. The QR button opens the waiting block in the action slot with a Close button.
 
 ### Device avatar (popover row; browser sidebar row is its list form)
 
@@ -265,7 +265,7 @@ Heading "Text". Textarea min 88px, `--field`, radius 12px, padding 12px 14px, 15
 
 ### Footers
 
-Mac shell: no web footer; the native row (Open Folder, Settings, Quit with key equivalents in `--muted`, full opacity) is the only footer, and Open Folder's tooltip carries the receive path. Browser tab: one muted line: folder icon, "Saving to **~/Downloads/skiff**", "Set with `skiff --dir <path>`" (11px mono on `--field`), and right-aligned "Phones open skiff.local".
+Mac shell: no web footer; the native row (Open Folder, Settings, Quit with key equivalents in `--muted`, full opacity) is the only footer, and Open Folder's tooltip carries the receive path. Browser tab: one muted line: folder icon, "Saving to **~/Downloads/skiff**", "Set with `skiff --dir <path>`" (11px mono on `--field`).
 
 ## 6. Layout per surface
 
@@ -301,7 +301,7 @@ skiff                                   [+ Choose files][QR]   1 header
 |                |                                           |
 | sidebar 300px  |                                           |
 +----------------+-------------------------------------------+
-Saving to ~/Downloads/skiff   Set with skiff --dir <path>   Phones open skiff.local
+Saving to ~/Downloads/skiff   Set with skiff --dir <path>
 ```
 
 Priority: slot, devices, Activity, footer. Waiting: sidebar "No devices yet.", main shows the QR block.

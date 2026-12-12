@@ -984,10 +984,6 @@ body[data-shell='browser'] .bf {
     monospace;
 }
 
-.grow {
-  flex: 1;
-}
-
 .pop:not([data-layout='wide']) .bf-hint {
   display: none;
 }

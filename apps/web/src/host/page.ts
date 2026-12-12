@@ -46,11 +46,6 @@ const footer = () => {
       'Set with ',
       el('code', { textContent: 'skiff --dir <path>' }),
     ]),
-    el('span', { className: 'grow' }),
-    el('span', {
-      className: 'bf-hint',
-      textContent: 'Phones open skiff.local',
-    }),
   ]);
   return { element, folderPath };
 };
