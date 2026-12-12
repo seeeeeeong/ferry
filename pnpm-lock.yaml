@@ -9,6 +9,9 @@ catalogs:
     '@types/node':
       specifier: ^24.19.2
       version: 24.19.2
+    node-datachannel:
+      specifier: ^0.33.7
+      version: 0.33.7
     typescript:
       specifier: ~6.0.3
       version: 6.0.3
@@ -139,6 +142,25 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.1(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/remote:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.2
+      node-datachannel:
+        specifier: 'catalog:'
+        version: 0.33.7
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -540,6 +562,55 @@ packages:
     peerDependencies:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2
+
+  '@node-datachannel/android-arm64@0.33.7':
+    resolution: {integrity: sha512-Ts3cJMNIIzPh4Z3gowWsy0PUT+Xc/k33E9VuDcB011GyLl8nbi/Il15GrAAn+kRC6YmlvF/VvvWKTwXJCYVyyw==}
+    cpu: [arm64]
+    os: [android]
+
+  '@node-datachannel/darwin-arm64@0.33.7':
+    resolution: {integrity: sha512-w5Wepi1Q5315+2EZAakidBF4D1BOUdAvONU+T0YY+erTYzgf7+U7ZrN3xzr2gCS55L87zlpSk0KGegMf3ebW+w==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@node-datachannel/darwin-x64@0.33.7':
+    resolution: {integrity: sha512-FEaHzypupjro65D4aKXMse0djvSs/SR8NQhxQC0vCOR/8tG7yCUnWrY/CuPOxJCM389QpNeO9lzXtRmMElzH3g==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@node-datachannel/linux-arm64-gnu@0.33.7':
+    resolution: {integrity: sha512-yWARkZ+acB8AXcLVWhFwjwLCR34uk0lbNl/ARWEmWiNxwz8/lToAPvDpCjyQDnh/b9DI0yTybrbESyvsGBx+zg==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@node-datachannel/linux-arm64-musl@0.33.7':
+    resolution: {integrity: sha512-MHxO5ldX1x/UoZ0NKDUtpEwARt9xW7tlo6v4xr7SeIGPBub3pd9WiPHBtVE7W5swqhs+BZEDbEiD6csGk9T1SA==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@node-datachannel/linux-x64-gnu@0.33.7':
+    resolution: {integrity: sha512-hVa3lD6wDU2nShh48tu/RjmOVlLKjpcj+v/7fL8I9gKlUbUudm796KNJzM9+AB2gcPUcw6yJhwgSGAax/QeP3g==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@node-datachannel/linux-x64-musl@0.33.7':
+    resolution: {integrity: sha512-UxKeIdExVsHwi1Incklsvt0OfP8+SAiyOgtoBun5x6eubACBPoAubTM+mq3vDVE0dfyPfxTuIeQ5jxGR9ccNPw==}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@node-datachannel/win32-arm64-msvc@0.33.7':
+    resolution: {integrity: sha512-nR0+vkNosz6UySuWPbfjLqMeTlY5aE7Zsoa9gIRIVTzLy9YUNcuSH0wkqoxUb4WJaQ1F2LN+JsTQQTSf85VulQ==}
+    cpu: [arm64]
+    os: [win32]
+
+  '@node-datachannel/win32-x64-msvc@0.33.7':
+    resolution: {integrity: sha512-aGWqdG7tquq5ys+v3Spy8ZVU7YiQlb/dWJu1bfsNUQR7zzt9ApCdCp5DPebbKfNFHFB7c8kHxCApQJ6coqIBoA==}
+    cpu: [x64]
+    os: [win32]
 
   '@oxc-project/types@0.156.0':
     resolution: {integrity: sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==}
@@ -1642,6 +1713,10 @@ packages:
   natural-compare@1.4.0:
     resolution: {integrity: sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw==}
 
+  node-datachannel@0.33.7:
+    resolution: {integrity: sha512-rIxbsUYCAcLznFnWWSebBQzrqaMfmQk/I3to85bp9IR7hiFRpHctJhovIDWl0gJIc7wQJbpinnMWLJwKle9U9g==}
+    engines: {node: '>=18.20.0'}
+
   node-releases@2.0.65:
     resolution: {integrity: sha512-PfvofsGQ+MiOQIPkX9fU8ELUWmy5zL74CdQaph/ismKszfFkfwXaw0cGiwbwym2hT9k5+mdyl8O5WQ1MD8EHmA==}
     engines: {node: '>=18'}
@@ -2490,6 +2565,33 @@ snapshots:
       '@emnapi/core': 2.0.0-beta.2
       '@emnapi/runtime': 2.0.0-beta.2
       '@tybys/wasm-util': 0.10.5
+    optional: true
+
+  '@node-datachannel/android-arm64@0.33.7':
+    optional: true
+
+  '@node-datachannel/darwin-arm64@0.33.7':
+    optional: true
+
+  '@node-datachannel/darwin-x64@0.33.7':
+    optional: true
+
+  '@node-datachannel/linux-arm64-gnu@0.33.7':
+    optional: true
+
+  '@node-datachannel/linux-arm64-musl@0.33.7':
+    optional: true
+
+  '@node-datachannel/linux-x64-gnu@0.33.7':
+    optional: true
+
+  '@node-datachannel/linux-x64-musl@0.33.7':
+    optional: true
+
+  '@node-datachannel/win32-arm64-msvc@0.33.7':
+    optional: true
+
+  '@node-datachannel/win32-x64-msvc@0.33.7':
     optional: true
 
   '@oxc-project/types@0.156.0': {}
@@ -3474,6 +3576,20 @@ snapshots:
   napi-postinstall@0.3.8: {}
 
   natural-compare@1.4.0: {}
+
+  node-datachannel@0.33.7:
+    dependencies:
+      detect-libc: 2.1.2
+    optionalDependencies:
+      '@node-datachannel/android-arm64': 0.33.7
+      '@node-datachannel/darwin-arm64': 0.33.7
+      '@node-datachannel/darwin-x64': 0.33.7
+      '@node-datachannel/linux-arm64-gnu': 0.33.7
+      '@node-datachannel/linux-arm64-musl': 0.33.7
+      '@node-datachannel/linux-x64-gnu': 0.33.7
+      '@node-datachannel/linux-x64-musl': 0.33.7
+      '@node-datachannel/win32-arm64-msvc': 0.33.7
+      '@node-datachannel/win32-x64-msvc': 0.33.7
 
   node-releases@2.0.65: {}
 

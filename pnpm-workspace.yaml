@@ -8,3 +8,4 @@ catalog:
   typescript: ~6.0.3
   vitest: ^5.1.1
   zod: ^4.6.7
+  node-datachannel: ^0.33.7
