@@ -1,4 +1,4 @@
-import type { DeviceDto, HostEvent } from '@ferry/contract';
+import type { DeviceDto, HostEvent } from '@skiff/contract';
 
 import type { EventStream } from '../../../common/events/event-stream.js';
 import type { DeviceView } from '../model/session.js';

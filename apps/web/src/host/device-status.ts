@@ -1,4 +1,4 @@
-import type { DeviceDto, HostState } from '@ferry/contract';
+import type { DeviceDto, HostState } from '@skiff/contract';
 
 import type { DeviceView } from '../features/devices/device-status';
 import { ratioOf } from '../lib/ratio';

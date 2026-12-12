@@ -1,4 +1,4 @@
-import { formatBytes, type ReceivedFileDto } from '@ferry/contract';
+import { formatBytes, type ReceivedFileDto } from '@skiff/contract';
 
 import { fileTile } from '../../components/file-row';
 import { CHECK_ICON } from '../../components/icons';

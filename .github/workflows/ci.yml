@@ -21,12 +21,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec prettier --check .
-      - run: pnpm exec turbo run lint typecheck test build --filter='!@ferry/mac'
+      - run: pnpm exec turbo run lint typecheck test build --filter='!@skiff/mac'
       - run: pnpm exec eslint *.mjs
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .bun-version
-      - run: pnpm --filter @ferry/server compile
-      - run: pnpm --filter @ferry/server exec vitest run test/e2e/server-process.e2e-spec.ts
+      - run: pnpm --filter @skiff/server compile
+      - run: pnpm --filter @skiff/server exec vitest run test/e2e/server-process.e2e-spec.ts
         env:
-          FERRY_BINARY: ${{ github.workspace }}/apps/server/bundle/ferry-server
+          SKIFF_BINARY: ${{ github.workspace }}/apps/server/bundle/skiff-server

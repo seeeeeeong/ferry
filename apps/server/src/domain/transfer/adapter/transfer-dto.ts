@@ -2,7 +2,7 @@ import type {
   HostOutboxItemDto,
   OutboxItemDto,
   ReceivedFileDto,
-} from '@ferry/contract';
+} from '@skiff/contract';
 
 import type { OutboxItem, ReceivedFile } from '../model/transfer-file.js';
 

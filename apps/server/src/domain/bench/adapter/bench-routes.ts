@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream';
 
-import { BENCH_SIZE_PARAM, ROUTES, type BenchResultDto } from '@ferry/contract';
+import { BENCH_SIZE_PARAM, ROUTES, type BenchResultDto } from '@skiff/contract';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 import { probeSize } from '../model/probe-size.js';

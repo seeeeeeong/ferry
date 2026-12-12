@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import type { HostEvent, ServerEvent } from '@ferry/contract';
+import type { HostEvent, ServerEvent } from '@skiff/contract';
 
 import type { Config } from '../common/config/load-config.js';
 import { EventStream } from '../common/events/event-stream.js';
@@ -23,7 +23,7 @@ import { PruneStaleDevices } from '../domain/session/usecase/prune-stale-devices
 import { BroadcastTransferEvents } from '../domain/transfer/adapter/broadcast-transfer-events.js';
 import { MemoryOutbox } from '../domain/transfer/adapter/memory-outbox.js';
 
-export interface FerryOverrides {
+export interface SkiffOverrides {
   readonly clipboard?: Clipboard;
   readonly interfaces?: InterfaceSource;
   readonly host?: EventStream<HostEvent>;
@@ -80,7 +80,7 @@ const openDevices = async (
 
 export const createCore = async (
   config: Config,
-  overrides: FerryOverrides,
+  overrides: SkiffOverrides,
 ): Promise<Core> => {
   const phone = new EventStream<ServerEvent>();
   const host = overrides.host ?? new EventStream<HostEvent>();

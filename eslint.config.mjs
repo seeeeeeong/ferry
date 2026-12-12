@@ -164,7 +164,7 @@ const WEB_LIB = {
   message: 'lib holds plain helpers and knows nothing about the page.',
 };
 const PACKAGE_TO_APP = {
-  regex: '(^|/)apps/|^@ferry/(server|web)',
+  regex: '(^|/)apps/|^@skiff/(server|web)',
   message: 'Packages know nothing about the apps.',
 };
 

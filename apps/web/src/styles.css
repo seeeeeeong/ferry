@@ -91,8 +91,8 @@
 }
 
 @font-face {
-  font-family: 'Ferry Wordmark';
-  src: url('./assets/fonts/ferry-wordmark.woff2') format('woff2');
+  font-family: 'Skiff Wordmark';
+  src: url('./assets/fonts/skiff-wordmark.woff2') format('woff2');
   font-weight: 900;
   font-display: block;
 }
@@ -192,7 +192,7 @@ textarea {
 .wordmark {
   margin: 0;
   padding-bottom: 0.08em;
-  font-family: 'Ferry Wordmark', ui-rounded, var(--font-display);
+  font-family: 'Skiff Wordmark', ui-rounded, var(--font-display);
   font-size: 28px;
   font-weight: 900;
   line-height: 1;

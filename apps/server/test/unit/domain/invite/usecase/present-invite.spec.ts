@@ -1,4 +1,4 @@
-import { joinPath } from '@ferry/contract';
+import { joinPath } from '@skiff/contract';
 import { describe, expect, it } from 'vitest';
 
 import { PresentInvite } from '../../../../../src/domain/invite/usecase/present-invite.js';
@@ -36,7 +36,7 @@ const setup = () => {
 };
 
 describe('PresentInvite', () => {
-  it('announces ferry.local at the share address and follows it', async () => {
+  it('announces skiff.local at the share address and follows it', async () => {
     const { interfaces, presenter, presentInvite, announcer } = setup();
 
     await presentInvite.execute();
@@ -51,7 +51,7 @@ describe('PresentInvite', () => {
       '192.168.0.7:5300',
       'stop',
     ]);
-    expect(presenter.shown[0]?.localName).toBe('ferry.local:5300');
+    expect(presenter.shown[0]?.localName).toBe('skiff.local:5300');
   });
 
   it('shows the invite link once while nothing changes', async () => {

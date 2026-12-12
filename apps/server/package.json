@@ -1,22 +1,22 @@
 {
-  "name": "@ferry/server",
+  "name": "@skiff/server",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "bin": {
-    "ferry": "./dist/main.js"
+    "skiff": "./dist/main.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node scripts/bundle.mjs",
     "lint": "eslint .",
     "typecheck": "tsc",
     "test": "vitest run",
-    "compile": "bun build --compile --minify bundle/ferry-server.mjs --outfile bundle/ferry-server && rm -f .*.bun-build"
+    "compile": "bun build --compile --minify bundle/skiff-server.mjs --outfile bundle/skiff-server && rm -f .*.bun-build"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
     "@fastify/static": "^10.1.12",
-    "@ferry/contract": "workspace:*",
+    "@skiff/contract": "workspace:*",
     "fastify": "^5.12.8",
     "qrcode": "^1.5.4",
     "zod": "catalog:"

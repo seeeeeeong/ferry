@@ -1,4 +1,4 @@
-import { joinPath } from '@ferry/contract';
+import { joinPath } from '@skiff/contract';
 
 import { RandomIds } from '../common/id/random-ids.js';
 import { HostEventInvitePresenter } from '../domain/invite/adapter/host-event-invite-presenter.js';

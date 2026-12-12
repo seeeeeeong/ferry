@@ -2,10 +2,10 @@ import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { uploadPath } from '@ferry/contract';
+import { uploadPath } from '@skiff/contract';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { startFerry, type Ferry } from '../../src/main.js';
+import { startSkiff, type Skiff } from '../../src/main.js';
 import { lan, MemoryClipboard, StaticInterfaces } from '../support/fakes.js';
 import {
   readChunk,
@@ -15,7 +15,7 @@ import {
   type UploadTarget,
 } from '../support/upload-client.js';
 
-let ferry: Ferry;
+let skiff: Skiff;
 let scratch: string;
 let inbox: string;
 let target: UploadTarget;
@@ -26,7 +26,7 @@ const bytesOf = (text: string): Uint8Array<ArrayBuffer> =>
   new TextEncoder().encode(text);
 
 const launch = async (): Promise<void> => {
-  ferry = await startFerry(
+  skiff = await startSkiff(
     {
       host: '127.0.0.1',
       ports: [0],
@@ -53,16 +53,16 @@ const launch = async (): Promise<void> => {
       },
     },
   );
-  const view = await ferry.presentInvite.execute();
+  const view = await skiff.presentInvite.execute();
   const joined = await fetch(view?.url ?? '', { redirect: 'manual' });
   target = {
-    base: `http://127.0.0.1:${String(ferry.port)}`,
+    base: `http://127.0.0.1:${String(skiff.port)}`,
     cookie: joined.headers.get('set-cookie')?.split(';')[0] ?? '',
   };
 };
 
 beforeEach(async () => {
-  scratch = await mkdtemp(join(tmpdir(), 'ferry-upload-'));
+  scratch = await mkdtemp(join(tmpdir(), 'skiff-upload-'));
   inbox = join(scratch, 'inbox');
   clipboard = new MemoryClipboard('');
   sleep = { starts: 0, stops: 0 };
@@ -71,7 +71,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await ferry.close();
+  await skiff.close();
   await rm(scratch, { recursive: true, force: true });
 });
 
@@ -224,15 +224,15 @@ describe('resumable upload', () => {
     await sendChunk(target, { id, offset: 5, bytes: bytesOf(' world') });
     expect(sleep).toEqual({ starts: 1, stops: 0 });
 
-    await ferry.close();
+    await skiff.close();
     expect(sleep).toEqual({ starts: 1, stops: 1 });
   });
 
-  it('resumes after the Mac restarts ferry', async () => {
+  it('resumes after the Mac restarts skiff', async () => {
     const { id } = await begin(11);
     await sendChunk(target, { id, offset: 0, bytes: bytesOf('hello') });
 
-    await ferry.close();
+    await skiff.close();
     await launch();
     const resumed = await begin(11);
     const rest = await readChunk(

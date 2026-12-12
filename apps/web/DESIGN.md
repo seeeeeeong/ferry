@@ -1,9 +1,9 @@
 ---
-name: ferry
+name: skiff
 description: Laptop-to-phone file and text transfer on the local network. One design system for the Mac popover, the host page in a browser tab, and the phone page.
 ---
 
-# Design System: ferry web UI
+# Design System: skiff web UI
 
 Source of truth: the chosen mockups `docs/design/prototypes/popover-structure/mockup_a.html` (popover), `browser_b.html` (host page at 1280px) and `phone_a.html` (phone), reconciled with the shipped tokens in `src/styles.css` and `src/host.css`. Where this file and a mockup disagree, this file wins. The CSS block in section 2 is normative; prose never restates a value differently.
 
@@ -151,7 +151,7 @@ Families (unchanged): `--font-text` and `--font-display` (system SF stack), `--f
 | 15px | 400 body, 500 row names, 600 buttons, 650 titles                | 1.35                       | Phone base: inputs, buttons, section headings, card titles; popover waiting title "Scan to connect"; browser action slot title                     |
 | 20px | 650 (700 for code digits)                                       | 1.25                       | Phone hero title, browser waiting title, pairing code digits                                                                                       |
 
-- **Wordmark.** "ferry" in lowercase, `Ferry Wordmark` (assets/fonts/ferry-wordmark.woff2) 900, line height 1, letter spacing -0.035em, text filled with `linear-gradient(100deg, --accent, --accent-2 50%, --accent)` at `200% 100%`. Sizes: 20px popover header, 28px browser and phone headers. It is the only text outside the scale and the only gradient text. Disconnected or expired phone: gradient replaced by `--muted` at 0.75 opacity. Accessible name `ferry`.
+- **Wordmark.** "skiff" in lowercase, `Skiff Wordmark` (assets/fonts/skiff-wordmark.woff2) 900, line height 1, letter spacing -0.035em, text filled with `linear-gradient(100deg, --accent, --accent-2 50%, --accent)` at `200% 100%`. Sizes: 20px popover header, 28px browser and phone headers. It is the only text outside the scale and the only gradient text. Disconnected or expired phone: gradient replaced by `--muted` at 0.75 opacity. Accessible name `skiff`.
 - **Tabular numbers.** Every changing number (bytes, speed, time left, sizes, counts, code digits) uses `--font-numbers` with `font-variant-numeric: tabular-nums` so values do not jitter.
 - Section titles are 13px/650 `--muted` (popover, browser) or 15px/650 `--text` (phone), sentence case. No uppercase, no letter-spaced labels anywhere.
 - Long names truncate with an ellipsis on one line; avatar names clamp to two lines, centered. The full name goes in `title`.
@@ -193,14 +193,14 @@ Sizes:
 
 ### Header (all surfaces)
 
-Anatomy: wordmark left; tools right. Popover: `Choose files` (28px, `--field`, plus icon, 13/500) and a 28px QR icon button "Connect another device"; both hidden in waiting. Padding 12px 10px 8px 16px. Browser: same at 32px, padding 18px 28px 14px. Phone: wordmark plus "who" at the right, 13/600: online dot and the Mac name; "Not connected yet" (muted); dashed dot and "Waiting for approval" (muted). Reconnecting: muted "Reconnecting" with a hollow dot; expired: "Scan the QR again" and the grey wordmark. Min height 44px. The QR button opens the waiting block in the action slot with a Close button.
+Anatomy: wordmark left; tools right. Popover: `Choose files` (28px, `--field`, plus icon, 13/500) and a 28px QR icon button "Connect another device"; both hidden in waiting. Padding 12px 10px 8px 16px. Browser: same at 32px, padding 18px 28px 14px. Phone: wordmark plus "who" at the right, 13/600, shown only when there is something to say: "Not connected yet" (muted); dashed dot and "Waiting for approval" (muted). Reconnecting: muted "Reconnecting" with a hollow dot; expired: "Scan the QR again" and the grey wordmark. Min height 44px. The QR button opens the waiting block in the action slot with a Close button.
 
 ### Device avatar (popover row; browser sidebar row is its list form)
 
 A `<button role="listitem">` in a horizontally scrolling row (`role="list"`, label "Devices", no visible scrollbar). Disc on `--surface` with `--shadow-soft`, device icon, status dot, name below.
 
 - **Online:** filled disc, `--success` dot. Title "Connected. Drop files here or click to choose". Click opens the file picker for that device.
-- **Offline:** transparent disc, 1.5px `--outline` border, no shadow, `--muted` icon and name, hollow dot. Title "Offline. Last seen yesterday". Still accepts a drop at 56px without the hot treatment; the files become Offered rows and wait until the device opens ferry.
+- **Offline:** transparent disc, 1.5px `--outline` border, no shadow, `--muted` icon and name, hollow dot. Title "Offline. Last seen yesterday". Still accepts a drop at 56px without the hot treatment; the files become Offered rows and wait until the device opens skiff.
 - **Pending:** transparent disc, dashed `--outline` ring rotating, label "Pending", no dot. Label "Pending device, see request above". Shown only while its approval card is in the slot.
 - **Busy:** conic `--accent` ring over `--track` showing the transfer percent. No numbers on the avatar; bytes live in the slot card. Label "iPhone, receiving".
 - **Hot (dragging):** every online disc grows to 72px with a 2px dashed `--accent` outline, offset 4px. The disc under the pointer turns solid outline, `--accent-soft` fill, name in `--accent-text` 650. Browser sidebar: row grows to 64px with an inset 1.5px `--accent` line and `--accent-soft` fill.
@@ -229,7 +229,7 @@ Offered and recent merge into one list, newest first. Popover section title "Act
 
 ### Waiting / QR block (popover and browser, waiting only)
 
-Popover: 224px radar area: three concentric rings (176px with an `--accent-soft` radial glow, 214px breathing, 252px dashed), all `--ring-line`, around a 136px QR on a white plate (radius 12px, `--shadow-soft`). Below: "Scan to connect" 15/600, "or open ferry.local" 13 muted, centered, 22px bottom padding. Browser: no radar; 200px QR left, "Scan to connect" 20/650 and "or open ferry.local" 15 muted right, centered block max 620px, 80px from the top; the sidebar shows "Devices" and "No devices yet." The QR is always black on white in both themes.
+Popover: 224px radar area: three concentric rings (176px with an `--accent-soft` radial glow, 214px breathing, 252px dashed), all `--ring-line`, around a 136px QR on a white plate (radius 12px, `--shadow-soft`). Below: "Scan to connect" 15/600, "or open skiff.local" 13 muted, centered, 22px bottom padding. Browser: no radar; 200px QR left, "Scan to connect" 20/650 and "or open skiff.local" 15 muted right, centered block max 620px, 80px from the top; the sidebar shows "Devices" and "No devices yet." The QR is always black on white in both themes.
 
 ### Drop hint (popover and browser)
 
@@ -241,7 +241,7 @@ The Mac avatar centered, 24px above, with the title (20/650) and up to two notes
 
 - **First visit (idle):** muted icon, no dot, "Connect to <Mac name>", note "The Mac shows a code to confirm it's you."
 - **Approval (pending):** transparent disc, dashed rotating ring, "Waiting for the Mac to approve", code digits, note "Check that the Mac shows the same code."
-- **Rest (connected):** filled disc, online dot, "Tap to choose files", note "Saves to ~/Downloads/ferry on the Mac."
+- **Rest (connected):** filled disc, online dot, "Tap to choose files", note "Saves to ~/Downloads/skiff on the Mac."
 - **Sending:** `--accent` ring shows percent (it is the progress control: `role="progressbar"` with value), "Sending 2 files", notes "310 MB of 1.2 GB, 38 MB/s" (tabular) and "About 24 s left", `Cancel` link 15px. Tapping the avatar again queues more files.
 - **Sent:** full `--success` ring, 34px check dot, "Sent 2 files", note "1.2 GB in 32 s"; below the list a secondary "Send more" button.
   Below the hero during sending: file rows (28px tile, name, "Sending" muted or a `--success` check labelled "Sent").
@@ -258,14 +258,14 @@ Heading "Text". Textarea min 88px, `--field`, radius 12px, padding 12px 14px, 15
 
 ### Banners (phone and host)
 
-- **Home Screen tip (phone):** only after the first successful send, inside the sent stack, never at the top. Glass, radius 12px, min 44px, share icon, "Add ferry to your Home Screen", `How` link, dismiss.
+- **Home Screen tip (phone):** only after the first successful send, inside the sent stack, never at the top. Glass, radius 12px, min 44px, share icon, "Add skiff to your Home Screen", `How` link, dismiss.
 - **Unfinished files (phone):** glass banner above From Mac listing files the Mac holds part of, with "Pick the same file again to continue." Shown only when the list is not empty.
 - **Notice (host):** the drop hint above, or a problem card in the action slot. No standing banners.
 - **Phone first visit and approval forms:** input "Name this phone" (not built yet: it needs a server change and is waiting on a decision), primary "Ask to connect", note "Files go over this Wi-Fi only."; in approval a secondary `Cancel` and "Codes don't match? Cancel, then scan the QR code again."
 
 ### Footers
 
-Mac shell: no web footer; the native row (Open Folder, Settings, Quit with key equivalents in `--muted`, full opacity) is the only footer, and Open Folder's tooltip carries the receive path. Browser tab: one muted line: folder icon, "Saving to **~/Downloads/ferry**", "Set with `ferry --dir <path>`" (11px mono on `--field`), and right-aligned "Phones open ferry.local".
+Mac shell: no web footer; the native row (Open Folder, Settings, Quit with key equivalents in `--muted`, full opacity) is the only footer, and Open Folder's tooltip carries the receive path. Browser tab: one muted line: folder icon, "Saving to **~/Downloads/skiff**", "Set with `skiff --dir <path>`" (11px mono on `--field`).
 
 ## 6. Layout per surface
 
@@ -273,7 +273,7 @@ Popover (360px), top to bottom in priority order:
 
 ```
 +--------------------------------------+
-| ferry            [+ Choose files][QR]|  1 header
+| skiff            [+ Choose files][QR]|  1 header
 | [ action slot card ]                 |  2 slot (when present)
 | [ +1 more ...........................]|
 | (Drop on a device to send)           |    drag only
@@ -292,7 +292,7 @@ Waiting: 1 header (wordmark only), radar + QR, "Scan to connect", footer.
 Browser tab (760px and wider):
 
 ```
-ferry                                   [+ Choose files][QR]   1 header
+skiff                                   [+ Choose files][QR]   1 header
 +----------------+-------------------------------------------+
 | Devices        | [ action slot strip ................. ]   |  2 slot
 | (drop hint)    | Activity                                  |
@@ -301,7 +301,7 @@ ferry                                   [+ Choose files][QR]   1 header
 |                |                                           |
 | sidebar 300px  |                                           |
 +----------------+-------------------------------------------+
-Saving to ~/Downloads/ferry   Set with ferry --dir <path>   Phones open ferry.local
+Saving to ~/Downloads/skiff   Set with skiff --dir <path>
 ```
 
 Priority: slot, devices, Activity, footer. Waiting: sidebar "No devices yet.", main shows the QR block.
@@ -309,10 +309,10 @@ Priority: slot, devices, Activity, footer. Waiting: sidebar "No devices yet.", m
 Phone (max 480px):
 
 ```
-ferry                    * leesinseong's MacBook   1 header
+skiff                    * leesinseong's MacBook   1 header
               (  Mac  )                            2 hero = send button + progress
           Tap to choose files
-      Saves to ~/Downloads/ferry on the Mac.
+      Saves to ~/Downloads/skiff on the Mac.
 [sending rows, while sending]                      3 this transfer
 From Mac                                           4 From Mac
 [T] Quote.pdf   2.4 MB                  (Save)
@@ -339,8 +339,8 @@ Reduced motion (`prefers-reduced-motion: reduce`): all animations stop and trans
 ## 8. Copy and vocabulary
 
 - Shared words on both sides: **Sending**, **Receiving**, **Sent**, **Received**, **From Mac**, **Activity**, **Offered**. Mac side: "Receiving 2 files from iPhone", "Received 2 files from iPhone". Phone side: "Sending 2 files", "Sent 2 files". Never "Upload", "Download", "Inbox", "Recent" in UI copy.
-- Waiting copy: "Scan to connect" / "or open ferry.local".
-- Sentence case everywhere in the web UI. No all caps, no letter-spaced labels, no exclamation marks. Product name is lowercase "ferry". The native footer keeps macOS title case (Open Folder) because it is native chrome.
+- Waiting copy: "Scan to connect" / "or open skiff.local".
+- Sentence case everywhere in the web UI. No all caps, no letter-spaced labels, no exclamation marks. Product name is lowercase "skiff". The native footer keeps macOS title case (Open Folder) because it is native chrome.
 - Short declarative sentences ending in a period for notes; titles and buttons without periods.
 - Numbers: "310 MB of 1.2 GB, 38 MB/s", "About 24 s left", "1.2 GB in 32 s", relative times "2 h ago", "yesterday", "Monday", "last week".
 - Status words (Connected, Offline, Last seen yesterday, Receiving) go in `title` and `aria-label`, not in a visible line under the avatar.
@@ -356,7 +356,7 @@ Reduced motion (`prefers-reduced-motion: reduce`): all animations stop and trans
 - [ ] Approval code read as digits ("Code 4 8 2 1").
 - [ ] Phone targets at least 44px for primary actions; pills at least 32px high with 8px spacing.
 - [ ] Reduced motion honored (section 7). VoiceOver labels on icon-only buttons (QR, dismiss, Show in Finder).
-- [ ] QR has an accessible name ("QR code for ferry.local") and the text alternative "or open ferry.local" is always visible.
+- [ ] QR has an accessible name ("QR code for skiff.local") and the text alternative "or open skiff.local" is always visible.
 - [ ] Truncated names carry the full name in `title` and the accessible name.
 
 ## 10. Migration notes
@@ -375,7 +375,7 @@ Component map (current to new):
 | `.recent`, `.recent-list`, offered list                        | Activity (one list)                                                                                                                           |
 | `.pop-head`, `.icon-btn`, `components/app-header.ts`           | Header                                                                                                                                        |
 | `.notice`, `.radar-problem`                                    | Drop hint and the problem card in the slot                                                                                                    |
-| `.addr` pill                                                   | Plain "or open ferry.local" line (popover) and browser footer text                                                                            |
+| `.addr` pill                                                   | Plain "or open skiff.local" line (popover) and browser footer text                                                                            |
 | `.pop-foot`                                                    | Browser shell only; removed under `data-shell='mac'`                                                                                          |
 | Phone `.dial*`, `components/progress-dial.ts`                  | Phone hero; `.dial-hint` copy follows hero state                                                                                              |
 | Phone `.status-pill`                                           | Header "who"                                                                                                                                  |
@@ -407,4 +407,4 @@ Tokens:
 | Removed | `--gap`                                                                                                                                                                      | use the spacing steps in section 4                                                                      |
 | Kept    | `--bg`, `--kind-*`, `--font-*`, `--wall-*`, `--blur`, `--accent`, `--accent-2`, `--accent-soft`, `--field`, `--separator`, `--text`, `--muted`, `--on-accent`, status colors | mockup `--page`, `--k-*`, `--font`, `--font-num`, `--card`, `--card-line`, `--panel` map to these names |
 
-Native mirror (`apps/mac/Sources/FerryUI/Common/Tokens.swift`): if `--glass-line` or `--separator` change, update `cardLine` and `separator` together. Known drift to settle separately: Swift colors PDF red and generic documents violet, while the web `--kind-document` is red and `--kind-other` violet; Swift `card` dark is white 0.06 vs web dark glass rgba(58,58,62,0.6).
+Native mirror (`apps/mac/Sources/SkiffUI/Common/Tokens.swift`): if `--glass-line` or `--separator` change, update `cardLine` and `separator` together. Known drift to settle separately: Swift colors PDF red and generic documents violet, while the web `--kind-document` is red and `--kind-other` violet; Swift `card` dark is white 0.06 vs web dark glass rgba(58,58,62,0.6).

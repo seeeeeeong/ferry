@@ -9,7 +9,7 @@ import {
   type ChunkResultDto,
   type UnfinishedUploadsDto,
   type UploadStateDto,
-} from '@ferry/contract';
+} from '@skiff/contract';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { deviceOf } from '../../../common/http/request-device.js';

@@ -1,4 +1,4 @@
-import { formatBytes } from '@ferry/contract';
+import { formatBytes } from '@skiff/contract';
 
 import { fileTile } from '../../components/file-row';
 import { CHECK_ICON } from '../../components/icons';

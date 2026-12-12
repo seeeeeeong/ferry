@@ -30,7 +30,7 @@ const storeAt = (directory: string, errors: unknown[] = []) =>
   });
 
 const createPart = (directory: string, id: string) =>
-  writeFile(join(directory, `.ferry-${id}.part`), 'hello');
+  writeFile(join(directory, `.skiff-${id}.part`), 'hello');
 
 describe('FsUploadStore', () => {
   it('brings back an unfinished upload after a restart', () =>
@@ -55,7 +55,7 @@ describe('FsUploadStore', () => {
       before.save(session('a'));
       await before.close();
       before.remove('a');
-      while ((await readdir(directory)).includes('.ferry-a.json')) {
+      while ((await readdir(directory)).includes('.skiff-a.json')) {
         await new Promise((resolve) => setTimeout(resolve, 5));
       }
 
@@ -75,9 +75,9 @@ describe('FsUploadStore', () => {
       before.save(session('stale'));
       before.save(session('lost'));
       await before.close();
-      await writeFile(join(directory, '.ferry-broken.json'), '{');
-      await writeFile(join(directory, '.ferry-broken.part'), 'x');
-      await writeFile(join(directory, '.ferry-cut.json.tmp'), '{');
+      await writeFile(join(directory, '.skiff-broken.json'), '{');
+      await writeFile(join(directory, '.skiff-broken.part'), 'x');
+      await writeFile(join(directory, '.skiff-cut.json.tmp'), '{');
       await writeFile(join(directory, 'photo.jpg'), 'mine');
 
       const after = storeAt(directory);
@@ -86,7 +86,7 @@ describe('FsUploadStore', () => {
       expect(after.list().map((entry) => entry.id)).toEqual(['kept']);
       expect(
         (await readdir(directory)).toSorted((a, b) => a.localeCompare(b)),
-      ).toEqual(['.ferry-kept.json', '.ferry-kept.part', 'photo.jpg']);
+      ).toEqual(['.skiff-kept.json', '.skiff-kept.part', 'photo.jpg']);
     }));
 
   it('skips a session whose part is already gone without failing', () =>

@@ -1,4 +1,4 @@
-import { formatBytes } from '@ferry/contract';
+import { formatBytes } from '@skiff/contract';
 
 import { el } from '../lib/dom';
 import { fileBadge } from '../lib/file-badge';

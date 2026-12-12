@@ -30,7 +30,7 @@ const header = () => {
     innerHTML: QR_ICON,
   });
   const element = el('header', { className: 'hd' }, [
-    el('h1', { className: 'wordmark', textContent: 'ferry' }),
+    el('h1', { className: 'wordmark', textContent: 'skiff' }),
     chooseButton,
     connectButton,
   ]);
@@ -44,13 +44,8 @@ const footer = () => {
     el('span', {}, ['Saving to ', folderPath]),
     el('span', { className: 'bf-hint' }, [
       'Set with ',
-      el('code', { textContent: 'ferry --dir <path>' }),
+      el('code', { textContent: 'skiff --dir <path>' }),
     ]),
-    el('span', { className: 'grow' }),
-    el('span', {
-      className: 'bf-hint',
-      textContent: 'Phones open ferry.local',
-    }),
   ]);
   return { element, folderPath };
 };

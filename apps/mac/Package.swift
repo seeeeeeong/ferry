@@ -2,34 +2,34 @@
 import PackageDescription
 
 let package = Package(
-  name: "Ferry",
+  name: "Skiff",
   platforms: [.macOS(.v13)],
   targets: [
-    .target(name: "FerryCore", path: "Sources/FerryCore"),
+    .target(name: "SkiffCore", path: "Sources/SkiffCore"),
     .target(
-      name: "FerryAdapter",
-      dependencies: ["FerryCore"],
-      path: "Sources/FerryAdapter"
+      name: "SkiffAdapter",
+      dependencies: ["SkiffCore"],
+      path: "Sources/SkiffAdapter"
     ),
     .target(
-      name: "FerryUI",
-      dependencies: ["FerryCore"],
-      path: "Sources/FerryUI"
+      name: "SkiffUI",
+      dependencies: ["SkiffCore"],
+      path: "Sources/SkiffUI"
     ),
     .executableTarget(
-      name: "Ferry",
-      dependencies: ["FerryCore", "FerryAdapter", "FerryUI"],
-      path: "Sources/Ferry"
+      name: "Skiff",
+      dependencies: ["SkiffCore", "SkiffAdapter", "SkiffUI"],
+      path: "Sources/Skiff"
     ),
     .testTarget(
-      name: "FerryCoreTests",
-      dependencies: ["FerryCore"],
-      path: "Tests/FerryCoreTests"
+      name: "SkiffCoreTests",
+      dependencies: ["SkiffCore"],
+      path: "Tests/SkiffCoreTests"
     ),
     .testTarget(
-      name: "FerryAdapterTests",
-      dependencies: ["FerryAdapter", "FerryCore"],
-      path: "Tests/FerryAdapterTests"
+      name: "SkiffAdapterTests",
+      dependencies: ["SkiffAdapter", "SkiffCore"],
+      path: "Tests/SkiffAdapterTests"
     ),
   ]
 )

@@ -7,7 +7,7 @@ import {
   uploadStateSchema,
   type UploadPurpose,
   type UploadStateDto,
-} from '@ferry/contract';
+} from '@skiff/contract';
 
 import { readJson } from './http-client';
 

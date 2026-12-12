@@ -1,4 +1,4 @@
-import type { HostEvent } from '@ferry/contract';
+import type { HostEvent } from '@skiff/contract';
 
 import type { EventStream } from '../../../common/events/event-stream.js';
 import type { Sample } from '../model/measurement.js';

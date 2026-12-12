@@ -1,4 +1,4 @@
-import { ROUTES, type HostState } from '@ferry/contract';
+import { ROUTES, type HostState } from '@skiff/contract';
 
 import { CLOSE_ICON } from '../../components/icons';
 import { el } from '../../lib/dom';
@@ -6,7 +6,7 @@ import { el } from '../../lib/dom';
 const addressOf = ({ invite }: HostState): string =>
   invite.status === 'ready'
     ? (invite.localName ?? invite.address)
-    : 'ferry.local';
+    : 'skiff.local';
 
 const qrImage = (state: HostState): HTMLElement => {
   if (state.invite.status !== 'ready') {

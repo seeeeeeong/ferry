@@ -1,5 +1,5 @@
 {"type":"ready","port":5317,"receiveDirectory":"/Users/me/Downloads","hostUrl":"http://127.0.0.1:5317/host.html#t=abc"}
-{"type":"invite","url":"http://172.20.10.2:5317/join?t=abc","address":"172.20.10.2","interfaceName":"en0","alternatives":["192.168.0.12"],"expiresAt":"2026-11-24T14:40:00.000Z","localName":"ferry.local"}
+{"type":"invite","url":"http://172.20.10.2:5317/join?t=abc","address":"172.20.10.2","interfaceName":"en0","alternatives":["192.168.0.12"],"expiresAt":"2026-11-24T14:40:00.000Z","localName":"skiff.local"}
 {"type":"invite-unavailable","reason":"No Wi-Fi or hotspot address found."}
 {"type":"devices-changed","devices":[{"id":"d1","name":"iPhone","kind":"iphone","state":"online","lastSeenAt":"2026-11-24T14:30:00.000Z"},{"id":"d2","name":"Android tablet","kind":"android-tablet","state":"pending","lastSeenAt":"2026-11-24T14:31:00.000Z","code":"4821"}]}
 {"type":"outbox-changed","items":[{"id":"a1","name":"보고서.pdf","size":2048,"offeredAt":"2026-11-24T14:30:00.000Z","target":"d1","receivedBy":[]}]}

@@ -5,7 +5,7 @@ import {
   uploadRejectionSchema,
   type ReceivedFileDto,
   type UploadPurpose,
-} from '@ferry/contract';
+} from '@skiff/contract';
 
 import { HttpError } from './http-client';
 import {

@@ -103,7 +103,7 @@ const stepButtons = (): HTMLElement =>
 
 const toolbar = (): HTMLElement =>
   element('header', 'toolbar', [
-    element('strong', 'title', ['ferry playground']),
+    element('strong', 'title', ['skiff playground']),
     stepButtons(),
     choice('Names', ['short', 'long'], (value) => {
       settings.long = value === 'long';
@@ -119,7 +119,7 @@ const toolbar = (): HTMLElement =>
 const popover = (): HTMLElement =>
   element('section', 'surface', [
     element('h2', 'surface-title', ['Menu bar popover']),
-    element('div', 'menubar', ['ferry', element('span', 'clock', ['9:41'])]),
+    element('div', 'menubar', ['skiff', element('span', 'clock', ['9:41'])]),
     element('div', 'popover', [
       popoverFrame,
       element('div', 'native-footer', [
@@ -164,7 +164,7 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
   }
   const { source, message } = event.data;
   const fromPopover = event.source === popoverFrame.contentWindow;
-  if (source === 'ferry-host' && message?.type === 'resize' && fromPopover) {
+  if (source === 'skiff-host' && message?.type === 'resize' && fromPopover) {
     const height = Math.min(Math.max(message.height ?? 0, MIN_WEB), MAX_WEB);
     popoverFrame.style.height = `${String(height)}px`;
   }

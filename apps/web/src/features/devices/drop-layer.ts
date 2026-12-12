@@ -12,7 +12,7 @@ export interface DropLayerOptions {
 const lineOf = (view: DeviceView): string =>
   view.device.state === 'online'
     ? 'Drop here to send'
-    : 'Gets it the next time it opens ferry';
+    : 'Gets it the next time it opens skiff';
 
 const zone = (
   view: DeviceView,

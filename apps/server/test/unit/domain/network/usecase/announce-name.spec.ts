@@ -12,7 +12,7 @@ describe('AnnounceName', () => {
 
     expect(announceName.localAuthority()).toBeUndefined();
     announceName.execute('192.168.0.7');
-    expect(announceName.localAuthority()).toBe('ferry.local');
+    expect(announceName.localAuthority()).toBe('skiff.local');
   });
 
   it('has no name without an announcer', () => {

@@ -1,4 +1,4 @@
-import { formatBytes, type HostState } from '@ferry/contract';
+import { formatBytes, type HostState } from '@skiff/contract';
 
 import type { ActivityRowView } from '../features/activity/activity-view';
 import { deviceName, type ActivityEntry } from '../lib/host-view';

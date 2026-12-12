@@ -4,7 +4,7 @@ import type {
   HostState,
   RecentEntry,
   UploadProgressDto,
-} from '@ferry/contract';
+} from '@skiff/contract';
 
 const BATCH_WINDOW_MS = 60_000;
 const FRESH_MS = 5 * 60_000;

@@ -1,4 +1,4 @@
-import { ROUTES } from '@ferry/contract';
+import { ROUTES } from '@skiff/contract';
 
 import {
   applyTheme,
@@ -97,7 +97,7 @@ const routes: FakeRoute[] = [
     acceptChunk(request.path, request.body),
   ),
   prefixRoute('DELETE', `${ROUTES.uploads}/`, () => ({ status: 204 })),
-  route('GET', ROUTES.receiveFolder, () => ({ json: { name: 'ferry' } })),
+  route('GET', ROUTES.receiveFolder, () => ({ json: { name: 'skiff' } })),
   route('POST', ROUTES.text, () => ({ status: 204 })),
   route('GET', ROUTES.clipboard, () => ({ json: { text: '' } })),
 ];

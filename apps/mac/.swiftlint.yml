@@ -65,19 +65,19 @@ custom_rules:
     severity: error
   core_stays_pure:
     name: Core stays pure
-    included: "Sources/FerryCore/.*\\.swift$"
+    included: "Sources/SkiffCore/.*\\.swift$"
     regex: "^import (?!Foundation$)\\w+"
-    message: 'FerryCore imports only Foundation. Put framework code in an adapter.'
+    message: 'SkiffCore imports only Foundation. Put framework code in an adapter.'
     severity: error
   adapter_has_no_ui:
     name: Adapter has no UI
-    included: "Sources/FerryAdapter/.*\\.swift$"
-    regex: '^import (SwiftUI|FerryUI)$'
+    included: "Sources/SkiffAdapter/.*\\.swift$"
+    regex: '^import (SwiftUI|SkiffUI)$'
     message: 'Adapters never import UI code.'
     severity: error
   ui_has_no_adapter:
     name: UI has no adapter
-    included: "Sources/FerryUI/.*\\.swift$"
-    regex: '^import (FerryAdapter|ServiceManagement|UserNotifications)$'
+    included: "Sources/SkiffUI/.*\\.swift$"
+    regex: '^import (SkiffAdapter|ServiceManagement|UserNotifications)$'
     message: 'UI talks to use cases, not adapters.'
     severity: error

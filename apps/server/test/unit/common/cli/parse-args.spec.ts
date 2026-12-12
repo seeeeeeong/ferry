@@ -41,7 +41,7 @@ describe('parseArgs', () => {
     );
   });
 
-  it('reads the state folder and the switch for ferry.local', () => {
+  it('reads the state folder and the switch for skiff.local', () => {
     expect(
       parseArgs(['--state-dir', 'state', '--no-local-name']),
     ).toMatchObject({

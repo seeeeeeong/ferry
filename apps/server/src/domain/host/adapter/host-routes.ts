@@ -8,7 +8,7 @@ import {
   type HostCommand,
   type HostEvent,
   type HostState,
-} from '@ferry/contract';
+} from '@skiff/contract';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import QRCode from 'qrcode';
 
@@ -18,7 +18,7 @@ import { registerEventRoute } from '../../../common/http/server-sent-events.js';
 import type { HostStateStore } from './host-state-store.js';
 import type { StagingFolder } from './staging-folder.js';
 
-export const HOST_COOKIE = 'ferry-host';
+export const HOST_COOKIE = 'skiff-host';
 
 export interface HostRoutesDeps {
   readonly token: string;
@@ -30,7 +30,7 @@ export interface HostRoutesDeps {
 }
 
 const ONLY_THIS_MAC = 'The host screen opens only on this Mac.';
-const OPEN_AGAIN = 'Open ferry again to get a new host link.';
+const OPEN_AGAIN = 'Open skiff again to get a new host link.';
 const BAD_COMMAND = 'Send a host command.';
 const NO_INVITE = 'There is no invite to show.';
 const STAGING_TYPE = 'application/octet-stream';

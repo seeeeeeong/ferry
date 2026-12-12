@@ -9,7 +9,6 @@ const PROBLEMS: Partial<Record<ConnectionState, string>> = {
 export interface AppHeader {
   readonly element: HTMLElement;
   set(state: ConnectionState): void;
-  setMac(name: string): void;
   setNote(text: string, pending: boolean): void;
 }
 
@@ -20,16 +19,15 @@ export const createAppHeader = (): AppHeader => {
     label,
   ]);
   const element = el('header', { className: 'top' }, [
-    el('h1', { className: 'wordmark', textContent: 'ferry' }),
+    el('h1', { className: 'wordmark', textContent: 'skiff' }),
     who,
   ]);
-  let macName = '';
   let current: ConnectionState = 'connecting';
   const show = (): void => {
     const problem = PROBLEMS[current];
     element.dataset.state = current;
-    label.textContent = problem ?? macName;
-    label.title = problem ?? macName;
+    label.textContent = problem ?? '';
+    label.title = problem ?? '';
     who.hidden = label.textContent === '';
   };
   show();
@@ -37,10 +35,6 @@ export const createAppHeader = (): AppHeader => {
     element,
     set(state) {
       current = state;
-      show();
-    },
-    setMac(name) {
-      macName = name;
       show();
     },
     setNote(text, pending) {

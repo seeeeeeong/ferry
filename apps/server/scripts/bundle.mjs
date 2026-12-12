@@ -2,7 +2,7 @@ import { build } from 'esbuild';
 
 await build({
   entryPoints: ['dist/main.js'],
-  outfile: 'bundle/ferry-server.mjs',
+  outfile: 'bundle/skiff-server.mjs',
   bundle: true,
   platform: 'node',
   format: 'esm',

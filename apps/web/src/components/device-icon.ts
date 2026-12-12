@@ -1,4 +1,4 @@
-import type { DeviceKind } from '@ferry/contract';
+import type { DeviceKind } from '@skiff/contract';
 
 import { ANDROID_ICON, LAPTOP_ICON, PHONE_ICON, TABLET_ICON } from './icons';
 

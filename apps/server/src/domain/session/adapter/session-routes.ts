@@ -3,7 +3,7 @@ import {
   HOST_API_PREFIX,
   INVITE_TOKEN_PARAM,
   ROUTES,
-} from '@ferry/contract';
+} from '@skiff/contract';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { messagePage } from '../../../common/http/message-page.js';
@@ -13,7 +13,7 @@ import type { AuthorizeRequest } from '../usecase/authorize-request.js';
 import type { HandOff } from '../usecase/hand-off.js';
 import type { RedeemInvite } from '../usecase/redeem-invite.js';
 
-export const SESSION_COOKIE = 'ferry';
+export const SESSION_COOKIE = 'skiff';
 export const SESSION_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
 
 const NOT_CONNECTED = 'Scan the QR code shown on your laptop to connect.';

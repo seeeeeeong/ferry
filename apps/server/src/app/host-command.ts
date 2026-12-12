@@ -1,6 +1,6 @@
-import type { HostCommand } from '@ferry/contract';
+import type { HostCommand } from '@skiff/contract';
 
-import type { Ferry } from './ferry.js';
+import type { Skiff } from './skiff.js';
 
 type CommandOf<T extends HostCommand['command']> = Extract<
   HostCommand,
@@ -8,42 +8,42 @@ type CommandOf<T extends HostCommand['command']> = Extract<
 >;
 type Handlers = {
   [T in HostCommand['command']]: (
-    ferry: Ferry,
+    skiff: Skiff,
     command: CommandOf<T>,
   ) => unknown;
 };
 
 const HANDLERS: Handlers = {
-  offer: (ferry, { path, target }) =>
-    ferry.offerFile.execute({
+  offer: (skiff, { path, target }) =>
+    skiff.offerFile.execute({
       path,
       ...(target === undefined ? {} : { target }),
     }),
-  withdraw: (ferry, { id }) => {
-    ferry.withdrawOffer.execute(id);
+  withdraw: (skiff, { id }) => {
+    skiff.withdrawOffer.execute(id);
   },
-  approve: (ferry, { id }) => {
-    ferry.answerAccessRequest.approve(id);
+  approve: (skiff, { id }) => {
+    skiff.answerAccessRequest.approve(id);
   },
-  decline: (ferry, { id }) => {
-    ferry.answerAccessRequest.decline(id);
+  decline: (skiff, { id }) => {
+    skiff.answerAccessRequest.decline(id);
   },
-  forget: (ferry, { id }) => {
-    ferry.forgetDevice.execute(id);
+  forget: (skiff, { id }) => {
+    skiff.forgetDevice.execute(id);
   },
-  rename: (ferry, { id, name }) => {
-    ferry.renameDevice.execute({ id, name });
+  rename: (skiff, { id, name }) => {
+    skiff.renameDevice.execute({ id, name });
   },
-  reveal: (ferry, { name }) => ferry.revealReceived(name),
+  reveal: (skiff, { name }) => skiff.revealReceived(name),
 };
 
 export const runHostCommand = async (
-  ferry: Ferry,
+  skiff: Skiff,
   command: HostCommand,
 ): Promise<void> => {
   const handle = HANDLERS[command.command] as (
-    ferry: Ferry,
+    skiff: Skiff,
     command: HostCommand,
   ) => unknown;
-  await handle(ferry, command);
+  await handle(skiff, command);
 };

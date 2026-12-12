@@ -12,7 +12,7 @@ import {
   joinPath,
   ROUTES,
   type HostEvent,
-} from '@ferry/contract';
+} from '@skiff/contract';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
@@ -35,12 +35,12 @@ const script = (path: string): Entry => ({
 
 const ENTRIES: (readonly [string, Entry])[] = [
   ['compiled CLI', script('../../dist/main.js')],
-  ['bundled server', script('../../bundle/ferry-server.mjs')],
-  ...(process.env.FERRY_BINARY
+  ['bundled server', script('../../bundle/skiff-server.mjs')],
+  ...(process.env.SKIFF_BINARY
     ? [
         [
           'standalone binary',
-          { command: process.env.FERRY_BINARY, prefix: [] },
+          { command: process.env.SKIFF_BINARY, prefix: [] },
         ] as const,
       ]
     : []),
@@ -49,7 +49,7 @@ const ENTRIES: (readonly [string, Entry])[] = [
 let scratch: string;
 
 beforeEach(async () => {
-  scratch = await mkdtemp(join(tmpdir(), 'ferry-process-'));
+  scratch = await mkdtemp(join(tmpdir(), 'skiff-process-'));
 });
 
 afterEach(async () => {
@@ -121,7 +121,7 @@ const connect = async (entry: Entry) => {
   return { ...server, target: { base, cookie }, begin };
 };
 
-describe.each(ENTRIES)('ferry server process (%s)', (_label, entry) => {
+describe.each(ENTRIES)('skiff server process (%s)', (_label, entry) => {
   it('serves the phone over HTTP and obeys the app over stdin', async () => {
     const source = join(scratch, 'clip.mov');
     await writeFile(source, 'movie');
@@ -166,7 +166,7 @@ describe.each(ENTRIES)('ferry server process (%s)', (_label, entry) => {
     first.child.kill('SIGTERM');
     expect(await first.exited).toBe(0);
     expect(await readdir(join(scratch, 'inbox'))).toContain(
-      `.ferry-${id}.json`,
+      `.skiff-${id}.json`,
     );
 
     const second = await connect(entry);

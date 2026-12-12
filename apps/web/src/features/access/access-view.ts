@@ -1,4 +1,4 @@
-import type { AccessStateDto } from '@ferry/contract';
+import type { AccessStateDto } from '@skiff/contract';
 
 import { createMacHero, type MacHero } from '../../components/mac-hero';
 import { el } from '../../lib/dom';

@@ -5,9 +5,9 @@ The CLI and HTTP server (Fastify) that runs on the Mac. It finds a LAN address, 
 ## Commands
 
 ```bash
-pnpm --filter @ferry/server test      # unit tests in test/unit, real HTTP in test/e2e
-pnpm --filter @ferry/server build     # tsc, then an esbuild bundle in bundle/
-pnpm --filter @ferry/server compile   # bundle/ferry-server, one Bun executable (needs Bun from .bun-version)
+pnpm --filter @skiff/server test      # unit tests in test/unit, real HTTP in test/e2e
+pnpm --filter @skiff/server build     # tsc, then an esbuild bundle in bundle/
+pnpm --filter @skiff/server compile   # bundle/skiff-server, one Bun executable (needs Bun from .bun-version)
 pnpm build && pnpm start -- ~/Movies/a.mov   # from the root: start and offer a file
 ```
 
@@ -24,8 +24,8 @@ The root of `src` holds only the CLI entry `main.ts`, the composition root `app/
 
 | Path                    | Responsibility                                                                                                                                                                                                   |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/main.ts`           | Reads arguments and config, picks the terminal or JSON line reporter, starts ferry, refreshes the invite and reads stdin (dropped paths, or `HostCommand` lines with `--control`)                                |
-| `src/app/`              | The composition root: `core.ts` builds the shared stores and event streams, `routes.ts` the adapters and use cases behind every route, `start-ferry.ts` starts listening, `host-command.ts` runs a `HostCommand` |
+| `src/main.ts`           | Reads arguments and config, picks the terminal or JSON line reporter, starts skiff, refreshes the invite and reads stdin (dropped paths, or `HostCommand` lines with `--control`)                                |
+| `src/app/`              | The composition root: `core.ts` builds the shared stores and event streams, `routes.ts` the adapters and use cases behind every route, `start-skiff.ts` starts listening, `host-command.ts` runs a `HostCommand` |
 | `src/common/cli/`       | Argument parsing (`parse-args.ts` drops a leading `--` from `pnpm start --`), usage text, the terminal reporter with the QR code, the JSON line reporter and `HostCommand` reader for `--control`, dropped paths |
 | `src/common/config/`    | Turns arguments into `Config` with defaults: port, receive folder, state folder, invite TTL, web root, bench log                                                                                                 |
 | `src/common/http/`      | Fastify setup, `request-guard.ts` (runs before every route), server-sent events, `Content-Disposition`, the plain message page                                                                                   |
@@ -46,18 +46,18 @@ The root of `src` holds only the CLI entry `main.ts`, the composition root `app/
 | `GET /join?t=`                                             | Redeem the invite once, remember the device, set the `HttpOnly`, `SameSite=Lax` cookie, redirect     |
 | `GET /join?h=`                                             | Redeem a hand-off token from `POST /api/handoff`: the same device gets a new cookie on this address  |
 | `GET`, `POST /api/access`                                  | Without a QR code: ask the Mac to approve this browser, then poll until approved or declined         |
-| `GET /api/hello`, `POST /api/handoff`, `GET /api/ping`     | The Mac and device names and `ferry.local`, a one-minute hand-off token, a reachability check        |
+| `GET /api/hello`, `POST /api/handoff`, `GET /api/ping`     | The Mac and device names and `skiff.local`, a one-minute hand-off token, a reachability check        |
 | `/host.html`, `/api/host/*`                                | The host screen and its API, only from this Mac with the host cookie. Details below                  |
 | `GET /api/events`                                          | Server-sent events for the phone (`outbox-changed`, `files-received`, `text-received`)               |
 | `GET /api/outbox`, `GET /api/outbox/:id/download`          | Files the Mac offers to this device (to every device, or to this one)                                |
-| `GET /api/outbox/:id/view`                                 | The same file `inline`, only for types in `viewableType` (`@ferry/contract`), else `415`             |
+| `GET /api/outbox/:id/view`                                 | The same file `inline`, only for types in `viewableType` (`@skiff/contract`), else `415`             |
 | `POST /api/uploads`, `PATCH` and `DELETE /api/uploads/:id` | Resumable upload                                                                                     |
 | `GET /api/uploads`                                         | Unfinished files (name, size, bytes received), newest first, so the phone can offer to continue them |
 | `GET /api/receive-folder`                                  | Where uploads land, shown on the phone                                                               |
 | `POST /api/text`, `GET /api/clipboard`                     | Text to the Mac clipboard, Mac clipboard to the phone                                                |
 | `POST /api/bench/sink`, `GET /api/bench/source?bytes=`     | `--bench` only                                                                                       |
 
-`request-guard.ts` rejects a `Host` that is not an IP literal, `localhost` or exactly `ferry.local` (DNS rebinding) and a state-changing request whose `Origin` differs from `Host`, both with `403`. There is no exception for loopback: the menu bar app talks over stdin.
+`request-guard.ts` rejects a `Host` that is not an IP literal, `localhost` or exactly `skiff.local` (DNS rebinding) and a state-changing request whose `Origin` differs from `Host`, both with `403`. There is no exception for loopback: the menu bar app talks over stdin.
 
 The cookie is `Lax` because the phone opens the invite from the camera app, and a `Strict` cookie is dropped on that redirect. Cross-site writes are still stopped by the `Origin` check.
 
@@ -65,13 +65,13 @@ The phone's `outbox-changed` event carries no items; the phone reads `GET /api/o
 
 ## Address
 
-Without `--port` the server tries port 80 and falls back to any free port when 80 is taken or refused (`EADDRINUSE`, `EACCES`; Linux refuses ports under 1024). On macOS it announces `ferry.local` at the share address with `dns-sd -P` (`domain/network/adapter/dns-sd-announcer.ts`) and announces again when the address changes, so the phone can open `http://ferry.local` (with the port when it is not 80). `dns-sd` runs under `/bin/sh`, which kills it when the server's pipe closes, so a crashed server does not leave the name behind. `--no-local-name` turns this off; the tests pass it, and in-process tests leave `announceName` false.
+Without `--port` the server tries port 80 and falls back to any free port when 80 is taken or refused (`EADDRINUSE`, `EACCES`; Linux refuses ports under 1024). On macOS it announces `skiff.local` at the share address with `dns-sd -P` (`domain/network/adapter/dns-sd-announcer.ts`) and announces again when the address changes, so the phone can open `http://skiff.local` (with the port when it is not 80). `dns-sd` runs under `/bin/sh`, which kills it when the server's pipe closes, so a crashed server does not leave the name behind. `--no-local-name` turns this off; the tests pass it, and in-process tests leave `announceName` false.
 
-The QR code keeps the IP address because it always works. The phone page then checks `GET /api/ping` on `ferry.local` with a `no-cors` request; when that answers it asks `POST /api/handoff` for a token and moves to `http://ferry.local/join?h=`, which gives the same device a new cookie there and lands on `/?welcome=1`. If the phone already holds a valid cookie on `ferry.local` for another remembered device, the hand-off folds the device that just joined into that one instead of keeping both: a phone that scans the QR again after the Mac's IP changed stays one device. Cookies belong to one address, so the move needs this extra step. A phone whose browser cannot resolve `.local` stays on the IP address.
+The QR code keeps the IP address because it always works. The phone page then checks `GET /api/ping` on `skiff.local` with a `no-cors` request; when that answers it asks `POST /api/handoff` for a token and moves to `http://skiff.local/join?h=`, which gives the same device a new cookie there and lands on `/?welcome=1`. If the phone already holds a valid cookie on `skiff.local` for another remembered device, the hand-off folds the device that just joined into that one instead of keeping both: a phone that scans the QR again after the Mac's IP changed stays one device. Cookies belong to one address, so the move needs this extra step. A phone whose browser cannot resolve `.local` stays on the IP address.
 
 ## Devices
 
-Redeeming an invite remembers the phone as a `Device` in `devices.json` in the state folder (`~/Library/Application Support/ferry` on macOS, `$XDG_STATE_HOME/ferry` elsewhere, or `--state-dir`). The cookie holds a 32 byte secret with a `Max-Age` of 400 days, the most Chrome keeps; the file holds only its SHA-256, next to a public `id` that host events and commands use. An invite token works once: redeeming it clears the invite and the next refresh shows a new code. Devices not seen for 90 days are dropped at start.
+Redeeming an invite remembers the phone as a `Device` in `devices.json` in the state folder (`~/Library/Application Support/skiff` on macOS, `$XDG_STATE_HOME/skiff` elsewhere, or `--state-dir`). The cookie holds a 32 byte secret with a `Max-Age` of 400 days, the most Chrome keeps; the file holds only its SHA-256, next to a public `id` that host events and commands use. An invite token works once: redeeming it clears the invite and the next refresh shows a new code. Devices not seen for 90 days are dropped at start.
 
 The name comes from the user agent and is only a guess (`iPhone`, `iPad`, `Android phone`, `Android tablet`): iPhones do not send a model, Chrome on Android hides it, and iPadOS Safari sends a Mac user agent. A second phone of the same kind becomes `iPhone 2`. The host renames it with the `rename` command.
 
@@ -79,7 +79,7 @@ A browser without a cookie can ask to join instead of scanning: the page is publ
 
 A device is online while it has an open `/api/events` stream and for 5 seconds after the last one closes (`adapter/phone-presence.ts`), so a phone that reloads or briefly backgrounds the tab does not flicker. Every change goes to the host as `devices-changed` with the whole list. `forget` deletes the device and closes its streams, so its cookie stops working at once.
 
-`/view` sets the type from the allowlist with `nosniff`, so an offered HTML or SVG file never renders under ferry's origin.
+`/view` sets the type from the allowlist with `nosniff`, so an offered HTML or SVG file never renders under skiff's origin.
 
 While a chunk `PATCH`, a download or a `/view` is open, and for 30 seconds after the last one, the server keeps the Mac from idle sleep (`common/http/track-activity.ts` feeding `common/power/keep-awake.ts`). The 30 seconds bridge the gaps between chunks and retries. Closing the lid still sleeps the Mac.
 
@@ -90,15 +90,15 @@ A download whose socket has sent nothing between two checks two minutes apart is
 Uploads stream straight to disk, never into memory.
 
 - `POST /api/uploads` opens or resumes a session keyed by name, size, modification time and purpose, and returns `{ id, offset }`. It answers `507` with both sizes in the message when the receive folder's volume has less free space (`statfs`) than the bytes still missing, so a full disk fails at the start instead of near the end. APFS purgeable space does not count as free here.
-- Each `PATCH /api/uploads/:id` carries `upload-offset`, `content-length` and a CRC32 `upload-checksum` (8 hex digits) and is written at that offset into a hidden `.ferry-<id>.part` in the receive folder.
+- Each `PATCH /api/uploads/:id` carries `upload-offset`, `content-length` and a CRC32 `upload-checksum` (8 hex digits) and is written at that offset into a hidden `.skiff-<id>.part` in the receive folder.
 - Chunks may arrive in any order (the phone keeps up to four in flight across files, at most 16 MiB in total). The session records received byte ranges (`model/byte-ranges.ts`). A chunk it already has is acknowledged without writing. A chunk overlapping received or in-flight bytes gets `409`, a damaged chunk `422` (its range is not recorded), bytes past the end `413`. Every rejection returns the contiguous offset to resume from.
 - The last chunk publishes the part under a free name with an exclusive placeholder and an atomic rename. The part is synced to disk before the rename and the folder after it, so a crash right after the phone sees "saved" cannot leave a renamed file with missing bytes. Node turns that sync into `F_FULLFSYNC` on macOS (about 5 ms for 4 MB, 50 ms for 1 GB on this Mac); the Bun binary issues a plain `fsync` (under 1 ms). With purpose `clipboard`, the image also goes onto the Mac clipboard.
 - `DELETE` cancels. Sessions idle for an hour are removed.
-- Sessions survive a restart of ferry. `adapter/fs-upload-store.ts` keeps them in memory and checkpoints each changed one to a hidden `.ferry-<id>.json` next to its part at most every 5 seconds and on shutdown: it takes the session, syncs the part, then writes the journal through a temporary file and a rename. A journal therefore never claims bytes that are not on disk; a crash loses at most the last few seconds of progress, which the phone sends again. On start, `restore` brings back every session whose journal parses, whose part exists and that has been idle less than an hour, and deletes every other `.ferry-*` file. It finishes before the server listens, so the first `POST` already finds the old session by its fingerprint. File names are in `adapter/part-files.ts`.
+- Sessions survive a restart of skiff. `adapter/fs-upload-store.ts` keeps them in memory and checkpoints each changed one to a hidden `.skiff-<id>.json` next to its part at most every 5 seconds and on shutdown: it takes the session, syncs the part, then writes the journal through a temporary file and a rename. A journal therefore never claims bytes that are not on disk; a crash loses at most the last few seconds of progress, which the phone sends again. On start, `restore` brings back every session whose journal parses, whose part exists and that has been idle less than an hour, and deletes every other `.skiff-*` file. It finishes before the server listens, so the first `POST` already finds the old session by its fingerprint. File names are in `adapter/part-files.ts`.
 
 ## Host screen
 
-The Mac side runs as a web page, `host.html`, that the CLI opens in the browser (`--no-open` turns that off) and the menu bar app shows in its popover. At start the server makes a host token and builds `http://127.0.0.1[:port]/host.html#t=<token>` (`ready.hostUrl`). The page trades the token from the fragment for an `HttpOnly`, `SameSite=Strict` `ferry-host` cookie at `POST /api/host/session`, so the token never reaches a log or the history. `domain/host/adapter/host-routes.ts` refuses `/host.html` and every `/api/host/*` route with `403` unless the socket's remote address is loopback, and every API route but the session one also needs the cookie. It checks the socket, not the `Host` header, so a phone can never get in, whatever it sends. A phone's `ferry` cookie does not open it either.
+The Mac side runs as a web page, `host.html`, that the CLI opens in the browser (`--no-open` turns that off) and the menu bar app shows in its popover. At start the server makes a host token and builds `http://127.0.0.1[:port]/host.html#t=<token>` (`ready.hostUrl`). The page trades the token from the fragment for an `HttpOnly`, `SameSite=Strict` `skiff-host` cookie at `POST /api/host/session`, so the token never reaches a log or the history. `domain/host/adapter/host-routes.ts` refuses `/host.html` and every `/api/host/*` route with `403` unless the socket's remote address is loopback, and every API route but the session one also needs the cookie. It checks the socket, not the `Host` header, so a phone can never get in, whatever it sends. A phone's `skiff` cookie does not open it either.
 
 | Route                     | Purpose                                                                                                            |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -108,7 +108,7 @@ The Mac side runs as a web page, `host.html`, that the CLI opens in the browser 
 | `POST /api/host/staging`  | A file body with `x-file-name` and an optional `x-target`: copied into the state folder's `staging/`, then offered |
 | `GET /api/host/qr.svg`    | The current invite as a QR code                                                                                    |
 
-`HostStateStore` folds every host event with `reduceHostState` from `@ferry/contract`, the same reducer the page uses on the state it fetched plus the events that follow, so a page opened late or reloaded shows the same thing as one open from the start. A browser cannot tell the server where a dropped file lives, so the page uploads it to `staging/`, which is emptied when the server starts and stops; paths from the CLI and the menu bar app are offered in place. `reveal` opens Finder on a file in the receive folder and refuses any other name.
+`HostStateStore` folds every host event with `reduceHostState` from `@skiff/contract`, the same reducer the page uses on the state it fetched plus the events that follow, so a page opened late or reloaded shows the same thing as one open from the start. A browser cannot tell the server where a dropped file lives, so the page uploads it to `staging/`, which is emptied when the server starts and stops; paths from the CLI and the menu bar app are offered in place. `reveal` opens Finder on a file in the receive folder and refuses any other name.
 
 ## Host events
 
@@ -117,5 +117,5 @@ Events for the Mac side (`ready`, `invite`, transfers, upload progress, errors) 
 ## Tests
 
 - `test/unit/<path>` mirrors `src/<path>`.
-- `test/e2e/*.e2e-spec.ts` start the server on a free port and talk real HTTP. `upload.e2e-spec.ts` covers resume, reordering and every rejection; `server-process.e2e-spec.ts` drives the built server over HTTP and stdin, and runs against the compiled binary when `FERRY_BINARY` is set (CI does this).
+- `test/e2e/*.e2e-spec.ts` start the server on a free port and talk real HTTP. `upload.e2e-spec.ts` covers resume, reordering and every rejection; `server-process.e2e-spec.ts` drives the built server over HTTP and stdin, and runs against the compiled binary when `SKIFF_BINARY` is set (CI does this).
 - `test/support/upload-client.ts` is a minimal client for the upload protocol, separate from the phone's.

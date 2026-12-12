@@ -1,4 +1,4 @@
-import { ROUTES, type HostEvent } from '@ferry/contract';
+import { ROUTES, type HostEvent } from '@skiff/contract';
 
 import { fakeQrSvg } from './fake-qr';
 import {
@@ -28,12 +28,12 @@ const state = hostScenario({
 });
 
 const tell = (message: unknown): void => {
-  window.parent.postMessage({ source: 'ferry-host', message }, location.origin);
+  window.parent.postMessage({ source: 'skiff-host', message }, location.origin);
 };
 
 if (params.get('shell') === 'mac') {
   Object.assign(window, {
-    webkit: { messageHandlers: { ferry: { postMessage: tell } } },
+    webkit: { messageHandlers: { skiff: { postMessage: tell } } },
   });
 }
 

@@ -1,4 +1,4 @@
-import type { DeviceDto } from '@ferry/contract';
+import type { DeviceDto } from '@skiff/contract';
 
 export interface DeviceView {
   readonly device: DeviceDto;

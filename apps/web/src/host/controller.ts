@@ -4,7 +4,7 @@ import {
   type HostCommand,
   type HostEvent,
   type HostState,
-} from '@ferry/contract';
+} from '@skiff/contract';
 
 import { sendHostCommand, type HostConnection } from '../api/host-client';
 import type { HostShell, Payload } from '../api/host-shell';
@@ -40,9 +40,9 @@ type DeviceActionKey =
   | 'withdraw'
   | 'dismissBatch';
 
-const KEPT_APART_KEY = 'ferry.keptApart';
-const MENU_TIP_KEY = 'ferry.menuTipSeen';
-const CLOSED = 'ferry has quit. Run it again in the terminal.';
+const KEPT_APART_KEY = 'skiff.keptApart';
+const MENU_TIP_KEY = 'skiff.menuTipSeen';
+const CLOSED = 'skiff has quit. Run it again in the terminal.';
 
 interface Ui {
   dismissedAt: string | undefined;
@@ -209,7 +209,7 @@ export class HostController {
     ) {
       return undefined;
     }
-    return `Tip: drop files on the ferry icon in the menu bar to send them to ${only.name} without opening this.`;
+    return `Tip: drop files on the skiff icon in the menu bar to send them to ${only.name} without opening this.`;
   }
 
   private chooseLabel(): string {
@@ -312,7 +312,7 @@ export class HostController {
     try {
       await this.shell.offer(payload, device?.id);
       if (device?.state === 'offline') {
-        this.notify(`${device.name} gets it the next time it opens ferry.`);
+        this.notify(`${device.name} gets it the next time it opens skiff.`);
       }
     } catch (error) {
       this.notify(errorMessage(error));

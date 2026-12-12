@@ -3,7 +3,7 @@ import {
   type DeviceDto,
   type HostState,
   type RecentEntry,
-} from '@ferry/contract';
+} from '@skiff/contract';
 
 export const HOST_STEPS = [
   'waiting',
@@ -149,7 +149,7 @@ export const hostScenario = (options: HostOptions): HostState => {
       status: 'ready',
       url: 'http://192.168.35.163/join?t=demo',
       address: '192.168.35.163',
-      localName: 'ferry.local',
+      localName: 'skiff.local',
       expiresAt: ago(-10 * MINUTE),
     },
     devices,

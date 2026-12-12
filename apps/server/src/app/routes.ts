@@ -1,6 +1,6 @@
 import { tmpdir } from 'node:os';
 
-import { ROUTES, type HostCommand } from '@ferry/contract';
+import { ROUTES, type HostCommand } from '@skiff/contract';
 import type { FastifyInstance } from 'fastify';
 
 import { createHttpServer } from '../common/http/http-server.js';
@@ -44,7 +44,7 @@ import { ListOutbox } from '../domain/transfer/usecase/list-outbox.js';
 import { ListUnfinishedUploads } from '../domain/transfer/usecase/list-unfinished-uploads.js';
 import { OpenDownload } from '../domain/transfer/usecase/open-download.js';
 import { StartUpload } from '../domain/transfer/usecase/start-upload.js';
-import { reportFailure, type Core, type FerryOverrides } from './core.js';
+import { reportFailure, type Core, type SkiffOverrides } from './core.js';
 
 const AWAKE_LINGER_MS = 30_000;
 const TRANSFER_ROUTES = [
@@ -68,7 +68,7 @@ const defaultSleepBlocker = (): SleepBlocker =>
 
 const keepAwakeDuringTransfers = (
   app: FastifyInstance,
-  overrides: FerryOverrides,
+  overrides: SkiffOverrides,
 ): KeepAwake => {
   const keepAwake = new KeepAwake({
     blocker: overrides.sleepBlocker ?? defaultSleepBlocker(),
@@ -204,7 +204,7 @@ export const createApp = (core: Core): FastifyInstance =>
   createHttpServer({ webRoot: core.config.webRoot, fallbackRoot: tmpdir() });
 
 export interface RouteOptions {
-  readonly overrides: FerryOverrides;
+  readonly overrides: SkiffOverrides;
   readonly identity: HostIdentity;
   readonly runCommand: (command: HostCommand) => Promise<void>;
 }
