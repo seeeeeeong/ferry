@@ -40,6 +40,7 @@ const RETRY_MS = [1000, 2000, 4000, 8000, 15_000, 30_000];
 
 export class RemoteHost {
   private signal: HostSignal | undefined;
+  private connecting: WebSocket | undefined;
   private readonly pending = new Map<number, PeerPipe>();
   private readonly opening = new Set<{ close(): void }>();
   private readonly connected = new Set<SecureChannel>();
@@ -57,6 +58,9 @@ export class RemoteHost {
 
   startWithRetry(): Promise<void> {
     return this.start().catch((error: unknown) => {
+      if (this.stopped) {
+        return;
+      }
       this.deps.onError(error);
       this.reconnectLater();
     });
@@ -67,6 +71,10 @@ export class RemoteHost {
       url: this.deps.signalUrl,
       hostId: this.deps.hostId,
       hostAuth: this.deps.hostAuth,
+      createSocket: (url) => {
+        this.connecting = new WebSocket(url);
+        return this.connecting;
+      },
       handlers: {
         onEnvelope: (peer, envelope) => {
           this.route(peer, envelope);
@@ -80,6 +88,7 @@ export class RemoteHost {
         },
       },
     });
+    this.connecting = undefined;
     if (this.stopped) {
       signal.close();
       return;
@@ -91,6 +100,7 @@ export class RemoteHost {
   stop(): void {
     this.stopped = true;
     clearTimeout(this.retryTimer);
+    this.connecting?.close();
     this.signal?.close();
     for (const peer of this.opening) {
       peer.close();

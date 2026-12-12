@@ -55,8 +55,12 @@ const newRoom = (): Room => {
   };
 };
 
+const isReadyHost = (socket: RelaySocket): boolean =>
+  socket.tag.role === 'host' && socket.tag.ready;
+
 export const startSignalRelay = async (): Promise<{
   url: string;
+  hostReady(hostId: string): boolean;
   close(): Promise<void>;
 }> => {
   const rooms = new Map<string, Room>();
@@ -83,6 +87,8 @@ export const startSignalRelay = async (): Promise<{
   const { port } = server.address() as AddressInfo;
   return {
     url: `ws://127.0.0.1:${String(port)}`,
+    hostReady: (hostId) =>
+      [...(rooms.get(hostId)?.sockets ?? [])].some(isReadyHost),
     close: () =>
       new Promise((resolve) => {
         for (const client of server.clients) {

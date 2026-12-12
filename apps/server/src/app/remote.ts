@@ -52,7 +52,7 @@ const openKeys = async (
   }
 };
 
-export const startRemote = async (
+const launchRemote = async (
   core: Core,
   remote: RemoteArgs,
 ): Promise<RemoteRunning | undefined> => {
@@ -80,7 +80,7 @@ export const startRemote = async (
     greetPhone: greetPhone(core, keys),
     onError,
   });
-  await host.startWithRetry();
+  void host.startWithRetry();
   return {
     remoteLink: (token) =>
       remoteInviteUrl(remote.pageUrl, { hostId, secret: token }),
@@ -89,4 +89,16 @@ export const startRemote = async (
       return keys.flush();
     },
   };
+};
+
+export const startRemote = async (
+  core: Core,
+  remote: RemoteArgs,
+): Promise<RemoteRunning | undefined> => {
+  try {
+    return await launchRemote(core, remote);
+  } catch (error) {
+    reportFailure(core.host, error);
+    return undefined;
+  }
 };
