@@ -28,6 +28,9 @@ const renderInvite = async (event: EventOf<'invite'>): Promise<string> => {
     `  ${event.url}`,
     `Network ${event.interfaceName} (${event.address}), link valid until ${timeOf(event.expiresAt)}`,
     ...alternatives,
+    ...(event.remoteUrl === undefined
+      ? []
+      : [`From another network: ${event.remoteUrl}`]),
   ].join('\n');
 };
 

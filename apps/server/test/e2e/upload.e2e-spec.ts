@@ -38,6 +38,7 @@ const launch = async (): Promise<void> => {
       presenceGraceMs: 50,
       webRoot: join(scratch, 'web'),
       benchLog: undefined,
+      remote: undefined,
       files: [],
     },
     {

@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import type { CliArgs } from '../cli/parse-args.js';
+import type { CliArgs, RemoteArgs } from '../cli/parse-args.js';
 
 export interface Config {
   readonly host: string;
@@ -13,6 +13,7 @@ export interface Config {
   readonly presenceGraceMs: number;
   readonly webRoot: string | undefined;
   readonly benchLog: string | undefined;
+  readonly remote: RemoteArgs | undefined;
   readonly files: readonly string[];
 }
 
@@ -53,5 +54,6 @@ export const loadConfig = (
   presenceGraceMs: PRESENCE_GRACE_MS,
   webRoot: args.webRoot ?? defaults.webRoot,
   benchLog: args.benchLog,
+  remote: args.remote,
   files: args.files,
 });

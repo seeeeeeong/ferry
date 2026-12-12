@@ -34,6 +34,7 @@ beforeEach(async () => {
       presenceGraceMs: 50,
       webRoot: join(scratch, 'web'),
       benchLog: csv,
+      remote: undefined,
       files: [],
     },
     {

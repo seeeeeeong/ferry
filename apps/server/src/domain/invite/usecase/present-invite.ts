@@ -13,6 +13,7 @@ export interface PresentInviteDeps {
   readonly announceName: AnnounceName;
   readonly port: number;
   readonly joinPath: (token: string) => string;
+  readonly remoteLink?: (token: string) => string;
 }
 
 const UNAVAILABLE = Symbol('unavailable');
@@ -59,6 +60,7 @@ export class PresentInvite {
       ),
       expiresAt: invite.expiresAt,
       localName: this.deps.announceName.localAuthority(),
+      remoteUrl: this.deps.remoteLink?.(invite.token),
     };
   }
 

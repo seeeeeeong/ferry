@@ -16,6 +16,7 @@ export class HostEventInvitePresenter implements InvitePresenter {
       alternatives: [...view.alternatives],
       expiresAt: view.expiresAt.toISOString(),
       ...(view.localName === undefined ? {} : { localName: view.localName }),
+      ...(view.remoteUrl === undefined ? {} : { remoteUrl: view.remoteUrl }),
     });
     return Promise.resolve();
   }

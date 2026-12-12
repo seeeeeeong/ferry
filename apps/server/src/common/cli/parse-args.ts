@@ -12,7 +12,13 @@ export interface CliArgs {
   readonly stateDirectory: string | undefined;
   readonly inviteTtlMinutes: number | undefined;
   readonly benchLog: string | undefined;
+  readonly remote: RemoteArgs | undefined;
   readonly files: readonly string[];
+}
+
+export interface RemoteArgs {
+  readonly signalUrl: string;
+  readonly pageUrl: string;
 }
 
 export class CliArgsError extends Error {
@@ -38,6 +44,36 @@ const positiveInteger = (
   return parsed;
 };
 
+const urlWithScheme = (
+  name: string,
+  value: string,
+  schemes: readonly string[],
+): string => {
+  const protocol = URL.canParse(value) ? new URL(value).protocol : '';
+  if (!schemes.includes(protocol)) {
+    throw new CliArgsError(
+      `--${name} needs a ${schemes.join(' or ')} URL, got "${value}".`,
+    );
+  }
+  return value;
+};
+
+const remoteArgs = (
+  signal: string | undefined,
+  page: string | undefined,
+): RemoteArgs | undefined => {
+  if (signal === undefined && page === undefined) {
+    return undefined;
+  }
+  if (signal === undefined || page === undefined) {
+    throw new CliArgsError('--signal and --remote-page go together.');
+  }
+  return {
+    signalUrl: urlWithScheme('signal', signal, ['wss:', 'ws:']),
+    pageUrl: urlWithScheme('remote-page', page, ['https:', 'http:']),
+  };
+};
+
 const withoutLeadingSeparator = (argv: readonly string[]): string[] =>
   argv[0] === '--' ? argv.slice(1) : [...argv];
 
@@ -52,6 +88,8 @@ const OPTIONS = {
   'state-dir': { type: 'string' },
   ttl: { type: 'string', short: 't' },
   bench: { type: 'string' },
+  signal: { type: 'string' },
+  'remote-page': { type: 'string' },
 } as const;
 
 const resolved = (path: string | undefined): string | undefined =>
@@ -76,6 +114,7 @@ const readArgs = (argv: readonly string[]): CliArgs => {
       allowZero: false,
     }),
     benchLog: values.bench,
+    remote: remoteArgs(values.signal, values['remote-page']),
     files: positionals,
   };
 };
