@@ -9,6 +9,7 @@ await build({
   target: 'node24',
   minify: true,
   legalComments: 'none',
+  external: ['node-datachannel', 'node-datachannel/*'],
   banner: {
     js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);",
   },
