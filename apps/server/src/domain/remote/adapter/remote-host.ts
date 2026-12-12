@@ -8,6 +8,7 @@ import {
   type PeerFactory,
   type PhoneEnvelope,
   type SecureChannel,
+  type SocketFactory,
 } from '@skiff/remote';
 
 import type { GreetingKey } from '../model/greeting.js';
@@ -25,6 +26,7 @@ export interface RemoteHostDeps {
   readonly currentInviteToken: () => string | undefined;
   readonly greetPhone: GreetPhone;
   readonly onError: (error: unknown) => void;
+  readonly createSocket?: SocketFactory;
 }
 
 interface Arrival {
@@ -36,12 +38,14 @@ interface Arrival {
 
 const HELLO_TIMEOUT_MS = 10_000;
 const PING_TIMEOUT_MS = 60_000;
+const FINISHED_PEERS_KEPT = 256;
 const RETRY_MS = [1000, 2000, 4000, 8000, 15_000, 30_000];
 
 export class RemoteHost {
   private signal: HostSignal | undefined;
   private connecting: WebSocket | undefined;
   private readonly pending = new Map<number, PeerPipe>();
+  private readonly finished = new Set<number>();
   private readonly opening = new Set<{ close(): void }>();
   private readonly connected = new Set<SecureChannel>();
   private readonly matcher: KeyMatcher;
@@ -72,7 +76,7 @@ export class RemoteHost {
       hostId: this.deps.hostId,
       hostAuth: this.deps.hostAuth,
       createSocket: (url) => {
-        this.connecting = new WebSocket(url);
+        this.connecting = this.deps.createSocket?.(url) ?? new WebSocket(url);
         return this.connecting;
       },
       handlers: {
@@ -115,6 +119,9 @@ export class RemoteHost {
   }
 
   private route(peer: number, envelope: PhoneEnvelope): void {
+    if (this.finished.has(peer)) {
+      return;
+    }
     const known = this.pending.get(peer);
     if (known) {
       known.deliver(envelope.sealed);
@@ -133,8 +140,17 @@ export class RemoteHost {
       .catch(this.deps.onError)
       .finally(() => {
         this.pending.delete(peer);
+        this.finish(peer);
         signal.drop(peer);
       });
+  }
+
+  private finish(peer: number): void {
+    this.finished.add(peer);
+    const [oldest] = this.finished;
+    if (this.finished.size > FINISHED_PEERS_KEPT && oldest !== undefined) {
+      this.finished.delete(oldest);
+    }
   }
 
   private async welcome({ peer, keyId, pipe, signal }: Arrival): Promise<void> {
