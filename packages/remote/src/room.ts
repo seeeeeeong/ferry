@@ -176,12 +176,20 @@ export class SignalRoom {
     if (known === undefined) {
       await this.deps.store.saveHostAuthHash(hash);
     }
-    this.readyHost()?.close(CLOSE_CODES.replaced, 'The Mac connected again.');
+    this.retireHost();
     socket.retag({ role: 'host', ready: true });
     sendTo(socket, {
       type: 'ready',
       iceServers: [...(await this.deps.iceServers())],
     });
+  }
+
+  private retireHost(): void {
+    const older = this.readyHost();
+    if (older) {
+      older.retag({ role: 'host', ready: false });
+      older.close(CLOSE_CODES.replaced, 'The Mac connected again.');
+    }
   }
 
   private refuse(socket: RoomSocket): void {

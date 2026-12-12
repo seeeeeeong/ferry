@@ -88,6 +88,16 @@ describe('SignalRoom', () => {
     expect(newer.tag).toEqual({ role: 'host', ready: true });
   });
 
+  it('keeps phones when the Mac reconnects', async () => {
+    const { room, host, phone } = setup();
+    const older = await host();
+    const socket = await phone();
+    await host();
+    await room.closed(older);
+
+    expect(socket.closedWith).toBeUndefined();
+  });
+
   it('relays envelopes both ways and tells the Mac when a phone leaves', async () => {
     const { room, host, phone } = setup();
     const mac = await host();
