@@ -1,7 +1,7 @@
 # Skiff
 
-[![ci](https://github.com/seeeeeeong/ferry/actions/workflows/ci.yml/badge.svg)](https://github.com/seeeeeeong/ferry/actions/workflows/ci.yml)
-[![license](https://img.shields.io/github/license/seeeeeeong/ferry)](LICENSE)
+[![ci](https://github.com/seeeeeeong/skiff/actions/workflows/ci.yml/badge.svg)](https://github.com/seeeeeeong/skiff/actions/workflows/ci.yml)
+[![license](https://img.shields.io/github/license/seeeeeeong/skiff)](LICENSE)
 
 **Files and text between your Mac and your phone, over your own Wi-Fi.**
 
@@ -26,7 +26,7 @@ The Mac runs a small HTTP server on the local network and announces it as `skiff
 
 ## Install
 
-Mac: download the signed, notarized `.dmg` from [Releases](https://github.com/seeeeeeong/ferry/releases/latest), drag skiff to Applications and launch it. Click the menu bar icon and scan the QR code with the phone's camera.
+Mac: download the signed, notarized `.dmg` from [Releases](https://github.com/seeeeeeong/skiff/releases/latest), drag skiff to Applications and launch it. Click the menu bar icon and scan the QR code with the phone's camera.
 
 Phone: nothing to install. Safari on iOS, Chrome or Samsung Internet on Android.
 
