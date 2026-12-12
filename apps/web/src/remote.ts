@@ -8,6 +8,7 @@ import {
   type PeerLike,
 } from '@skiff/remote';
 
+import { startHeartbeat } from './api/remote-heartbeat';
 import {
   createRemoteHostStore,
   type RemoteHostRecord,
@@ -70,11 +71,18 @@ const start = async (): Promise<void> => {
   const joined =
     (await joinFromInvite()) ??
     (remembered && (await joinRemembered(remembered)));
-  show(
-    joined
-      ? 'Connected to your Mac.'
-      : 'Scan the QR code on your Mac to connect.',
-  );
+  if (!joined) {
+    show('Scan the QR code on your Mac to connect.');
+    return;
+  }
+  show('Connected to your Mac.');
+  startHeartbeat({
+    secure: joined.secure,
+    onLost: () => {
+      joined.secure.close();
+      show('Disconnected from your Mac. Scan the QR code again.');
+    },
+  });
 };
 
 start().catch((error: unknown) => {

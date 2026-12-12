@@ -4,7 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { HostEvent } from '@skiff/contract';
-import { joinHost, parseRemoteInvite, type PeerLike } from '@skiff/remote';
+import {
+  FRAME_TYPES,
+  joinHost,
+  parseRemoteInvite,
+  type PeerLike,
+} from '@skiff/remote';
 import { RTCPeerConnection } from 'node-datachannel/polyfill';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WebSocketServer } from 'ws';
@@ -134,6 +139,29 @@ describe('remote mode', () => {
 
     expect(again.credentials).toBeUndefined();
     again.secure.close();
+  });
+
+  it('answers a ping with a pong that echoes its payload', async () => {
+    const invite = await remoteInvite();
+    const joined = await joinHost({
+      signalUrl: relay.url,
+      hostId: invite.hostId,
+      secret: invite.secret,
+      userAgent: GALAXY,
+      createPeer,
+      timeoutMs: 10_000,
+    });
+
+    try {
+      const payload = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]);
+      joined.secure.send({ type: FRAME_TYPES.ping, stream: 0, payload });
+      const pong = await joined.secure.frames.next(5000);
+
+      expect(pong.type).toBe(FRAME_TYPES.pong);
+      expect([...pong.payload]).toEqual([...payload]);
+    } finally {
+      joined.secure.close();
+    }
   });
 
   it('ignores a phone with a secret the Mac does not know', async () => {
