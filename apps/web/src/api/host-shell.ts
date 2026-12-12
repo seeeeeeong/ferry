@@ -31,7 +31,7 @@ interface MessageHandler {
 declare global {
   interface Window {
     readonly webkit?: {
-      readonly messageHandlers?: { readonly ferry?: MessageHandler };
+      readonly messageHandlers?: { readonly skiff?: MessageHandler };
     };
   }
 }
@@ -41,7 +41,7 @@ const stageAll = async (
   target: string | undefined,
 ): Promise<void> => {
   if (payload.kind === 'paths') {
-    throw new Error('Only the ferry app can offer files by path.');
+    throw new Error('Only the skiff app can offer files by path.');
   }
   for (const file of payload.files) {
     await stageFile(file, target);
@@ -52,7 +52,7 @@ const withTarget = (target: string | undefined): { target?: string } =>
   target === undefined ? {} : { target };
 
 const nativeHandler = (): MessageHandler | undefined =>
-  window.webkit?.messageHandlers?.ferry;
+  window.webkit?.messageHandlers?.skiff;
 
 const macShell = (native: MessageHandler): HostShell => ({
   kind: 'mac',

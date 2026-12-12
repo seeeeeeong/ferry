@@ -2,15 +2,15 @@ import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { benchSourcePath, ROUTES } from '@ferry/contract';
+import { benchSourcePath, ROUTES } from '@skiff/contract';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { startFerry, type Ferry } from '../../src/main.js';
+import { startSkiff, type Skiff } from '../../src/main.js';
 import { lan, MemoryClipboard, StaticInterfaces } from '../support/fakes.js';
 import { uploadWhole } from '../support/upload-client.js';
 
 interface Harness {
-  readonly ferry: Ferry;
+  readonly skiff: Skiff;
   readonly base: string;
   readonly scratch: string;
   readonly csv: string;
@@ -19,10 +19,10 @@ interface Harness {
 let harness: Harness;
 
 beforeEach(async () => {
-  const scratch = await mkdtemp(join(tmpdir(), 'ferry-bench-'));
+  const scratch = await mkdtemp(join(tmpdir(), 'skiff-bench-'));
   await mkdir(join(scratch, 'web'));
   const csv = join(scratch, 'bench.csv');
-  const ferry = await startFerry(
+  const skiff = await startSkiff(
     {
       host: '127.0.0.1',
       ports: [0],
@@ -41,16 +41,16 @@ beforeEach(async () => {
       interfaces: new StaticInterfaces([lan('en0', '127.0.0.1')]),
     },
   );
-  harness = { ferry, base: `http://127.0.0.1:${ferry.port}`, scratch, csv };
+  harness = { skiff, base: `http://127.0.0.1:${skiff.port}`, scratch, csv };
 });
 
 afterEach(async () => {
-  await harness.ferry.close();
+  await harness.skiff.close();
   await rm(harness.scratch, { recursive: true, force: true });
 });
 
 const joinWithInvite = async (): Promise<string> => {
-  const view = await harness.ferry.presentInvite.execute();
+  const view = await harness.skiff.presentInvite.execute();
   const response = await fetch(view?.url ?? '', { redirect: 'manual' });
   return response.headers.get('set-cookie')?.split(';')[0] ?? '';
 };

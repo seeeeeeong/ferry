@@ -1,4 +1,4 @@
-import { hostCommandSchema, type HostCommand } from '@ferry/contract';
+import { hostCommandSchema, type HostCommand } from '@skiff/contract';
 
 const parseJson = (line: string): unknown => {
   try {

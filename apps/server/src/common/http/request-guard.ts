@@ -5,7 +5,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 const FORBIDDEN = 403;
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const NAMED_LOOPBACK = 'localhost';
-const UNKNOWN_HOST = 'Open ferry by the address in its QR code.';
+const UNKNOWN_HOST = 'Open skiff by the address in its QR code.';
 const CROSS_ORIGIN = 'Requests from other sites are not allowed.';
 
 const hostnameOf = (host: string): string => {

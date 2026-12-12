@@ -1,4 +1,4 @@
-import type { UnfinishedUploadDto, UploadResultDto } from '@ferry/contract';
+import type { UnfinishedUploadDto, UploadResultDto } from '@skiff/contract';
 
 import type { UploadProgress } from '../../api/upload-client';
 import { createMacHero } from '../../components/mac-hero';

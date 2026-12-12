@@ -1,4 +1,4 @@
-import type { HostOutboxItemDto } from '@ferry/contract';
+import type { HostOutboxItemDto } from '@skiff/contract';
 
 import { fileTile } from '../../components/file-row';
 import { CHECK_ICON, CLOSE_ICON, SEND_ICON } from '../../components/icons';
@@ -44,7 +44,7 @@ const noteOf = (labels: SentLabels, many: boolean): string => {
   }
   return labels.reachable
     ? `Asked ${labels.to} to save ${them}.`
-    : `${labels.to} gets ${them} the next time it opens ferry.`;
+    : `${labels.to} gets ${them} the next time it opens skiff.`;
 };
 
 export const sentCard = (

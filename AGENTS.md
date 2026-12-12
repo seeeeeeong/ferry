@@ -1,6 +1,6 @@
 # AGENTS.md
 
-A tool for sending files and text between a laptop and a phone on the same Wi-Fi or hotspot. Run `ferry` on the laptop (or the menu bar app) and a QR code appears; the phone scans it and opens a browser page to upload and download, with no app to install. Nothing goes over the internet.
+A tool for sending files and text between a laptop and a phone on the same Wi-Fi or hotspot. Run `skiff` on the laptop (or the menu bar app) and a QR code appears; the phone scans it and opens a browser page to upload and download, with no app to install. Nothing goes over the internet.
 
 ## Map
 

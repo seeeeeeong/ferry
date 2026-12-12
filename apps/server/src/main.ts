@@ -5,11 +5,11 @@ import { join } from 'node:path';
 import { createInterface, type Interface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
-import type { HostEvent } from '@ferry/contract';
+import type { HostEvent } from '@skiff/contract';
 
 import { reportFailure } from './app/core.js';
 import { runHostCommand } from './app/host-command.js';
-import { startFerry, type Ferry } from './app/start-ferry.js';
+import { startSkiff, type Skiff } from './app/start-skiff.js';
 import { parseDroppedPaths } from './common/cli/dropped-paths.js';
 import { parseHostCommand } from './common/cli/host-commands.js';
 import { createJsonLineReporter } from './common/cli/json-line-reporter.js';
@@ -21,10 +21,10 @@ import { EventStream } from './common/events/event-stream.js';
 import { openUrl } from './common/os/open-url.js';
 
 export {
-  startFerry,
-  type Ferry,
-  type FerryOverrides,
-} from './app/start-ferry.js';
+  startSkiff,
+  type Skiff,
+  type SkiffOverrides,
+} from './app/start-skiff.js';
 
 const INVITE_REFRESH_MS = 3_000;
 
@@ -34,51 +34,51 @@ const defaultWebRoot = (): string | undefined => {
 };
 
 const offerAll = async (
-  ferry: Ferry,
+  skiff: Skiff,
   paths: readonly string[],
 ): Promise<void> => {
   for (const path of paths) {
-    await ferry.offerFile.execute({ path }).catch((error: unknown) => {
-      reportFailure(ferry.host, error);
+    await skiff.offerFile.execute({ path }).catch((error: unknown) => {
+      reportFailure(skiff.host, error);
     });
   }
 };
 
-const handleControlLine = (ferry: Ferry, line: string): void => {
+const handleControlLine = (skiff: Skiff, line: string): void => {
   const command = parseHostCommand(line);
   if (!command) {
-    reportFailure(ferry.host, new Error(`Unknown command: ${line}`));
+    reportFailure(skiff.host, new Error(`Unknown command: ${line}`));
     return;
   }
-  runHostCommand(ferry, command).catch((error: unknown) => {
-    reportFailure(ferry.host, error);
+  runHostCommand(skiff, command).catch((error: unknown) => {
+    reportFailure(skiff.host, error);
   });
 };
 
-const listenToStdin = (ferry: Ferry, control: boolean): Interface => {
+const listenToStdin = (skiff: Skiff, control: boolean): Interface => {
   const lines = createInterface({ input: process.stdin });
   lines.on('line', (line) => {
     if (control) {
-      handleControlLine(ferry, line);
+      handleControlLine(skiff, line);
       return;
     }
-    void offerAll(ferry, parseDroppedPaths(line));
+    void offerAll(skiff, parseDroppedPaths(line));
   });
   return lines;
 };
 
-const keepRunning = (ferry: Ferry, control: boolean): void => {
+const keepRunning = (skiff: Skiff, control: boolean): void => {
   const refresh = setInterval(() => {
-    ferry.expireAccessRequests.execute();
-    ferry.presentInvite.execute().catch((error: unknown) => {
-      reportFailure(ferry.host, error);
+    skiff.expireAccessRequests.execute();
+    skiff.presentInvite.execute().catch((error: unknown) => {
+      reportFailure(skiff.host, error);
     });
   }, INVITE_REFRESH_MS);
-  const lines = listenToStdin(ferry, control);
+  const lines = listenToStdin(skiff, control);
   const shutdown = (): void => {
     clearInterval(refresh);
     lines.close();
-    void ferry.close().then(() => process.exit(0));
+    void skiff.close().then(() => process.exit(0));
   };
   process.once('SIGINT', shutdown);
   process.once('SIGTERM', shutdown);
@@ -112,13 +112,13 @@ const runCli = async (): Promise<void> => {
   if (!config.webRoot) {
     reportFailure(host, new Error('The phone page is not built yet.'));
   }
-  const ferry = await startFerry(config, { host });
-  await ferry.presentInvite.execute();
-  await offerAll(ferry, config.files);
+  const skiff = await startSkiff(config, { host });
+  await skiff.presentInvite.execute();
+  await offerAll(skiff, config.files);
   if (!args.control && args.openHost) {
-    openUrl(ferry.hostUrl, process.platform);
+    openUrl(skiff.hostUrl, process.platform);
   }
-  keepRunning(ferry, args.control);
+  keepRunning(skiff, args.control);
 };
 
 if (import.meta.main) {

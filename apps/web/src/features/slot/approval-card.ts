@@ -1,4 +1,4 @@
-import type { DeviceDto } from '@ferry/contract';
+import type { DeviceDto } from '@skiff/contract';
 
 import { deviceIcon } from '../../components/device-icon';
 import { el } from '../../lib/dom';

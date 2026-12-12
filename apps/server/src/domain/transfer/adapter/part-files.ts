@@ -1,7 +1,7 @@
 import { open } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const PREFIX = '.ferry-';
+const PREFIX = '.skiff-';
 const PART = '.part';
 const JOURNAL = '.json';
 const PENDING = '.json.tmp';

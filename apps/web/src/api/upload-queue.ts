@@ -1,4 +1,4 @@
-import type { ReceivedFileDto } from '@ferry/contract';
+import type { ReceivedFileDto } from '@skiff/contract';
 
 import { ByteBudget } from '../lib/byte-budget';
 import { FileTransfer, type TransferJob } from './file-transfer';

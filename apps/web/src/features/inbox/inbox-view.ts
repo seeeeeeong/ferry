@@ -3,7 +3,7 @@ import {
   viewableType,
   viewPath,
   type OutboxItemDto,
-} from '@ferry/contract';
+} from '@skiff/contract';
 
 import { fileRow } from '../../components/file-row';
 import { el, section } from '../../lib/dom';

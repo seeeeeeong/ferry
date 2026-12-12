@@ -7,7 +7,7 @@ import {
   unfinishedUploadsSchema,
   type OutboxDto,
   type UnfinishedUploadDto,
-} from '@ferry/contract';
+} from '@skiff/contract';
 
 export class HttpError extends Error {
   constructor(

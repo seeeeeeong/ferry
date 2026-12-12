@@ -5,7 +5,7 @@ import {
   ROUTES,
   type AccessStateDto,
   type HelloDto,
-} from '@ferry/contract';
+} from '@skiff/contract';
 
 import { readJson } from './http-client';
 

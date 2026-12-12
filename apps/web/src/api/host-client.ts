@@ -7,7 +7,7 @@ import {
   type HostCommand,
   type HostEvent,
   type HostState,
-} from '@ferry/contract';
+} from '@skiff/contract';
 
 import { readJson } from './http-client';
 

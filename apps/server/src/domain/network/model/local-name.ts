@@ -1,4 +1,4 @@
-export const LOCAL_HOST_LABEL = 'ferry';
+export const LOCAL_HOST_LABEL = 'skiff';
 export const LOCAL_HOST_NAME = `${LOCAL_HOST_LABEL}.local`;
 
 const HTTP_PORT = 80;

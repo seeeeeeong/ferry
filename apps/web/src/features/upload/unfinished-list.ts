@@ -1,4 +1,4 @@
-import { formatBytes, type UnfinishedUploadDto } from '@ferry/contract';
+import { formatBytes, type UnfinishedUploadDto } from '@skiff/contract';
 
 import { fileTile } from '../../components/file-row';
 import { el } from '../../lib/dom';

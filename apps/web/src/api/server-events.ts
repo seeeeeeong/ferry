@@ -1,4 +1,4 @@
-import { ROUTES, serverEventSchema, type ServerEvent } from '@ferry/contract';
+import { ROUTES, serverEventSchema, type ServerEvent } from '@skiff/contract';
 
 export type ConnectionState = 'connecting' | 'online' | 'offline' | 'expired';
 

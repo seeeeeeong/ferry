@@ -3,7 +3,7 @@ import {
   TEXT_MAX_LENGTH,
   textMessageSchema,
   type TextMessageDto,
-} from '@ferry/contract';
+} from '@skiff/contract';
 import type { FastifyInstance } from 'fastify';
 
 import { deviceOf } from '../../../common/http/request-device.js';

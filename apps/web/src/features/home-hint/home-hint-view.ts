@@ -1,7 +1,7 @@
 import { CLOSE_ICON } from '../../components/icons';
 import { el } from '../../lib/dom';
 
-const DISMISSED_KEY = 'ferry.homeHintDismissed';
+const DISMISSED_KEY = 'skiff.homeHintDismissed';
 
 const isDismissed = (): boolean => {
   try {
@@ -48,7 +48,7 @@ export const mountHomeHint = (userAgent: string): HTMLElement | undefined => {
     el('div', { className: 'tip-line' }, [
       el('span', {
         className: 'tip-text',
-        textContent: 'Add ferry to your Home Screen',
+        textContent: 'Add skiff to your Home Screen',
       }),
       toggle,
       close,

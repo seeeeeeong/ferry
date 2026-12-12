@@ -4,7 +4,7 @@ import {
   type AccessStateDto,
   type HandoffDto,
   type HelloDto,
-} from '@ferry/contract';
+} from '@skiff/contract';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 
 import { requireDevice } from '../../../common/http/request-device.js';
@@ -25,7 +25,7 @@ export interface AccessRoutesDeps {
   readonly localAuthority: () => string | undefined;
 }
 
-const NO_LOCAL_NAME = 'The Mac is not announcing ferry.local.';
+const NO_LOCAL_NAME = 'The Mac is not announcing skiff.local.';
 
 const toDto = (status: AccessStatus): AccessStateDto => ({
   state: status.state,

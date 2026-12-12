@@ -10,7 +10,7 @@ import {
   uploadStateSchema,
   type ChunkResultDto,
   type UploadStateDto,
-} from '@ferry/contract';
+} from '@skiff/contract';
 
 export interface UploadTarget {
   readonly base: string;

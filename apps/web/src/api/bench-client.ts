@@ -1,10 +1,10 @@
-import { benchSourcePath, crc32, ROUTES } from '@ferry/contract';
+import { benchSourcePath, crc32, ROUTES } from '@skiff/contract';
 
 import { HttpError } from './http-client';
 
 const MEBIBYTE = 1024 * 1024;
 const NOT_FOUND = 404;
-const BENCH_OFF = 'Start ferry with --bench on the Mac to run the speed test.';
+const BENCH_OFF = 'Start skiff with --bench on the Mac to run the speed test.';
 
 const ensureOk = (response: Response): void => {
   if (response.ok) {

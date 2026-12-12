@@ -29,7 +29,7 @@ import { mountUpload } from './features/upload/upload-view';
 import { offersToAsk, stillOffered } from './lib/offers';
 import { rememberedSet, saveSet } from './lib/remembered';
 
-const HANDLED_KEY = 'ferry.handledOffers';
+const HANDLED_KEY = 'skiff.handledOffers';
 
 const refreshInbox = async (
   inbox: InboxView,

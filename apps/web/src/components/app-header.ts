@@ -20,7 +20,7 @@ export const createAppHeader = (): AppHeader => {
     label,
   ]);
   const element = el('header', { className: 'top' }, [
-    el('h1', { className: 'wordmark', textContent: 'ferry' }),
+    el('h1', { className: 'wordmark', textContent: 'skiff' }),
     who,
   ]);
   let macName = '';

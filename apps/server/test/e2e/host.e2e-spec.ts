@@ -8,14 +8,14 @@ import {
   ROUTES,
   STAGING_NAME_HEADER,
   STAGING_TARGET_HEADER,
-} from '@ferry/contract';
+} from '@skiff/contract';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { startFerry, type Ferry } from '../../src/main.js';
+import { startSkiff, type Skiff } from '../../src/main.js';
 import { lan, MemoryClipboard, StaticInterfaces } from '../support/fakes.js';
 
 interface Harness {
-  readonly ferry: Ferry;
+  readonly skiff: Skiff;
   readonly base: string;
   readonly scratch: string;
   readonly token: string;
@@ -24,12 +24,12 @@ interface Harness {
 let harness: Harness;
 
 beforeEach(async () => {
-  const scratch = await mkdtemp(join(tmpdir(), 'ferry-host-'));
+  const scratch = await mkdtemp(join(tmpdir(), 'skiff-host-'));
   const webRoot = join(scratch, 'web');
   await mkdir(webRoot);
   await writeFile(join(webRoot, 'host.html'), '<h1>host</h1>');
   await writeFile(join(webRoot, 'index.html'), '<h1>phone</h1>');
-  const ferry = await startFerry(
+  const skiff = await startSkiff(
     {
       host: '0.0.0.0',
       ports: [0],
@@ -49,17 +49,17 @@ beforeEach(async () => {
     },
   );
   const token =
-    new URL(ferry.hostUrl).hash.replace(`#${HOST_TOKEN_FRAGMENT}=`, '') || '';
+    new URL(skiff.hostUrl).hash.replace(`#${HOST_TOKEN_FRAGMENT}=`, '') || '';
   harness = {
-    ferry,
-    base: `http://127.0.0.1:${String(ferry.port)}`,
+    skiff,
+    base: `http://127.0.0.1:${String(skiff.port)}`,
     scratch,
     token,
   };
 });
 
 afterEach(async () => {
-  await harness.ferry.close();
+  await harness.skiff.close();
   await rm(harness.scratch, { recursive: true, force: true });
 });
 
@@ -103,15 +103,15 @@ describe('host API', () => {
     const cookie = await signIn();
     const page = await fetch(`${harness.base}${ROUTES.hostPage}`);
 
-    expect(harness.ferry.hostUrl).toMatch(
+    expect(harness.skiff.hostUrl).toMatch(
       /^http:\/\/127\.0\.0\.1:\d+\/host\.html#t=.+/,
     );
     expect(before.status).toBe(403);
     expect(wrong.status).toBe(403);
-    expect(cookie).toMatch(/^ferry-host=/);
+    expect(cookie).toMatch(/^skiff-host=/);
     expect(page.status).toBe(200);
     expect(await stateOf(cookie)).toMatchObject({
-      port: harness.ferry.port,
+      port: harness.skiff.port,
       invite: { status: 'pending' },
     });
   });
@@ -164,7 +164,7 @@ describe('host API', () => {
     const reader = events.body?.getReader();
     await reader?.read();
 
-    await harness.ferry.presentInvite.execute();
+    await harness.skiff.presentInvite.execute();
     const chunk = new TextDecoder().decode((await reader?.read())?.value);
     await reader?.cancel();
     const qr = await fetch(`${harness.base}${ROUTES.hostQr}`, {
@@ -177,7 +177,7 @@ describe('host API', () => {
   });
 
   it('keeps a phone cookie out of the host API', async () => {
-    const view = await harness.ferry.presentInvite.execute();
+    const view = await harness.skiff.presentInvite.execute();
     const joined = await fetch(view?.url ?? '', { redirect: 'manual' });
     const phone = joined.headers.get('set-cookie')?.split(';')[0] ?? '';
 
@@ -192,7 +192,7 @@ describe('host API', () => {
     'refuses the host API from another machine',
     async () => {
       const cookie = await signIn();
-      const outside = `http://${lanAddress() ?? ''}:${String(harness.ferry.port)}`;
+      const outside = `http://${lanAddress() ?? ''}:${String(harness.skiff.port)}`;
 
       const page = await fetch(`${outside}${ROUTES.hostPage}`);
       const api = await fetch(`${outside}${ROUTES.hostState}`, {

@@ -3,7 +3,7 @@ import {
   reduceHostState,
   type HostEvent,
   type HostState,
-} from '@ferry/contract';
+} from '@skiff/contract';
 
 import type { EventStream } from '../../../common/events/event-stream.js';
 

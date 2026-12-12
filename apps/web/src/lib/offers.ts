@@ -1,4 +1,4 @@
-import type { OutboxItemDto } from '@ferry/contract';
+import type { OutboxItemDto } from '@skiff/contract';
 
 const ASK_WITHIN_MS = 24 * 60 * 60_000;
 

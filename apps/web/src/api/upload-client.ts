@@ -2,7 +2,7 @@ import type {
   ReceivedFileDto,
   UploadPurpose,
   UploadResultDto,
-} from '@ferry/contract';
+} from '@skiff/contract';
 
 import { UploadQueue } from './upload-queue';
 import { ConnectionLostError } from './upload-transport';

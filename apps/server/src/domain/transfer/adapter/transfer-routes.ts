@@ -5,7 +5,7 @@ import {
   viewableType,
   type OutboxDto,
   type ReceiveFolderDto,
-} from '@ferry/contract';
+} from '@skiff/contract';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { closeWhenStalled } from '../../../common/http/close-when-stalled.js';

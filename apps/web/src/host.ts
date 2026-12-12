@@ -1,7 +1,7 @@
 import './styles.css';
 import './host.css';
 
-import { HOST_TOKEN_FRAGMENT } from '@ferry/contract';
+import { HOST_TOKEN_FRAGMENT } from '@skiff/contract';
 
 import { fetchHostState, signIn, subscribeHostEvents } from './api/host-client';
 import { createHostShell } from './api/host-shell';
@@ -12,7 +12,7 @@ import { errorMessage } from './lib/errors';
 
 declare global {
   interface Window {
-    ferryHost?: {
+    skiffHost?: {
       dropPaths(paths: readonly string[], x: number, y: number): void;
     };
   }
@@ -59,7 +59,7 @@ const wire = (
 };
 
 const exposeToApp = (controller: HostController): void => {
-  window.ferryHost = {
+  window.skiffHost = {
     dropPaths: (paths, x, y) => {
       const target = document
         .elementFromPoint(x, y)

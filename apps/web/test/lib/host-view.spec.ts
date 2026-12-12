@@ -2,7 +2,7 @@ import {
   initialHostState,
   type DeviceDto,
   type HostState,
-} from '@ferry/contract';
+} from '@skiff/contract';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -118,7 +118,7 @@ describe('slotItems', () => {
   it('puts a problem first, then approvals, transfers and the last batch', () => {
     const items = slotItems(
       state({ devices: [device('t', 'pending')], uploads: [upload] }),
-      { dismissedAt: undefined, problem: 'ferry has quit.' },
+      { dismissedAt: undefined, problem: 'skiff has quit.' },
     );
 
     expect(items.map((item) => item.kind)).toEqual([

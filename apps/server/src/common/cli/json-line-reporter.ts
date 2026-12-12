@@ -1,4 +1,4 @@
-import type { HostEvent } from '@ferry/contract';
+import type { HostEvent } from '@skiff/contract';
 
 export const createJsonLineReporter =
   (write: (text: string) => void): ((event: HostEvent) => void) =>

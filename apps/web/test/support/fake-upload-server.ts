@@ -4,7 +4,7 @@ import {
   ROUTES,
   UPLOAD_CHECKSUM_HEADER,
   UPLOAD_OFFSET_HEADER,
-} from '@ferry/contract';
+} from '@skiff/contract';
 
 export interface ChunkRequest {
   readonly session: string;

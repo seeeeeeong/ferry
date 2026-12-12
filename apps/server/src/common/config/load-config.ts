@@ -31,11 +31,11 @@ const PREFERRED_PORTS = [80, 0];
 
 const defaultStateDirectory = (defaults: ConfigDefaults): string =>
   defaults.platform === 'darwin'
-    ? join(defaults.homeDirectory, 'Library', 'Application Support', 'ferry')
+    ? join(defaults.homeDirectory, 'Library', 'Application Support', 'skiff')
     : join(
         defaults.xdgStateHome ??
           join(defaults.homeDirectory, '.local', 'state'),
-        'ferry',
+        'skiff',
       );
 
 export const loadConfig = (

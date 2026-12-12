@@ -1,4 +1,4 @@
-import { formatBytes, type DeviceDto, type HostState } from '@ferry/contract';
+import { formatBytes, type DeviceDto, type HostState } from '@skiff/contract';
 
 import {
   activityList,

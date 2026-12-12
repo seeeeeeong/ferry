@@ -1,4 +1,4 @@
-import { DEVICE_NAME_MAX_LENGTH, type DeviceDto } from '@ferry/contract';
+import { DEVICE_NAME_MAX_LENGTH, type DeviceDto } from '@skiff/contract';
 
 import { el } from '../../lib/dom';
 
