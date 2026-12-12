@@ -1,43 +1,18 @@
-import {
-  DEFAULT_ICE_SERVERS,
-  SignalRoom,
-  type RoomSocket,
-  type SocketTag,
-} from '@skiff/remote';
+import { DEFAULT_ICE_SERVERS, SignalRoom } from '@skiff/remote';
 import { DurableObject } from 'cloudflare:workers';
 
 import type { Env } from './env.js';
+import { SocketWrappers } from './hibernating-socket.js';
 
 const AUTH_KEY = 'hostAuthHash';
 const PEER_KEY = 'nextPeer';
-const UNTAGGED: SocketTag = { role: 'phone', peer: 0 };
-
-class HibernatingSocket implements RoomSocket {
-  constructor(private readonly socket: WebSocket) {}
-
-  get tag(): SocketTag {
-    return (
-      (this.socket.deserializeAttachment() as SocketTag | null) ?? UNTAGGED
-    );
-  }
-
-  retag(tag: SocketTag): void {
-    this.socket.serializeAttachment(tag);
-  }
-
-  send(text: string): void {
-    this.socket.send(text);
-  }
-
-  close(code: number, reason: string): void {
-    this.socket.close(code, reason);
-  }
-}
 
 export class HostRoom extends DurableObject<Env> {
+  private readonly wrappers = new SocketWrappers();
+
   private readonly room = new SignalRoom({
     sockets: () =>
-      this.ctx.getWebSockets().map((socket) => new HibernatingSocket(socket)),
+      this.ctx.getWebSockets().map((socket) => this.wrappers.wrap(socket)),
     store: {
       hostAuthHash: () => this.ctx.storage.get<string>(AUTH_KEY),
       saveHostAuthHash: (hash) => this.ctx.storage.put(AUTH_KEY, hash),
@@ -60,7 +35,7 @@ export class HostRoom extends DurableObject<Env> {
       WebSocket,
     ];
     this.ctx.acceptWebSocket(server);
-    const socket = new HibernatingSocket(server);
+    const socket = this.wrappers.wrap(server);
     await (role === 'host'
       ? this.room.acceptHost(socket)
       : this.room.acceptPhone(socket));
@@ -72,12 +47,16 @@ export class HostRoom extends DurableObject<Env> {
     message: string | ArrayBuffer,
   ): Promise<void> {
     await this.room.message(
-      new HibernatingSocket(socket),
+      this.wrappers.wrap(socket),
       typeof message === 'string' ? message : '',
     );
   }
 
   override async webSocketClose(socket: WebSocket): Promise<void> {
-    await this.room.closed(new HibernatingSocket(socket));
+    await this.room.closed(this.wrappers.wrap(socket));
+  }
+
+  override async webSocketError(socket: WebSocket): Promise<void> {
+    await this.room.closed(this.wrappers.wrap(socket));
   }
 }
